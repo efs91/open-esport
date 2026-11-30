@@ -392,8 +392,17 @@ namespace Openesport.Online
 		/// <summary>Un losange de ping (pulsation douce) en <paramref name="p"/>, de la couleur de son type.</summary>
 		protected void DrawPing(Vector2 p, PingMark m, float size)
 		{
-			var col = PingView.ColorOf(m.Type) with { A = m.Alpha };
+			var col = PingView.ColorOf(m.Type, m.Tier) with { A = m.Alpha };
 			float t = (float)(Time.GetTicksMsec() / 1000.0);
+			if (m.Icon != null)
+			{
+				// ping d'objet : son image au-dessus du losange, sur un fond sombre bordé de la couleur de son niveau
+				float s = size * 3.2f;
+				var box = new Rect2(p + new Vector2(-s / 2f, -size * 1.6f - s - 4f), new Vector2(s, s));
+				DrawRect(box.Grow(2f), new Color(0, 0, 0, 0.7f * m.Alpha));
+				DrawTextureRect(m.Icon, box, false, new Color(1, 1, 1, m.Alpha));
+				DrawRect(box.Grow(2f), col, false, 1.5f);
+			}
 			DrawArc(p, size * (1.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 3f))), 0, Mathf.Tau, 24, col with { A = m.Alpha * 0.55f }, 2f, true);
 			var d = new[] { p + new Vector2(0, -size), p + new Vector2(size * 0.75f, 0), p + new Vector2(0, size), p + new Vector2(-size * 0.75f, 0) };
 			DrawColoredPolygon(new[] { d[0] + (d[0] - p) * 0.25f, d[1] + (d[1] - p) * 0.25f, d[2] + (d[2] - p) * 0.25f, d[3] + (d[3] - p) * 0.25f }, new Color(0, 0, 0, 0.8f * m.Alpha));
@@ -634,7 +643,7 @@ namespace Openesport.Online
 				var pp = ToMap(pg.Pos);
 				DrawPing(pp, pg, 11f);
 				if (!string.IsNullOrEmpty(pg.Label))
-					DrawString(ThemeDB.FallbackFont, pp + new Vector2(16, 5), pg.Label, HorizontalAlignment.Left, -1, 16, PingView.ColorOf(pg.Type) with { A = pg.Alpha });
+					DrawString(ThemeDB.FallbackFont, pp + new Vector2(16, 5), pg.Label, HorizontalAlignment.Left, -1, 16, PingView.ColorOf(pg.Type, pg.Tier) with { A = pg.Alpha });
 			}
 			// moi : flèche orientée comme mon regard (0 = nord = -Z)
 			var me = ToMap(Me);

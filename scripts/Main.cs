@@ -24,6 +24,7 @@ public partial class Main : Node
 		LocalizationManager.LoadLanguage(language);
 		InitializeManagers();
 		GraphicsSettings.Install(GetTree());       // plein écran ou fenêtre et qualité graphique (menu Paramètres → Graphismes)
+		AudioSettings.Install(GetTree());          // volumes général, musique et effets (menu Paramètres → Son)
 		Telemetry.Install(GetTree().Root);         // statistiques d'utilisation anonymes (désactivables dans les réglages)
 		StartGame();
 	}

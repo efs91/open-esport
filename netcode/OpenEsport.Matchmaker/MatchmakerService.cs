@@ -74,6 +74,8 @@ namespace OpenEsport.Matchmaker
 		public bool Ready;
 		public MatchPhase Phase;
 		public int Humans, Needed, Max;
+		/// <summary>Salle d'attente : compte à rebours avant le départ (s ; 0 = pas encore lancé).</summary>
+		public int Countdown;
 		/// <summary>Partie en cours (modes hors battle royale) : temps restant (s) et scores des deux équipes.</summary>
 		public int TimeLeft, Score0, Score1;
 		/// <summary>Dernier rapport de télémétrie du serveur (JSON) et instant de sa réception.</summary>
@@ -270,6 +272,12 @@ namespace OpenEsport.Matchmaker
 				lock (_servers) { var s = _servers.FirstOrDefault(x => x.Spec.Port == remote.Port); if (s != null) { s.TelemetryJson = text; s.TelemetryAt = DateTime.UtcNow; } }
 				return;
 			}
+			if (text == Matchmaking.LiveTag)
+			{
+				var live = Encoding.UTF8.GetBytes(LiveReply());
+				_net.SendUnconnectedMessage(live, 0, live.Length, remote);
+				return;
+			}
 			if (!text.StartsWith(Matchmaking.RequestTag, StringComparison.Ordinal)) return;
 			string reply;
 			try { reply = HandleRequest(text, remote.Address); }
@@ -289,7 +297,7 @@ namespace OpenEsport.Matchmaker
 				s.Ready = true;
 				s.LastReply = DateTime.UtcNow;
 				s.Phase = (MatchPhase)int.Parse(p[1]);
-				s.Humans = int.Parse(p[2]); s.Needed = int.Parse(p[3]); s.Max = int.Parse(p[5]);
+				s.Humans = int.Parse(p[2]); s.Needed = int.Parse(p[3]); s.Max = int.Parse(p[5]); int.TryParse(p[6], out s.Countdown);
 				if (p.Length >= 10) { int.TryParse(p[7], out s.TimeLeft); int.TryParse(p[8], out s.Score0); int.TryParse(p[9], out s.Score1); }
 			}
 		}
@@ -312,6 +320,29 @@ namespace OpenEsport.Matchmaker
 				if (q.Count >= LaunchesPerMinute) return false;
 				q.Enqueue(now);
 				return true;
+			}
+		}
+
+		/// <summary>
+		/// Parties en ligne, pour l'écran du choix du mode : par mode et taille d'équipe, les parties en cours et les salles d'attente où quelqu'un attend
+		/// (joueurs, compte à rebours). Les parties de tournoi n'y figurent pas.
+		/// </summary>
+		public string LiveReply()
+		{
+			lock (_servers)
+			{
+				var groups = _servers.Where(s => s.Ready && s.Spec.Tournament == 0)
+					.GroupBy(s => (s.Spec.Mode, s.Spec.TeamSize))
+					.Select(g =>
+					{
+						var lg = new LiveGroup { Mode = g.Key.Mode, TeamSize = g.Key.TeamSize, Running = g.Count(s => s.Phase == MatchPhase.Playing) };
+						foreach (var s in g.Where(s => s.Phase == MatchPhase.Lobby && s.Humans > 0).OrderByDescending(s => s.Humans))
+							lg.Lobbies.Add(new LiveLobby { Humans = s.Humans, Needed = s.Needed, Max = s.Max, Countdown = s.Countdown });
+						return lg;
+					})
+					.Where(g => g.Running > 0 || g.Lobbies.Count > 0)
+					.ToList();
+				return Matchmaking.FormatLive(groups);
 			}
 		}
 

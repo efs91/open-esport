@@ -46,6 +46,8 @@ namespace OpenEsport.Server
 		private int JoinTeam(long partyId = 0, bool bot = false)
 		{
 			bool twoTeams = Modal && _mode.Info.TwoTeams;
+			// équipes d'un seul joueur (1 VS 1, deathmatch, solo) : les membres d'un groupe s'affrontent, ils ne jouent pas ensemble
+			if (_m.TeamSize <= 1) partyId = 0;
 			if (partyId != 0 && _partyTeam.TryGetValue(partyId, out int known) && _players.Any(q => !q.IsBot && q.PartyId == partyId && q.Team == known))
 			{
 				if (twoTeams) return known;

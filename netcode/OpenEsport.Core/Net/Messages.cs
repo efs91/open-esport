@@ -9,7 +9,7 @@ namespace OpenEsport.Core
 		Join = 1,
 		Input = 2,
 		Command = 3,
-		/// <summary>Ping : le joueur désigne un endroit à son équipe. Octet de type (0 ici, 1 danger, 2 ennemi, 255 retirer), la position, puis l'adversaire désigné (type 2) ou l'auteur du ping à retirer (type 255) ; 0xFFFF = aucun.</summary>
+		/// <summary>Ping : le joueur désigne un endroit à son équipe. Octet de type (0 ici, 1 danger, 2 ennemi, 3 objet au sol, 255 retirer), la position, puis l'adversaire désigné (type 2), l'objet désigné (type 3 : son entité) ou l'auteur du ping à retirer (type 255) ; 0xFFFF = aucun.</summary>
 		Ping = 4,
 		/// <summary>Observateur d'une partie de tournoi : version du protocole et jeton du compte (le serveur vérifie qu'il est invité à observer). Il ne joue pas.</summary>
 		Spectate = 5,

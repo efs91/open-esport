@@ -4,7 +4,7 @@ using Godot;
 
 namespace Openesport.Online
 {
-	/// <summary>Un ping actif : qui l'a lancé, de quel type (0 ici, 1 danger, 2 ennemi), où et quand.</summary>
+	/// <summary>Un ping actif : qui l'a lancé, de quel type (0 ici, 1 danger, 2 ennemi, 3 objet), où et quand.</summary>
 	public sealed class PingData
 	{
 		public ushort Owner;
@@ -12,6 +12,8 @@ namespace Openesport.Online
 		public Vector3 Pos;
 		public double Born;
 		public string Name = "";
+		/// <summary>Ping d'objet (type 3) : l'objet désigné (identifiant réseau) et son niveau.</summary>
+		public byte Item, Tier;
 	}
 
 	/// <summary>Un ping tel que le dessinent les cartes (minimap et grande carte).</summary>
@@ -23,24 +25,53 @@ namespace Openesport.Online
 		public string Label;
 		/// <summary>Auteur du ping (pour le retirer d'un clic sur la grande carte).</summary>
 		public ushort Owner;
+		/// <summary>Ping d'objet : son image (dessinée au-dessus du losange) et son niveau (couleur du losange).</summary>
+		public Texture2D Icon;
+		public byte Tier;
 	}
 
-	/// <summary>Dessine les pings dans le monde : un faisceau vertical, un losange visible à travers les murs, le nom du joueur et la distance.</summary>
+	/// <summary>
+	/// Dessine les pings dans le monde : un faisceau vertical, un losange visible à travers les murs, le nom du joueur et la distance.
+	/// Un ping d'objet montre en plus l'image de l'objet au-dessus, et prend la couleur de son niveau.
+	/// </summary>
 	public partial class PingView : Node3D
 	{
 		/// <summary>Un ping ne s'efface pas tout seul : il reste jusqu'à ce que son auteur le remplace (autre ping) ou le retire (clic dessus sur la carte). Chaque joueur n'en a qu'un.</summary>
 		public const double Lifetime = 1e9;
 
-		public static Color ColorOf(byte type) => type switch
+		public const byte TypeItem = 3;
+
+		public static Color ColorOf(byte type, byte tier = 0) => type switch
 		{
 			1 => new Color(1f, 0.62f, 0.15f),       // danger : orange
 			2 => new Color(1f, 0.25f, 0.2f),        // ennemi : rouge
+			TypeItem => Openesport.Inventory.ItemTierStyle.ColorOf(tier),      // objet : la couleur de son niveau
 			_ => new Color(0.35f, 0.8f, 1f),        // ici : bleu clair
 		};
 
-		public static string NameOf(byte type) => type switch { 1 => I18n.T("DANGER"), 2 => I18n.T("ENNEMI"), _ => I18n.T("ICI") };
+		public static string NameOf(byte type) => type switch { 1 => I18n.T("DANGER"), 2 => I18n.T("ENNEMI"), TypeItem => I18n.T("OBJET"), _ => I18n.T("ICI") };
 
-		private sealed class Entry { public Node3D Node, Gem; public Label3D Label; }
+		/// <summary>Nom affiché d'un ping : pour un objet, son nom et son niveau (« AK — Épique »), sinon le type (« ICI »).</summary>
+		public static string WhatOf(PingData p)
+		{
+			if (p.Type != TypeItem) return NameOf(p.Type);
+			var def = Openesport.Inventory.ItemDatabase.Get(OpenEsport.Core.ItemDefs.Get(p.Item)?.Name);
+			if (def == null) return NameOf(p.Type);
+			string name = I18n.T(def.DisplayName);
+			bool tiered = def.Type == Openesport.Inventory.ItemType.Weapon || def.Type == Openesport.Inventory.ItemType.Shield || def.Type == Openesport.Inventory.ItemType.Backpack;
+			return tiered ? $"{name} — {Openesport.Inventory.ItemTierStyle.NameOf(p.Tier)}" : name;
+		}
+
+		/// <summary>Image de l'objet d'un ping (le bouclier a une image par niveau), ou null.</summary>
+		public static Texture2D IconOf(PingData p)
+		{
+			if (p.Type != TypeItem) return null;
+			string id = OpenEsport.Core.ItemDefs.Get(p.Item)?.Name;
+			if (id == "shield") return GD.Load<Texture2D>(Openesport.Inventory.ItemTierStyle.ShieldIcon(p.Tier));
+			return Openesport.Inventory.ItemIcons.Get(id);
+		}
+
+		private sealed class Entry { public Node3D Node, Gem; public Label3D Label; public Sprite3D Icon; }
 
 		private readonly Dictionary<PingData, Entry> _entries = new();
 		private List<PingData> _current = new();
@@ -69,9 +100,10 @@ namespace Openesport.Online
 				e.Gem.Scale = Vector3.One * pop * pulse;
 				e.Node.Visible = fade > 0.01f;
 				e.Label.Modulate = new Color(1, 1, 1, fade);
+				if (p.Type == TypeItem && e.Icon == null) e.Icon = AddIcon(e.Node, p);      // l'image peut n'être prête qu'un peu plus tard
 				if (cam != null)
 				{
-					e.Label.Text = $"{p.Name}\n{NameOf(p.Type)} · {cam.GlobalPosition.DistanceTo(p.Pos):0} m";
+					e.Label.Text = $"{p.Name}\n{WhatOf(p)} · {cam.GlobalPosition.DistanceTo(p.Pos):0} m";
 					var to = cam.GlobalPosition - e.Gem.GlobalPosition;
 					e.Gem.GlobalRotation = new Vector3(0, Mathf.Atan2(to.X, to.Z), 0);          // le losange fait face à la caméra
 				}
@@ -80,7 +112,7 @@ namespace Openesport.Online
 
 		private Entry Build(PingData p)
 		{
-			var col = ColorOf(p.Type);
+			var col = ColorOf(p.Type, p.Tier);
 			var root = new Node3D { Name = "Ping" };
 			AddChild(root);
 			root.GlobalPosition = p.Pos;
@@ -115,7 +147,25 @@ namespace Openesport.Online
 				Position = new Vector3(0, 2.4f, 0),
 			};
 			root.AddChild(label);
-			return new Entry { Node = root, Gem = gem, Label = label };
+			return new Entry { Node = root, Gem = gem, Label = label, Icon = p.Type == TypeItem ? AddIcon(root, p) : null };
+		}
+
+		/// <summary>L'image de l'objet, au-dessus du nom : toujours de la même taille à l'écran, visible à travers les murs.</summary>
+		private static Sprite3D AddIcon(Node3D root, PingData p)
+		{
+			var tex = IconOf(p);
+			if (tex == null) return null;
+			float h = Mathf.Max(1f, tex.GetHeight());
+			float pixel = 0.00085f * 58f / h;                            // environ 58 points de haut, comme deux lignes du nom
+			var sprite = new Sprite3D
+			{
+				Texture = tex, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = pixel, NoDepthTest = true,
+				Shaded = false, AlphaCut = SpriteBase3D.AlphaCutMode.Disabled, RenderPriority = 1,
+				Position = new Vector3(0, 2.4f, 0),
+				Offset = new Vector2(0, h * 0.5f + 46f * 0.00085f / pixel),          // juste au-dessus des deux lignes du nom
+			};
+			root.AddChild(sprite);
+			return sprite;
 		}
 	}
 }

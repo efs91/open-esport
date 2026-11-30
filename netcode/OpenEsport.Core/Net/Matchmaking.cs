@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Net;
 using System.Text;
 using LiteNetLib;
@@ -26,6 +28,116 @@ namespace OpenEsport.Core
 
 		/// <summary>Demande de partie : <c>MM?|version|taille d'équipe|mode|membres du groupe</c> (le mode est l'identifiant court : br, dm, tdm, ctf, sab, ctl).</summary>
 		public static string BuildRequest(GameMode mode, int teamSize, int party = 1, string tournament = null) => $"{RequestTag}|{Protocol.Version}|{teamSize}|{Modes.Get(mode).Key}|{party}" + (string.IsNullOrEmpty(tournament) ? "" : "|T" + tournament);
+
+		/// <summary>
+		/// Parties en ligne (écran du choix du mode) : demande <c>MML?</c> ; réponse <c>MM!LIVE|groupe;groupe…</c>, un groupe par mode et taille d'équipe :
+		/// <c>mode:taille:parties en cours:salle,salle…</c>, chaque salle d'attente occupée étant <c>joueurs/requis/places/compte à rebours (s, 0 = pas lancé)</c>.
+		/// Un ancien service ignore la demande (elle ne commence pas par « MM? »).
+		/// </summary>
+		public const string LiveTag = "MML?";
+
+		public static string FormatLive(IEnumerable<LiveGroup> groups)
+		{
+			var sb = new StringBuilder(ReplyTag + "LIVE|");
+			bool first = true;
+			foreach (var g in groups)
+			{
+				var part = new StringBuilder($"{Modes.Get(g.Mode).Key}:{g.TeamSize}:{g.Running}:");
+				for (int i = 0; i < g.Lobbies.Count && i < 6; i++)
+				{
+					var l = g.Lobbies[i];
+					if (i > 0) part.Append(',');
+					part.Append(string.Format(CultureInfo.InvariantCulture, "{0}/{1}/{2}/{3}", l.Humans, l.Needed, l.Max, l.Countdown));
+				}
+				if (sb.Length + part.Length > 1100) break;      // un seul datagramme
+				if (!first) sb.Append(';');
+				sb.Append(part); first = false;
+			}
+			return sb.ToString();
+		}
+
+		/// <summary>Lit une réponse <c>MM!LIVE</c> ; null si ce n'en est pas une.</summary>
+		public static List<LiveGroup> ParseLive(string text)
+		{
+			string head = ReplyTag + "LIVE|";
+			if (text == null || !text.StartsWith(head, StringComparison.Ordinal)) return null;
+			var list = new List<LiveGroup>();
+			foreach (var part in text.Substring(head.Length).Split(';', StringSplitOptions.RemoveEmptyEntries))
+			{
+				var f = part.Split(':');
+				if (f.Length < 3 || !Modes.TryParse(f[0], out var mode) || !int.TryParse(f[1], out int ts) || !int.TryParse(f[2], out int running)) continue;
+				var g = new LiveGroup { Mode = mode, TeamSize = ts, Running = running };
+				if (f.Length >= 4)
+					foreach (var l in f[3].Split(',', StringSplitOptions.RemoveEmptyEntries))
+					{
+						var n = l.Split('/');
+						if (n.Length >= 4 && int.TryParse(n[0], out int h) && int.TryParse(n[1], out int need) && int.TryParse(n[2], out int max) && int.TryParse(n[3], out int cd))
+							g.Lobbies.Add(new LiveLobby { Humans = h, Needed = need, Max = max, Countdown = cd });
+					}
+				list.Add(g);
+			}
+			return list;
+		}
+	}
+
+	/// <summary>Une salle d'attente occupée : joueurs présents, joueurs requis pour lancer, places, compte à rebours (s ; 0 = pas encore lancé).</summary>
+	public struct LiveLobby { public int Humans, Needed, Max, Countdown; }
+
+	/// <summary>Parties d'un mode et d'une taille d'équipe : nombre de parties en cours et salles d'attente où quelqu'un attend.</summary>
+	public sealed class LiveGroup
+	{
+		public GameMode Mode;
+		public int TeamSize, Running;
+		public readonly List<LiveLobby> Lobbies = new List<LiveLobby>();
+	}
+
+	/// <summary>Côté jeu : demande toutes les 2 s au matchmaking les parties en ligne (écran du choix du mode). <see cref="Groups"/> reste null tant qu'il n'a pas répondu.</summary>
+	public sealed class MatchmakerLiveClient : IDisposable
+	{
+		private readonly EventBasedNetListener _listener = new EventBasedNetListener();
+		private readonly NetManager _net;
+		private IPEndPoint _target;
+		private double _nextSend;
+		private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+
+		public List<LiveGroup> Groups { get; private set; }
+		/// <summary>Instant (s, horloge de ce client) de la dernière réponse : les comptes à rebours s'en déduisent entre deux réponses.</summary>
+		public double ReceivedAt { get; private set; }
+		public double Now => _clock.Elapsed.TotalSeconds;
+
+		public MatchmakerLiveClient()
+		{
+			_net = new NetManager(_listener) { UnconnectedMessagesEnabled = true, UnsyncedEvents = false };
+			_listener.NetworkReceiveUnconnectedEvent += OnReply;
+		}
+
+		public void Start(string host, int port)
+		{
+			try { _target = NetUtils.MakeEndPoint(host, port); } catch (Exception) { _target = null; return; }
+			if (!_net.IsRunning) _net.Start();
+		}
+
+		public void Poll()
+		{
+			if (_target == null) return;
+			_net.PollEvents();
+			if (Now < _nextSend) return;
+			_nextSend = Now + 2.0;
+			var bytes = Encoding.ASCII.GetBytes(Matchmaking.LiveTag);
+			_net.SendUnconnectedMessage(bytes, 0, bytes.Length, _target);
+		}
+
+		private void OnReply(IPEndPoint remote, NetPacketReader reader, UnconnectedMessageType type)
+		{
+			string text;
+			try { text = Encoding.UTF8.GetString(reader.RawData, reader.UserDataOffset, reader.UserDataSize); }
+			catch (Exception) { return; }
+			var groups = Matchmaking.ParseLive(text);
+			if (groups == null) return;
+			Groups = groups; ReceivedAt = Now;
+		}
+
+		public void Dispose() { _net.Stop(); }
 	}
 
 	public enum MatchmakingState { Idle, Searching, Found, Failed }

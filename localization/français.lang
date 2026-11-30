@@ -18,6 +18,7 @@
     "MAP_1": "Carte 1",
     "SETTINGS_LANGUAGE": "Langue",
     "MENU_SETTINGS_GRAPHICS": "Graphismes",
+    "MENU_SETTINGS_SOUND": "Son",
     "SETTINGS_AVAILABLE_MODULES": "Modules Disponibles",
     "SETTINGS_INSTALLED_MODULES": "Modules Installés",
     "MENU_MAIN": "Retour au menu principal",

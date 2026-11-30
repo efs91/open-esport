@@ -94,6 +94,17 @@ namespace Openesport.Modules
                             ""action"": """",
                             ""parentId"": 2,
                             ""uiPath"": ""graphics"",
+                            ""poids"": 23
+                        },
+                        {
+                            ""id"": 8,
+                            ""name"": ""MENU_SETTINGS_SOUND"",
+                            ""type"": ""Button"",
+                            ""description"": ""Son"",
+                            ""icon"": """",
+                            ""action"": """",
+                            ""parentId"": 2,
+                            ""uiPath"": ""sound"",
                             ""poids"": 22
                         },
                         {

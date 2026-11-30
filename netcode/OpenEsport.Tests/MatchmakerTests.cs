@@ -71,6 +71,33 @@ namespace OpenEsport.Tests
 		}
 
 		[Fact]
+		public void The_Live_Games_List_Round_Trips_And_The_Service_Answers_It()
+		{
+			var g = new LiveGroup { Mode = GameMode.BattleRoyale, TeamSize = 2, Running = 3 };
+			g.Lobbies.Add(new LiveLobby { Humans = 4, Needed = 2, Max = 100, Countdown = 37 });
+			g.Lobbies.Add(new LiveLobby { Humans = 1, Needed = 2, Max = 100, Countdown = 0 });
+			var back = Matchmaking.ParseLive(Matchmaking.FormatLive(new[] { g, new LiveGroup { Mode = GameMode.Duel, TeamSize = 1, Running = 1 } }));
+			Assert.Equal(2, back.Count);
+			Assert.Equal((GameMode.BattleRoyale, 2, 3), (back[0].Mode, back[0].TeamSize, back[0].Running));
+			Assert.Equal(new[] { 4, 1 }, back[0].Lobbies.Select(l => l.Humans));
+			Assert.Equal(37, back[0].Lobbies[0].Countdown);
+			Assert.Equal(GameMode.Duel, back[1].Mode);
+			Assert.Empty(back[1].Lobbies);
+			Assert.Null(Matchmaking.ParseLive("MM!OK|x"));
+
+			var (svc, launcher, cts, mm) = Start();
+			try
+			{
+				using var live = new MatchmakerLiveClient();
+				live.Start("127.0.0.1", mm);
+				var sw = Stopwatch.StartNew();
+				while (live.Groups == null && sw.Elapsed.TotalSeconds < 5) { live.Poll(); Thread.Sleep(20); }
+				Assert.NotNull(live.Groups);       // aucune partie : une liste vide, mais une réponse
+			}
+			finally { cts.Cancel(); svc.StopAll(); }
+		}
+
+		[Fact]
 		public void A_Request_Launches_A_Named_Server_Then_Gives_Its_Address_And_Players_Share_It()
 		{
 			var (svc, launcher, cts, mm) = Start();

@@ -457,6 +457,7 @@ namespace OpenEsport.Server
 			}
 			// les coffres de cette partie deviennent des obstacles pleins (le client pose les mêmes en les recevant)
 			_world.SetDynamicBoxes(chestBoxes);
+			Log("Butin de départ (classique/rare/épique/légendaire) : " + LootReport());
 		}
 
 		/// <summary>Les boîtes de munitions posées par la carte contiennent plus (réglage loot.ammoAmountMultiplier) : il n'y en avait pas assez.</summary>
@@ -484,6 +485,20 @@ namespace OpenEsport.Server
 			return guns.Count == 0 ? ItemIds.None : guns[_rng.Next(guns.Count)];
 		}
 
+		/// <summary>Butin posé depuis le début de la partie, par sorte d'objet et par niveau : écrit dans le journal (diagnostic d'un tirage anormal).</summary>
+		private readonly int[] _lootStats = new int[16 * 4];
+
+		private string LootReport()
+		{
+			var parts = new List<string>();
+			foreach (ItemKind k in new[] { ItemKind.Weapon, ItemKind.Shield, ItemKind.Optic, ItemKind.Backpack, ItemKind.Consumable, ItemKind.Grenade, ItemKind.Ammo, ItemKind.Chest })
+			{
+				int b = (int)k * 4;
+				parts.Add(k is ItemKind.Weapon or ItemKind.Shield ? $"{k} {_lootStats[b]}/{_lootStats[b + 1]}/{_lootStats[b + 2]}/{_lootStats[b + 3]}" : $"{k} {_lootStats[b] + _lootStats[b + 1] + _lootStats[b + 2] + _lootStats[b + 3]}");
+			}
+			return string.Join(", ", parts) + $" ; test du hasard : {_rng.Next(1000)} {_rng.Next(1000)} {_rng.Next(1000)}";
+		}
+
 		private bool AddLoot(LootItem item, Vec3 pos, byte quality = 0, int spawnPlusOne = 0) => AddLoot(item, pos, out _, quality, spawnPlusOne);
 
 		private bool AddLoot(LootItem item, Vec3 pos, out int idx, byte quality = 0, int spawnPlusOne = 0)
@@ -492,6 +507,8 @@ namespace OpenEsport.Server
 			else if (_lootHigh < LootCapacity) idx = _lootHigh++;
 			else { idx = -1; return false; }
 			_loot[idx] = new LootEntity { Active = true, Item = item, Pos = pos, Quality = quality, SpawnPlusOne = spawnPlusOne };
+			var kind = ItemDefs.Get(item.ItemId)?.Kind ?? ItemKind.None;
+			_lootStats[(int)kind * 4 + Math.Min((int)item.Tier, 3)]++;
 			_lootDirty = true;
 			return true;
 		}

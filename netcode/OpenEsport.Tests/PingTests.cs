@@ -41,5 +41,29 @@ namespace OpenEsport.Tests
 			rig.Run(0.6);
 			Assert.InRange(b.Events.Count(e => e.Type == EventType.Ping), 1, 2);
 		}
+
+		[Fact]
+		public void An_Item_Ping_Sits_On_The_Item_And_Tells_The_Team_What_It_Is()
+		{
+			using var rig = new Rig(o => { o.Match.TeamSize = 2; o.Match.MaxPlayers = 4; });
+			var a = rig.Connect("A"); var b = rig.Connect("B");
+			Assert.True(rig.WaitPlaying(a)); Assert.True(rig.WaitPlaying(b));
+			rig.Teleport(a, new Vec3(12f, 0, 12f)); rig.Teleport(b, new Vec3(13f, 0, 12f));
+			rig.Run(0.3);
+			var at = new Vec3(15f, rig.World.HeightAt(15, 15), 15f);
+			var shield = LootItem.Of(ItemIds.Shield); shield.Tier = (byte)ItemTier.Epic;
+			rig.OnServer(() => rig.Server.SpawnLootAt(shield, at));
+			var seen = new System.Collections.Generic.List<InterpolatedEntity>();
+			bool Found() { seen.Clear(); a.C.SampleEntities(seen); return seen.Any(e => e.Kind == EntityKind.Loot && e.Weapon == ItemIds.Shield && System.Math.Abs(e.Pos.X - 15f) < 0.2f); }
+			Assert.True(rig.WaitUntil(Found, 3), "l'objet est répliqué");
+			ushort id = seen.First(e => e.Kind == EntityKind.Loot && e.Weapon == ItemIds.Shield && System.Math.Abs(e.Pos.X - 15f) < 0.2f).Id;
+			a.C.SendPing(3, new Vec3(at.X + 0.5f, at.Y, at.Z), id);
+			Assert.True(rig.WaitUntil(() => b.Events.Any(e => e.Type == EventType.Ping), 2), "l'équipier reçoit le ping");
+			var ping = b.Events.First(e => e.Type == EventType.Ping);
+			Assert.Equal(3, ping.C);
+			Assert.Equal(ItemIds.Shield, ping.B);
+			Assert.Equal((byte)ItemTier.Epic, ping.D);
+			Assert.InRange(ping.Pos.X, 14.9f, 15.1f);      // posé sur l'objet
+		}
 	}
 }

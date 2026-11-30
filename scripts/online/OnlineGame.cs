@@ -520,7 +520,10 @@ namespace Openesport.Online
 
 		// ------------------------------------------------------------------ pings
 
-		/// <summary>Désigne l'endroit visé (ou l'adversaire visé) à son équipe : clic molette ; Maj = danger.</summary>
+		/// <summary>
+		/// Désigne l'endroit visé (ou l'adversaire, ou l'objet au sol visé) à son équipe : clic molette ; Maj = danger.
+		/// Pinger à peu près au même endroit qu'un ping de l'équipe le retire.
+		/// </summary>
 		private void SendPing()
 		{
 			var cam = _head.GetNodeOrNull<Camera3D>("Camera");
@@ -541,9 +544,38 @@ namespace Openesport.Online
 				float t = -b - Mathf.Sqrt(disc);
 				if (t > 0f && t < hit) { hit = t; type = 2; wall = true; target = kv.Key; }
 			}
+			// un objet au sol sur la ligne de visée (pas plus loin que le décor touché) : « objet »
+			if (type == 0)
+			{
+				float bestItem = wall ? hit + 0.6f : 80f;
+				foreach (var kv in _loot)
+				{
+					var gi = kv.Value;
+					if (!GodotObject.IsInstanceValid(gi) || gi.ItemId == "chest") continue;
+					var center = gi.WorldBounds().GetCenter();
+					Vector3 oc = o - center;
+					if (oc.LengthSquared() > 80f * 80f) continue;
+					float b = oc.Dot(d), disc = b * b - (oc.Dot(oc) - 0.45f * 0.45f);
+					if (disc < 0f) continue;
+					float t = -b - Mathf.Sqrt(disc);
+					if (t > 0f && t < bestItem) { bestItem = t; hit = t; type = PingView.TypeItem; wall = true; target = kv.Key; }
+				}
+			}
 			if (!wall) return;      // le ciel ne se désigne pas
 			if (type == 0 && Input.IsKeyPressed(Key.Shift)) type = 1;
 			Vector3 p = o + d * hit;
+			// re-pinger un ping de l'équipe (à peu près au même endroit, ou en le visant) le retire
+			PingData near = null; float nearBest = float.MaxValue;
+			foreach (var q in _pings)
+			{
+				float along = (q.Pos - o).Dot(d);
+				if (along <= 0f) continue;
+				float off = (o + d * along).DistanceTo(q.Pos), tol = Mathf.Max(1.5f, along * 0.03f);
+				if (q.Pos.DistanceTo(p) > tol && off > tol) continue;
+				float score = Mathf.Min(q.Pos.DistanceTo(p), off) - (q.Owner == Client.PlayerId ? 0.5f : 0f);      // le sien d'abord
+				if (score < nearBest) { nearBest = score; near = q; }
+			}
+			if (near != null) { Client.SendPing(255, Vec3.Zero, near.Owner); return; }
 			Client.SendPing(type, new Vec3(p.X, p.Y, p.Z), target);
 		}
 
@@ -552,7 +584,7 @@ namespace Openesport.Online
 			if (e.C == 255) { _pings.RemoveAll(q => q.Owner == e.A); return; }      // ping retiré par son auteur (ou ordre abandonné par le serveur)
 			double now = Time.GetTicksMsec() / 1000.0;
 			_pings.RemoveAll(q => q.Owner == e.A);                                  // un seul ping par joueur : le nouveau remplace l'ancien
-			_pings.Add(new PingData { Owner = e.A, Type = e.C, Pos = new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z), Born = now, Name = e.A == Client.PlayerId ? I18n.T("Moi") : NameOf(e.A) });
+			_pings.Add(new PingData { Owner = e.A, Type = e.C, Pos = new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z), Born = now, Name = e.A == Client.PlayerId ? I18n.T("Moi") : NameOf(e.A), Item = (byte)e.B, Tier = e.D });
 			GameAudio.Ping(_worldRoot, _player.GlobalPosition);
 		}
 
@@ -560,7 +592,7 @@ namespace Openesport.Online
 		{
 			var marks = new List<PingMark>(_pings.Count);
 			foreach (var p in _pings)
-				marks.Add(new PingMark { Pos = p.Pos, Type = p.Type, Alpha = 1f, Owner = p.Owner, Label = $"{p.Name} — {PingView.NameOf(p.Type)}" });
+				marks.Add(new PingMark { Pos = p.Pos, Type = p.Type, Alpha = 1f, Owner = p.Owner, Label = $"{p.Name} — {PingView.WhatOf(p)}", Icon = PingView.IconOf(p), Tier = p.Tier });
 			_hud.SetPings(marks);
 		}
 

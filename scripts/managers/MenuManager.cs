@@ -340,6 +340,16 @@ public partial class MenuManager : Control
             return;
         }
 
+        // Son : volumes général, musique et effets
+        if (uiPath == "sound")
+        {
+            var sound = new Openesport.Menus.SoundScreen { Name = "SoundScreen" };
+            sound.Closed += Show;
+            GetTree().Root.AddChild(sound);
+            Hide();
+            return;
+        }
+
         // Crédits (auteurs et licences des ressources utilisées) : écran construit en code
         if (uiPath == "credits")
         {
@@ -477,6 +487,7 @@ public partial class MenuManager : Control
             "MENU_CHARACTER" => "profile",
             "MENU_SETTINGS" => "settings",
             "MENU_SETTINGS_GRAPHICS" => "graphics",
+            "MENU_SETTINGS_SOUND" => "sound",
             "MENU_SETTINGS_KEYBOARD" => "controls",
             "SETTINGS_LANGUAGE" => "language",
             "MENU_CREDITS" => "credits",

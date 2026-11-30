@@ -20,7 +20,12 @@ namespace Openesport.Menus
 		private Label _description, _sizeTitle;
 		private HBoxContainer _sizes;
 		private readonly System.Collections.Generic.Dictionary<GameMode, Button> _modeButtons = new();
+		private readonly System.Collections.Generic.Dictionary<GameMode, Label> _modeLive = new();
 		private Control _card;
+		/// <summary>Parties en ligne (matchmaking) : en cours et salles d'attente occupées, par mode.</summary>
+		private MatchmakerLiveClient _live;
+		private Label _liveText;
+		private double _liveRefresh;
 
 		public ModeScreen() { Layer = 110; }
 
@@ -59,6 +64,13 @@ namespace Openesport.Menus
 				b.Pressed += () => SelectMode(m);
 				grid.AddChild(b);
 				_modeButtons[m] = b;
+				// en bas du bouton : parties en cours et joueurs qui attendent dans ce mode
+				var live = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = new Color(0.55f, 0.95f, 0.7f) };
+				live.AddThemeFontSizeOverride("font_size", 12);
+				live.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+				live.OffsetTop = -18; live.OffsetBottom = -2;
+				b.AddChild(live);
+				_modeLive[m] = live;
 			}
 
 			_description = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0, 54), HorizontalAlignment = HorizontalAlignment.Center };
@@ -70,6 +82,13 @@ namespace Openesport.Menus
 			_sizes = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 			_sizes.AddThemeConstantOverride("separation", 8);
 			box.AddChild(_sizes);
+
+			_liveText = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0, 44), Modulate = new Color(0.75f, 0.85f, 0.95f) };
+			_liveText.AddThemeFontSizeOverride("font_size", 15);
+			box.AddChild(_liveText);
+			MatchSettings.MatchmakerAddress(out string mmHost, out int mmPort);
+			_live = new MatchmakerLiveClient();
+			_live.Start(mmHost, mmPort);
 
 			var go = new Button { ThemeTypeVariation = "MenuPrimary", Text = I18n.T("Continuer : choisir mon personnage"), CustomMinimumSize = new Vector2(0, 52) };
 			go.AddThemeFontSizeOverride("font_size", 20);
@@ -96,6 +115,44 @@ namespace Openesport.Menus
 		public override void _Process(double delta)
 		{
 			FitToWindow();
+			_live?.Poll();
+			_liveRefresh -= delta;
+			if (_liveRefresh <= 0) { _liveRefresh = 0.25; RefreshLive(); }
+		}
+
+		public override void _ExitTree() { _live?.Dispose(); _live = null; }
+
+		/// <summary>Compte à rebours d'une salle, avancé depuis la dernière réponse du matchmaking.</summary>
+		private int Left(LiveLobby l) => l.Countdown <= 0 ? 0 : Math.Max(0, (int)Math.Ceiling(l.Countdown - (_live.Now - _live.ReceivedAt)));
+
+		private void RefreshLive()
+		{
+			if (_live == null || !IsInstanceValid(_liveText)) return;
+			var groups = _live.Groups;
+			foreach (var kv in _modeLive)
+			{
+				if (groups == null) { kv.Value.Text = ""; continue; }
+				int running = 0, waiting = 0;
+				foreach (var g in groups) if (g.Mode == kv.Key) { running += g.Running; foreach (var l in g.Lobbies) waiting += l.Humans; }
+				var parts = new System.Collections.Generic.List<string>();
+				if (running > 0) parts.Add(I18n.T("{0} en cours", running));
+				if (waiting > 0) parts.Add(I18n.T("{0} en attente", waiting));
+				kv.Value.Text = string.Join("  ·  ", parts);
+			}
+			if (groups == null) { _liveText.Text = I18n.T("Recherche des parties en ligne…"); return; }
+			// le détail du mode et de la taille d'équipe choisis : parties en cours et chaque salle d'attente occupée
+			int ts = Modes.ValidTeamSize(_mode, _teamSize);
+			var mine = groups.Find(g => g.Mode == _mode && g.TeamSize == ts);
+			var lines = new System.Collections.Generic.List<string> { $"{GameText.Label(_mode, ts)} — " + I18n.T("Parties en cours : {0}", mine?.Running ?? 0) };
+			if (mine == null || mine.Lobbies.Count == 0) lines.Add(I18n.T("Personne n'attend en ce moment : lance une partie !"));
+			else
+				foreach (var l in mine.Lobbies)
+				{
+					int left = Left(l);
+					lines.Add(left > 0 ? I18n.T("Salle d'attente : {0} joueur(s), départ dans {1}", l.Humans, $"{left / 60}:{left % 60:00}")
+						: I18n.T("Salle d'attente : {0} joueur(s), en attente d'autres joueurs", l.Humans));
+				}
+			_liveText.Text = string.Join("\n", lines);
 		}
 
 		private void SelectMode(GameMode mode)
@@ -107,6 +164,7 @@ namespace Openesport.Menus
 			_description.Text = I18n.T(info.Description);
 			foreach (var kv in _modeButtons) kv.Value.SetPressedNoSignal(kv.Key == mode);
 			RebuildSizes(info);
+			RefreshLive();
 		}
 
 		private void RebuildSizes(ModeInfo info)
@@ -125,7 +183,7 @@ namespace Openesport.Menus
 				int s = size;
 				string label = info.Mode == GameMode.BattleRoyale ? GameText.Team(s) : I18n.T("{0} contre {0}", s);
 				var b = new Button { Text = label, ToggleMode = true, ButtonGroup = group, ButtonPressed = s == _teamSize, CustomMinimumSize = new Vector2(120, 40) };
-				b.Pressed += () => _teamSize = s;
+				b.Pressed += () => { _teamSize = s; RefreshLive(); };
 				_sizes.AddChild(b);
 			}
 		}

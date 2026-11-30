@@ -26,7 +26,7 @@ namespace OpenEsport.Server
 		// ------------------------------------------------------------------ boucle
 
 		/// <summary>Combien de temps la salle d'attente patiente pour qu'un groupe soit au complet avant de lancer la partie sans ses retardataires.</summary>
-		private const double PartyWaitSeconds = 40;
+		private const double PartyWaitSeconds = 75;      // les autres membres choisissent d'abord leur personnage
 		private readonly Dictionary<long, (int wanted, DateTime deadline)> _partyWait = new Dictionary<long, (int wanted, DateTime deadline)>();
 
 		/// <summary>Vrai tant qu'un groupe attend encore ses membres : le départ est retardé pour que tout le groupe joue la même partie.</summary>
@@ -311,6 +311,7 @@ namespace OpenEsport.Server
 		private void FinishMatch()
 		{
 			Log("Partie terminée : les joueurs sont renvoyés au menu");
+			Log("Butin posé pendant la partie (coffres ouverts compris) : " + LootReport());
 			DismissSpectators();
 			foreach (var h in _humans.ToArray())
 			{
@@ -334,6 +335,7 @@ namespace OpenEsport.Server
 		{
 			for (int i = 0; i < _lootHigh; i++) _loot[i].Active = false;
 			_lootHigh = 0; _freeLoot.Clear(); _lootDirty = true;
+			Array.Clear(_lootStats);
 		}
 
 		// ------------------------------------------------------------------ repérage (barres de vie des adversaires touchés, mini-carte du Sabotage)

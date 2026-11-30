@@ -42,9 +42,11 @@ namespace OpenEsport.Server
 				if (!p.Alive || p.State.Stance == Stance.Plane) { p.ZoneTimer = 0f; p.ZoneTicks = 0; continue; }
 				if (_zone.Inside(p.State.Pos.X, p.State.Pos.Z)) { p.ZoneTimer = 0f; p.ZoneTicks = 0; continue; }
 				p.ZoneTimer += dt;
-				if (p.ZoneTimer >= tick)
+				// premier coup presque tout de suite après être sorti, puis la cadence normale de la zone
+				float due = p.ZoneTicks == 0 ? MathF.Min(GameBalance.ZoneFirstHit, tick) : tick;
+				if (p.ZoneTimer >= due)
 				{
-					p.ZoneTimer -= tick;
+					p.ZoneTimer -= due;
 					// les dégâts dépendent de la zone (de plus en plus forts à chaque zone) et montent encore tant qu'on reste dehors
 					float ramp = MathF.Min(GameBalance.ZoneRampMax, 1f + GameBalance.ZoneRampPerTick * p.ZoneTicks);
 					p.ZoneTicks++;

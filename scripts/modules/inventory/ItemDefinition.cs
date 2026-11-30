@@ -57,6 +57,8 @@ namespace Openesport.Inventory
 		public float ModelSize;
 		/// <summary>Correction du point de visée (repère du viseur, avant agrandissement, en mètres : X droite, Y haut). Si le réticule paraît en haut à droite du centre de l'écran, augmente X et Y.</summary>
 		public Vector3 CenterOffset;
+		/// <summary>Lunette dont le réticule est dessiné par le jeu (Crosshair) : les pièces RETICLE_* du modèle sont cachées en visée.</summary>
+		public bool HudReticle;
 		/// <summary>Affiche un point rouge lumineux au centre de la lentille.</summary>
 		public bool RedDot;
 
@@ -153,7 +155,8 @@ namespace Openesport.Inventory
 
 			// Viseur holographique ouvert x2 (modèle généré par ChatGPT, remis à l'endroit par viseur_x2.tscn). ModelSize réglé à 0,08 (0,11 avant : trop gros à l'écran) ;
 			// le décalage du centre de la lentille suit la même proportion pour que le point reste aligné.
-			Add(new ItemDefinition { Id = "optic_2x", DisplayName = "Viseur holographique x2", Type = ItemType.Optic, ScenePath = "res://assets/accessoires/x2/viseur_x2.tscn", Zoom = 2.0f, EyeRelief = 0.12f, ModelYawDegrees = 0.0f, ModelSize = 0.08f, GroundSize = 0.11f, CenterOffset = new Vector3(-0.0065f, 0.0078f, 0f) * (0.08f / 0.11f) });
+			// Montants amincis (largeur totale 0,1393 → 0,1333) : ModelSize et GroundSize réduits d'autant pour garder la même échelle à l'écran.
+			Add(new ItemDefinition { Id = "optic_2x", DisplayName = "Viseur holographique x2", Type = ItemType.Optic, ScenePath = "res://assets/accessoires/x2/viseur_x2.tscn", Zoom = 2.0f, EyeRelief = 0.12f, ModelYawDegrees = 0.0f, ModelSize = 0.08f * (0.1333f / 0.1393f), GroundSize = 0.11f * (0.1333f / 0.1393f), HudReticle = true, CenterOffset = new Vector3(-0.0065f, 0.0078f, 0f) * (0.08f / 0.11f) });
 
 			// Munitions (modèles générés avec Meshy)
 			Add(new ItemDefinition { Id = "ammo_9mm", DisplayName = "Munitions 9mm", Type = ItemType.Ammo, ScenePath = Ammo + "ammo_9mm.glb", AmmoType = "9mm", StackSize = 60, PickupAmount = 20, GroundSize = 0.2f });

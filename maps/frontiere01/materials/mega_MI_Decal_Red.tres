@@ -1,6 +1,6 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_Decals.png" id="1_qji20"]
+[ext_resource type="Texture2D" uid="uid://bfwmf2vsu6oos" path="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_Decals.png" id="1_qji20"]
 
 [resource]
 resource_name = "MI_Decal_Red"

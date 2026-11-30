@@ -37,7 +37,7 @@ namespace OpenEsport.Core
 		public static float BaseSpeed, SprintMultiplier, CrouchMultiplier, Acceleration, Deceleration, Gravity, JumpSpeed;
 		public static float SlideStartMultiplier, SlideMaxMultiplier, SlideCooldown, SlideFlatDeceleration, SlideDownAcceleration, SlideUpDeceleration;
 		public static float BulletSpeed, BulletGravity, HeadMultiplier, TorsoMultiplier, LimbMultiplier;
-		public static float ChestSecondWeaponChance, ChestAccessoryChance, ChestSupplyChance, ChestGrenadeChance, GroundGrenadeShare, ItemPointChance, ChestPointChance, QualityMajority, ExtraSupplyChance, ZoneRampPerTick, ZoneRampMax, ExtraAmmoChance, AmmoAmountMultiplier;
+		public static float ChestSecondWeaponChance, ChestAccessoryChance, ChestSupplyChance, ChestGrenadeChance, GroundGrenadeShare, ItemPointChance, ChestPointChance, QualityMajority, ExtraSupplyChance, ZoneRampPerTick, ZoneRampMax, ZoneFirstHit, ExtraAmmoChance, AmmoAmountMultiplier;
 		/// <summary>Poids de tirage des fournitures : bouclier, puis les 6 soins (HealSmall à BothBig).</summary>
 		public static readonly float[] SupplyWeights = new float[7];
 		/// <summary>Points de bouclier par niveau (blanc, bleu, violet, rouge).</summary>
@@ -134,6 +134,7 @@ namespace OpenEsport.Core
 
 			// ---- butin
 			Define("zone.rampPerTick", 0.15, "x", "Hors de la zone : à chaque coup consécutif, les dégâts de la zone augmentent de cette part (0,15 = +15 % du coup de base par coup, tant qu'on reste dehors).");
+			Define("zone.firstHit", 0.2, "s", "Hors de la zone : délai avant le premier coup (presque immédiat) ; les coups suivants suivent la cadence de la zone.");
 			Define("zone.rampMax", 3.0, "x", "Hors de la zone : multiplicateur maximal des dégâts de zone (3 = trois fois le coup de base).");
 			Define("loot.extraAmmoChance", 0.85, "0-1", "Probabilité qu'un point d'objet ait en plus une boîte de munitions posée à côté (en plus des munitions de l'arme).");
 			Define("loot.ammoAmountMultiplier", 1.5, "x", "Multiplicateur de la quantité de munitions des boîtes posées au sol et dans les coffres.");
@@ -216,7 +217,7 @@ namespace OpenEsport.Core
 			HeadMultiplier = F("hit.headMultiplier"); TorsoMultiplier = F("hit.torsoMultiplier"); LimbMultiplier = F("hit.limbMultiplier");
 			ChestSecondWeaponChance = F("loot.chestSecondWeaponChance"); ChestAccessoryChance = F("loot.chestAccessoryChance"); ChestSupplyChance = F("loot.chestSupplyChance"); ChestGrenadeChance = F("loot.chestGrenadeChance"); GroundGrenadeShare = F("loot.groundGrenadeShare");
 			ItemPointChance = F("loot.pointChance"); ChestPointChance = F("loot.chestPointChance"); QualityMajority = F("loot.qualityMajority");
-			ZoneRampPerTick = F("zone.rampPerTick"); ZoneRampMax = F("zone.rampMax"); ExtraAmmoChance = F("loot.extraAmmoChance"); ExtraSupplyChance = F("loot.extraSupplyChance"); AmmoAmountMultiplier = F("loot.ammoAmountMultiplier");
+			ZoneRampPerTick = F("zone.rampPerTick"); ZoneRampMax = F("zone.rampMax"); ZoneFirstHit = F("zone.firstHit"); ExtraAmmoChance = F("loot.extraAmmoChance"); ExtraSupplyChance = F("loot.extraSupplyChance"); AmmoAmountMultiplier = F("loot.ammoAmountMultiplier");
 			string[] sn = { "shield", "healSmall", "healBig", "shieldSmall", "shieldBig", "bothSmall", "bothBig" };
 			for (int i = 0; i < 7; i++) SupplyWeights[i] = F($"loot.weight.{sn[i]}");
 			for (int t = 0; t < Tiers.Count; t++)

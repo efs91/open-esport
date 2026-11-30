@@ -1,8 +1,8 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_Trim_02_BaseColor.png" id="1_o60gf"]
-[ext_resource type="Texture2D" path="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_Trim_02_ORM.png" id="2_ovvhu"]
-[ext_resource type="Texture2D" path="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_Trim_02_Normal.png" id="3_7rp7h"]
+[ext_resource type="Texture2D" uid="uid://cdqyqkejmyesl" path="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_Trim_02_BaseColor.png" id="1_o60gf"]
+[ext_resource type="Texture2D" uid="uid://cvx3vx24q7dtq" path="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_Trim_02_ORM.png" id="2_ovvhu"]
+[ext_resource type="Texture2D" uid="uid://clcso070n2tds" path="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_Trim_02_Normal.png" id="3_7rp7h"]
 
 [resource]
 resource_name = "MI_Trim_02"

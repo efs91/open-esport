@@ -106,6 +106,7 @@ namespace Openesport.Online
 			_zoneLabel.AnchorLeft = 1; _zoneLabel.AnchorRight = 1; _zoneLabel.OffsetLeft = -16 - Minimap.Size; _zoneLabel.OffsetRight = -16;
 			_zoneLabel.OffsetTop = 16 + Minimap.Size + 4; _zoneLabel.OffsetBottom = 16 + Minimap.Size + 112;
 			_zoneLabel.HorizontalAlignment = HorizontalAlignment.Right;
+			_zoneLabel.GrowHorizontal = Control.GrowDirection.Begin;      // un texte plus large que la minimap déborde vers la gauche, jamais hors de l'écran
 			// statistiques de la partie : vivants, éliminations, dégâts
 			_stats = MakeLabel(root, 22, Colors.White);
 			_stats.Position = new Vector2(16, 12);
@@ -346,6 +347,8 @@ namespace Openesport.Online
 
 		public override void _Process(double delta)
 		{
+			// écran de fin affiché : la souris reste libre pour le bouton, même si la reprise du jeu (sortie du menu) vient de la capturer
+			if (_endPanel.Visible && Input.MouseMode == Input.MouseModeEnum.Captured) Input.MouseMode = Input.MouseModeEnum.Visible;
 			if (_statusUntil > 0.0 && Time.GetTicksMsec() / 1000.0 > _statusUntil) { _status.Text = ""; _statusUntil = 0.0; }
 			if (_hitTime > 0)
 			{
@@ -412,6 +415,23 @@ namespace Openesport.Online
 			else DrawRect(new Rect2(c - new Vector2(Big, Big) * 0.5f, new Vector2(Big, Big)), new Color(0.45f, 0.1f, 0.8f, 0.28f));
 			if (r > 0.5f) DrawArc(c, r, 0f, Mathf.Tau, 128, new Color(0.25f, 0.6f, 1f, 0.95f), 3f, true);
 			if (ZNextVisible && ZNr > 0.5f / pxPerMeter) DrawArc(w2p(ZNx, ZNz), ZNr * pxPerMeter, 0f, Mathf.Tau, 128, new Color(1f, 1f, 1f, 0.95f), 2.5f, true);
+
+			// hors de la zone à rejoindre (la suivante si elle est annoncée, sinon l'actuelle) : un trait du joueur vers le point le plus proche
+			// de son bord, de la couleur de son cercle (blanc : zone suivante, bleu : zone actuelle)
+			bool toNext = ZNextVisible;
+			float tx = toNext ? ZNx : ZCx, tz = toNext ? ZNz : ZCz, tr = toNext ? ZNr : ZR;
+			var away = new Vector2(Me.X - tx, Me.Z - tz);
+			float dist = away.Length();
+			if (dist > tr + 0.5f)
+			{
+				var edge = dist > 0.001f ? new Vector2(tx, tz) + away / dist * tr : new Vector2(tx, tz);
+				var from = w2p(Me.X, Me.Z); var to = w2p(edge.X, edge.Y);
+				var color = toNext ? new Color(1f, 1f, 1f, 0.95f) : new Color(0.25f, 0.6f, 1f, 0.95f);
+				DrawLine(from, to, new Color(0f, 0f, 0f, 0.6f), 4.5f, true);
+				DrawLine(from, to, color, 2.5f, true);
+				DrawCircle(to, 4f, new Color(0f, 0f, 0f, 0.6f));
+				DrawCircle(to, 3f, color);
+			}
 		}
 
 		protected Vector3 FlightFrom, FlightTo;

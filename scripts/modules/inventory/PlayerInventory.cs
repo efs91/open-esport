@@ -290,6 +290,29 @@ namespace Openesport.Inventory
 			else Message?.Invoke(I18n.T("Prenez cette arme en main pour y monter un viseur"));
 		}
 
+		/// <summary>Glisser-déposer : passe le viseur de l'arme <paramref name="from"/> sur l'arme <paramref name="to"/>, sans passer par le sac (échange si elle en a un).</summary>
+		public void MoveOptic(int from, int to)
+		{
+			if (Network != null) { Network.SendCommand(OpenEsport.Core.CommandType.MoveOptic, from * 16 + to); return; }
+			if (from == to || from < 0 || to < 0 || from >= Weapons.Length || to >= Weapons.Length) return;
+			var a = Weapons[from]; var b = Weapons[to];
+			if (a?.OpticId == null || b == null || !b.Definition.AcceptsOptic) return;
+			(a.OpticId, b.OpticId) = (b.OpticId, a.OpticId);
+			OnWeaponAttachmentsChanged(a);
+			OnWeaponAttachmentsChanged(b);
+		}
+
+		/// <summary>Glisser-déposer : échange les deux emplacements d'arme ; l'arme en main reste en main (son numéro change).</summary>
+		public void SwapWeapons()
+		{
+			if (Network != null) { Network.SendCommand(OpenEsport.Core.CommandType.SwapWeapons, 0); return; }
+			if (Weapons.Length != 2) return;
+			(Weapons[0], Weapons[1]) = (Weapons[1], Weapons[0]);
+			if (ActiveWeapon == 0) ActiveWeapon = 1;
+			else if (ActiveWeapon == 1) ActiveWeapon = 0;
+			Changed?.Invoke();
+		}
+
 		/// <summary>Glisser-déposer : jette à terre le viseur monté sur l'arme de cet emplacement.</summary>
 		public void DropOptic(int weaponSlot)
 		{
@@ -307,6 +330,24 @@ namespace Openesport.Inventory
 		// ------------------------------------------------------------------
 		// Sac à dos
 		// ------------------------------------------------------------------
+
+		/// <summary>Jette le sac à dos porté : retour au sac de base, et les objets des cases qui disparaissent tombent avec lui (jamais la bombe).</summary>
+		public void DropBackpack()
+		{
+			if (Network != null) { Network.SendCommand(OpenEsport.Core.CommandType.DropBackpack, 0); return; }
+			if (BackpackLevel <= 1) return;
+			string bag = ItemDatabase.BackpackIdForLevel(BackpackLevel);
+			BackpackLevel = 1;
+			if (bag != null) DropToGround(bag, null);
+			for (int i = Items.Count - 1; i >= 0 && Items.Count > Capacity; i--)
+			{
+				if (Items[i].Id == "bomb") continue;
+				var s = Items[i];
+				Items.RemoveAt(i);
+				DropToGround(s.Id, null, s.Count);
+			}
+			Changed?.Invoke();
+		}
 
 		/// <summary>Jette l'objet rangé à l'index donné du sac.</summary>
 		public void DropItem(int index)
@@ -403,12 +444,19 @@ namespace Openesport.Inventory
 			string NameOf(byte id) => id == 0 ? null : OpenEsport.Core.ItemDefs.Get(id)?.Name;
 
 			bool opticChanged = false;
+			var before = (WeaponSlotState[])Weapons.Clone();
 			for (int i = 0; i < Weapons.Length; i++)
 			{
 				var w = st.Weapons[i];
 				if (w == null) { Weapons[i] = null; continue; }
 				string id = NameOf(w.WeaponId), optic = NameOf(w.OpticId);
-				var cur = Weapons[i];
+				var cur = before[i];
+				// armes échangées de place : on reprend l'objet de l'autre emplacement (l'arme en main n'est pas ressortie)
+				if ((cur == null || cur.ItemId != id) && Weapons.Length == 2 && before[1 - i]?.ItemId == id && st.Weapons[1 - i]?.WeaponId != w.WeaponId)
+				{
+					cur = before[1 - i];
+					Weapons[i] = cur;
+				}
 				if (cur != null && cur.ItemId == id)
 				{
 					if (cur.OpticId != optic) opticChanged = true;

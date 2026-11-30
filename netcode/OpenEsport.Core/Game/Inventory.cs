@@ -308,6 +308,26 @@ namespace OpenEsport.Core
 			return true;
 		}
 
+		/// <summary>Passe le viseur de l'arme <paramref name="from"/> sur l'arme <paramref name="to"/>, sans passer par le sac (échange si la cible en a déjà un).</summary>
+		public bool MoveOptic(int from, int to)
+		{
+			if (from == to || from < 0 || to < 0 || from >= WeaponSlotCount || to >= WeaponSlotCount) return false;
+			var a = Weapons[from]; var b = Weapons[to];
+			if (a == null || b == null || a.OpticId == ItemIds.None || !ItemDefs.Get(b.WeaponId).AcceptsOptic) return false;
+			(a.OpticId, b.OpticId) = (b.OpticId, a.OpticId);
+			return true;
+		}
+
+		/// <summary>Échange les deux emplacements d'arme. L'arme en main reste en main : seul son numéro change.</summary>
+		public bool SwapWeapons()
+		{
+			if (WeaponSlotCount != 2 || (Weapons[0] == null && Weapons[1] == null)) return false;
+			(Weapons[0], Weapons[1]) = (Weapons[1], Weapons[0]);
+			if (ActiveSlot == 0) ActiveSlot = 1;
+			else if (ActiveSlot == 1) ActiveSlot = 0;
+			return true;
+		}
+
 		/// <summary>Retire le viseur de l'arme de l'emplacement donné pour le jeter (il ne passe pas par le sac).</summary>
 		public bool TakeOptic(int slot, out LootItem item)
 		{
@@ -325,6 +345,24 @@ namespace OpenEsport.Core
 			Items.Add(new ItemStack { Id = Weapons[slot].OpticId, Count = 1 });
 			Weapons[slot].OpticId = ItemIds.None;
 			SortItems();
+			return true;
+		}
+
+		/// <summary>
+		/// Jette le sac à dos porté (niveau 2 ou 3) : on revient au sac de base, et les objets des cases qui disparaissent (les dernières du sac)
+		/// sont jetés avec lui. La bombe n'est jamais jetée ainsi. Tout ce qui tombe est ajouté à <paramref name="dropped"/>.
+		/// </summary>
+		public bool DropBackpack(List<LootItem> dropped)
+		{
+			if (BackpackLevel <= 1) return false;
+			dropped.Add(LootItem.Of(BackpackItemFor(BackpackLevel)));
+			BackpackLevel = 1;
+			for (int i = Items.Count - 1; i >= 0 && Items.Count > Capacity; i--)
+			{
+				if (Items[i].Id == ItemIds.Bomb) continue;
+				dropped.Add(new LootItem { ItemId = Items[i].Id, Count = (ushort)Items[i].Count, Magazine = -1 });
+				Items.RemoveAt(i);
+			}
 			return true;
 		}
 

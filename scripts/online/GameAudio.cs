@@ -166,5 +166,47 @@ namespace Openesport.Online
 			Init();
 			PlayAt(parent, light ? _shotLight : _shot, pos, local ? 0f : 8f, 260f, 18f, 0.92f + (float)Rng.NextDouble() * 0.16f);
 		}
+
+		private static AudioStream _shotgunFire, _shotgunPump;
+		/// <summary>Délai entre le coup et le bruit de la pompe (l'animation de tir du PeaceMaker pompe juste après le recul).</summary>
+		private const float PumpDelay = 0.32f;
+
+		private const string ShotgunFirePath = "res://assets/sounds/Weapon_shoot/660299__hyperix6__shotgun-fire.wav";
+		private const string ShotgunPumpPath = "res://assets/sounds/Weapon_Reload/shotgun_reload.mp3";
+		private static bool _shotgunWarned;
+
+		/// <summary>Charge les sons du PeaceMaker à l'arrivée dans la partie : le premier tir n'attend pas la lecture du fichier (1,5 Mo).</summary>
+		public static void PreloadWeaponSounds()
+		{
+			_shotgunFire ??= LoadSound(ShotgunFirePath);
+			_shotgunPump ??= LoadSound(ShotgunPumpPath);
+		}
+
+		private static AudioStream LoadSound(string path)
+		{
+			var s = ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
+			if (s == null && !_shotgunWarned)
+			{
+				_shotgunWarned = true;
+				GD.PushWarning($"[GameAudio] son introuvable ou non importé : {path} (le jeu utilise le son synthétisé à la place)");
+			}
+			return s;
+		}
+
+		/// <summary>
+		/// PeaceMaker : vrai coup de fusil à pompe (« Shotgun Fire », hyperix6, CC0), puis la pompe qu'on actionne pour réarmer.
+		/// Si le coup de feu manque, on joue le coup synthétisé, mais la pompe reste jouée.
+		/// </summary>
+		public static void PeacemakerShot(Node parent, Vector3 pos, bool local)
+		{
+			if (parent == null || !GodotObject.IsInstanceValid(parent)) return;
+			PreloadWeaponSounds();
+			Openesport.Diagnostics.LagTracer.Event(_shotgunFire != null ? "son du PeaceMaker" : "son du PeaceMaker absent : coup synthétisé");
+			if (_shotgunFire != null) PlayAt(parent, _shotgunFire, pos, local ? -3f : 5f, 260f, 18f, 0.97f + (float)Rng.NextDouble() * 0.06f);
+			else Shot(parent, pos, false, local);
+			if (_shotgunPump == null) return;
+			var timer = parent.GetTree()?.CreateTimer(PumpDelay);
+			if (timer != null) timer.Timeout += () => PlayAt(parent, _shotgunPump, pos, local ? -4f : 0f, 40f, 6f);
+		}
 	}
 }

@@ -60,6 +60,10 @@ namespace Openesport.Menus
 				("Textures (Ground037, Rock030, MetalPlates, Concrete042A, Metal052C…)", "ambientCG", Cc0, "https://ambientcg.com"),
 				("Pixel Skies (Demo)", "Digital Moons", "Digital Moons", "https://digitalmoons.itch.io/pixel-skies"),
 			}),
+			(/*T*/"Sons", new[]
+			{
+				("Shotgun Fire", "hyperix6 (Freesound)", Cc0, "https://freesound.org/people/hyperix6/sounds/660299/"),
+			}),
 			(/*T*/"Polices", new[]
 			{
 				("Architects Daughter", "Kimberly Geswein", "OFL 1.1", "https://fonts.google.com/specimen/Architects+Daughter"),

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8vjktff7qr1i"
-path.s3tc="res://.godot/imported/T_Trim_01_BaseColor_Red.png-539d3f461da333b239105c770a58ab76.s3tc.ctex"
+uid="uid://tc76gaikmupf"
+path.s3tc="res://.godot/imported/T_Trim_03_Normal.png-7c134fe9c58e38fea7bd85d3a9290414.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_Trim_01_BaseColor_Red.png"
-dest_files=["res://.godot/imported/T_Trim_01_BaseColor_Red.png-539d3f461da333b239105c770a58ab76.s3tc.ctex"]
+source_file="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_Trim_03_Normal.png"
+dest_files=["res://.godot/imported/T_Trim_03_Normal.png-7c134fe9c58e38fea7bd85d3a9290414.s3tc.ctex"]
 
 [params]
 
@@ -22,12 +22,12 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
-roughness/mode=0
-roughness/src_normal=""
+roughness/mode=1
+roughness/src_normal="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_Trim_03_Normal.png"
 process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2

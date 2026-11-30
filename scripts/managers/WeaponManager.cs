@@ -90,6 +90,17 @@ public partial class WeaponManager : Node3D
 
 	public bool IsAiming => _ads;
 
+	// --- pour le réticule (Crosshair)
+	/// <summary>Réglages (dispersion, plombs…) de l'arme en main, ou null (mains vides, objet).</summary>
+	public OpenEsport.Core.WeaponDef HeldWeaponDef => _weapon == null ? null : _weaponDef;
+	public bool IsMelee => _isMelee;
+	/// <summary>Visée à travers une lunette posée sur l'arme.</summary>
+	public bool OpticAimed => _ads && _weapon != null && _opticPlaced;
+	/// <summary>Montée en visée à la lunette, de 0 à 1.</summary>
+	public float AdsBlend => _adsBlend;
+	/// <summary>Instant (Time.GetTicksMsec) du dernier tir : le réticule s'écarte à chaque coup.</summary>
+	public ulong LastFireMs { get; private set; }
+
 	/// <summary>En ligne : le serveur recharge-t-il cette arme, et l'animation de ce rechargement a-t-elle déjà été lancée ?</summary>
 	private bool _serverReloading, _reloadShown;
 
@@ -725,6 +736,7 @@ public partial class WeaponManager : Node3D
 		{
 			_canShoot = false;
 			_wasShooting = true;
+			LastFireMs = Time.GetTicksMsec();
 
 			if (_stateMachine != null)
 				_stateMachine.Travel("fire");

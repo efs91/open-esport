@@ -29,6 +29,8 @@ namespace Openesport.Menus
 			(InputManager.Actions.WEAPON_SLOT_1, /*T*/"Arme 1"),
 			(InputManager.Actions.WEAPON_SLOT_2, /*T*/"Arme 2"),
 			(InputManager.Actions.HOLSTER, /*T*/"Mains nues"),
+			(InputManager.Actions.WEAPON_NEXT, /*T*/"Arme suivante"),
+			(InputManager.Actions.WEAPON_PREV, /*T*/"Arme précédente"),
 			(InputManager.Actions.INVENTORY, /*T*/"Inventaire"),
 			(InputManager.Actions.USE_HEAL, /*T*/"Menu des soins (maintenir, souris) ; appui bref : soin de vie"),
 			(InputManager.Actions.USE_SHIELD, /*T*/"Utiliser un soin (bouclier)"),
@@ -119,6 +121,8 @@ namespace Openesport.Menus
 				_buttons[action] = button;
 			}
 
+			RefreshConflicts();
+
 			column.AddChild(new HSeparator());
 			var bottom = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 			bottom.AddThemeConstantOverride("separation", 12);
@@ -141,7 +145,7 @@ namespace Openesport.Menus
 		{
 			if (_waiting != null) _buttons[_waiting].Text = CurrentText(_waiting);
 			_waiting = action;
-			_buttons[action].Text = I18n.T("Appuie sur une touche… (Échap : annuler)");
+			_buttons[action].Text = I18n.T("Appuie sur une touche… (Échap : annuler, Suppr : aucune)");
 		}
 
 		public override void _Input(InputEvent e)
@@ -153,35 +157,78 @@ namespace Openesport.Menus
 			}
 
 			InputEvent chosen = null;
+			bool clear = false;
 			if (e is InputEventKey { Pressed: true, Echo: false } k)
 			{
 				if (k.Keycode == Key.Escape) { _buttons[_waiting].Text = CurrentText(_waiting); _waiting = null; GetViewport().SetInputAsHandled(); return; }
+				if (k.Keycode is Key.Delete or Key.Backspace) clear = true;      // aucune touche pour cette action
 				// touche logique (la lettre affichée) ; la rangée de chiffres reste liée à la position physique
 				bool digit = _waiting is "weapon_slot_1" or "weapon_slot_2" or "holster";
-				chosen = digit ? new InputEventKey { PhysicalKeycode = k.PhysicalKeycode } : new InputEventKey { Keycode = k.Keycode };
+				if (!clear) chosen = digit ? new InputEventKey { PhysicalKeycode = k.PhysicalKeycode } : new InputEventKey { Keycode = k.Keycode };
 			}
-			else if (e is InputEventMouseButton { Pressed: true } m && m.ButtonIndex is MouseButton.Left or MouseButton.Right or MouseButton.Middle or MouseButton.Xbutton1 or MouseButton.Xbutton2)
-				chosen = new InputEventMouseButton { ButtonIndex = m.ButtonIndex };
-			if (chosen == null) return;
-
-			// une touche ne sert qu'à une seule action : elle quitte l'ancienne
-			foreach (var (other, _) in Rows)
+			else if (e is InputEventMouseButton { Pressed: true } m)
 			{
-				if (other == _waiting) continue;
-				foreach (var ev in InputMap.ActionGetEvents(other))
-					if (GameSettings.Encode(ev) == GameSettings.Encode(chosen))
-					{
-						InputMap.ActionEraseEvent(other, ev);
-						GameSettings.SetBinding(other, new InputEventKey());
-						_buttons[other].Text = "—";
-					}
+				// la molette ne fait pas défiler la liste pendant qu'on attend une touche
+				GetViewport().SetInputAsHandled();
+				if (m.ButtonIndex is MouseButton.Left or MouseButton.Right or MouseButton.Middle or MouseButton.Xbutton1 or MouseButton.Xbutton2)
+					chosen = new InputEventMouseButton { ButtonIndex = m.ButtonIndex };
+				// un cran de molette : seulement pour les actions à appui simple (changer d'arme, recharger…)
+				else if (InputManager.IsWheel(m.ButtonIndex) && Array.IndexOf(InputManager.WheelActions, _waiting) >= 0)
+					chosen = new InputEventMouseButton { ButtonIndex = m.ButtonIndex };
+				else return;
 			}
+			if (chosen == null && !clear) return;
+
+			// plusieurs actions peuvent partager une touche : elles sont alors signalées en rouge (voir RefreshConflicts)
 			InputMap.ActionEraseEvents(_waiting);
-			InputMap.ActionAddEvent(_waiting, chosen);
-			GameSettings.SetBinding(_waiting, chosen);
-			_buttons[_waiting].Text = GameSettings.Describe(chosen);
+			if (chosen != null) InputMap.ActionAddEvent(_waiting, chosen);
+			GameSettings.SetBinding(_waiting, chosen ?? new InputEventKey());
 			_waiting = null;
+			RefreshConflicts();
 			GetViewport().SetInputAsHandled();
+		}
+
+		/// <summary>
+		/// Deux actions (ou plus) sur la même touche ou le même bouton de souris : leurs cases passent en rouge avec un « ! »,
+		/// et l'infobulle dit avec quelle action la touche est partagée.
+		/// </summary>
+		private void RefreshConflicts()
+		{
+			var byKey = new Dictionary<string, List<string>>();
+			foreach (var (action, _) in Rows)
+			{
+				var events = InputMap.ActionGetEvents(action);
+				if (events.Count == 0) continue;
+				string code = GameSettings.Encode(events[0]);
+				if (string.IsNullOrEmpty(code) || code is "phys:0" or "key:0") continue;
+				if (!byKey.TryGetValue(code, out var list)) byKey[code] = list = new List<string>();
+				list.Add(action);
+			}
+			foreach (var (action, _) in Rows)
+			{
+				var button = _buttons[action];
+				var events = InputMap.ActionGetEvents(action);
+				string code = events.Count > 0 ? GameSettings.Encode(events[0]) : "";
+				var shared = byKey.TryGetValue(code, out var list) && list.Count > 1 ? list.FindAll(x => x != action) : null;
+				if (shared == null)
+				{
+					button.Text = CurrentText(action);
+					button.TooltipText = "";
+					foreach (var style in new[] { "normal", "hover", "pressed" }) button.RemoveThemeStyleboxOverride(style);
+					button.RemoveThemeColorOverride("font_color");
+					continue;
+				}
+				button.Text = "!  " + CurrentText(action);
+				var names = shared.ConvertAll(x => I18n.T(Array.Find(Rows, r => r.Action == x).Label));
+				button.TooltipText = I18n.T("Cette touche sert aussi à : {0}", string.Join(", ", names));
+				var red = new StyleBoxFlat { BgColor = new Color(0.45f, 0.07f, 0.07f, 0.95f), BorderColor = new Color(1f, 0.3f, 0.3f) };
+				red.SetBorderWidthAll(2); red.SetCornerRadiusAll(6); red.SetContentMarginAll(6);
+				var redHover = (StyleBoxFlat)red.Duplicate(); redHover.BgColor = new Color(0.58f, 0.1f, 0.1f, 0.95f);
+				button.AddThemeStyleboxOverride("normal", red);
+				button.AddThemeStyleboxOverride("hover", redHover);
+				button.AddThemeStyleboxOverride("pressed", redHover);
+				button.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.85f));
+			}
 		}
 
 		private void ResetAll()
@@ -189,8 +236,8 @@ namespace Openesport.Menus
 			GameSettings.ResetBindings();
 			var input = GetNodeOrNull<InputManager>(GlobalPaths.Managers.INPUT_MANAGER);
 			input?.InitializeInputMap();
-			foreach (var (action, _) in Rows) _buttons[action].Text = CurrentText(action);
 			_waiting = null;
+			RefreshConflicts();
 		}
 
 		private void Close()

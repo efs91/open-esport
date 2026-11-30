@@ -144,6 +144,12 @@ namespace OpenEsport.Core
 		BoardVehicle = 16,
 		/// <summary>1 VS 1, étape de choix : arg = catégorie × 16 + numéro (catégorie 0 arme, 1 viseur, 2 grenade, 3 soin ; <see cref="DuelRules.ConfirmPick"/> = valider).</summary>
 		DuelPick = 17,
+		/// <summary>Glisser-déposer : passe le viseur d'une arme sur l'autre (arg = emplacement source × 16 + emplacement cible ; échange si la cible en a un).</summary>
+		MoveOptic = 18,
+		/// <summary>Glisser-déposer : échange les deux emplacements d'arme (l'arme en main reste en main).</summary>
+		SwapWeapons = 19,
+		/// <summary>Jette le sac à dos porté : le sac de base (moins de cases) reprend sa place et les objets des cases disparues tombent avec lui.</summary>
+		DropBackpack = 20,
 	}
 
 	public static class Protocol

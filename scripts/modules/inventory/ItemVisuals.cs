@@ -256,6 +256,37 @@ void fragment() {
 		}
 
 		/// <summary>
+		/// Rareté d'une arme ou d'un sac posé au sol : la texture garde ses détails mais prend la couleur du niveau (bleu, violet, rouge),
+		/// avec une légère lueur de la même couleur. Le niveau classique (blanc) n'est pas teinté.
+		/// </summary>
+		public static void TintGroundTier(Node root, int tier)
+		{
+			if (tier <= 0) return;
+			var tint = ItemTierStyle.ColorOf(tier);
+			var albedo = Colors.White.Lerp(tint, 0.5f);
+			var cache = new Dictionary<Material, Material>();
+			foreach (var node in root.FindChildren("*", "MeshInstance3D", true, false))
+			{
+				if (node is not MeshInstance3D mi || mi.Mesh == null) continue;
+				for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++)
+				{
+					if (mi.GetActiveMaterial(i) is not StandardMaterial3D src) continue;
+					if (!cache.TryGetValue(src, out var done))
+					{
+						var m = (StandardMaterial3D)src.Duplicate();
+						m.AlbedoColor = new Color(src.AlbedoColor.R * albedo.R, src.AlbedoColor.G * albedo.G, src.AlbedoColor.B * albedo.B, src.AlbedoColor.A);
+						m.EmissionEnabled = true;
+						m.Emission = tint;
+						m.EmissionEnergyMultiplier = 0.04f + 0.03f * tier;
+						done = m;
+						cache[src] = done;
+					}
+					mi.SetSurfaceOverrideMaterial(i, done);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Construit le modèle d'un objet posé au sol : centré sur l'origine, base à y = 0.
 		/// </summary>
 		public static Node3D BuildGroundModel(ItemDefinition def, int tier = 0)
@@ -269,9 +300,12 @@ void fragment() {
 			if (def.Type == ItemType.Weapon)
 			{
 				StripViewmodel(model);
+				TintGroundTier(model, tier);
 				// Couchée sur le flanc
 				pivot.Basis = new Basis(Vector3.Back, Mathf.Pi / 2);
 			}
+			else if (def.Type == ItemType.Backpack)
+				TintGroundTier(model, tier);
 			else if (def.Type == ItemType.Shield && !string.IsNullOrEmpty(def.ScenePath))
 				pivot.Basis = new Basis(Vector3.Right, -Mathf.Pi / 2f);   // le plastron est posé à plat, face vers le haut
 
@@ -442,6 +476,12 @@ void fragment() {
 			{
 				if (mi.Mesh == null)
 					return;
+				// réticule dessiné par le jeu (Crosshair) : celui du modèle ferait doublon
+				if (def.HudReticle && mi.Name.ToString().StartsWith("RETICLE_", StringComparison.Ordinal))
+				{
+					mi.Visible = false;
+					return;
+				}
 				mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
 				for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++)
 				{

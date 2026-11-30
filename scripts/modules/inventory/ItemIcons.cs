@@ -62,10 +62,11 @@ namespace Openesport.Inventory
 			bool weapon = def.Type == ItemType.Weapon;
 			if (weapon)
 			{
-				// l'arme est couchée sur le flanc : on la regarde d'en haut, sa longueur à l'horizontale de l'image
+				// l'arme est couchée sur le flanc (son dessus vers -X, le canon vers -Z) : on la regarde d'en haut, sa longueur à l'horizontale
+				// de l'image, le dessus de l'arme en haut et le canon à droite
 				bool alongX = box.Size.X >= box.Size.Z;
 				cam.Size = Mathf.Max(box.Size.X, box.Size.Z) * 1.12f;
-				cam.LookAtFromPosition(center + Vector3.Up * 2f, center, alongX ? Vector3.Forward : Vector3.Right);
+				cam.LookAtFromPosition(center + Vector3.Up * 2f, center, alongX ? Vector3.Forward : Vector3.Left);
 			}
 			else
 			{

@@ -47,5 +47,55 @@ namespace OpenEsport.Tests
 			Assert.True(rig.WaitUntil(() => a.C.Inventory.Weapons[other].OpticId == ItemIds.None, 2), "jeté à terre : l'arme n'a plus de viseur");
 			Assert.DoesNotContain(a.C.Inventory.Items, s => s.Id == ItemIds.Optic4x);     // il est par terre, pas dans le sac
 		}
+
+		[Fact]
+		public void Dropping_The_Backpack_Drops_It_With_The_Items_Of_The_Slots_That_Disappear()
+		{
+			var inv = new InventoryState { BackpackLevel = 3 };
+			int full = inv.Capacity;
+			for (int i = 0; i < full; i++) inv.Items.Add(new ItemStack { Id = ItemIds.HealSmall, Count = 1 });
+			inv.Items[full - 1] = new ItemStack { Id = ItemIds.Bomb, Count = 1 };      // la bombe ne se jette jamais ainsi
+			var fallen = new List<LootItem>();
+
+			Assert.True(inv.DropBackpack(fallen));
+			Assert.Equal(1, inv.BackpackLevel);
+			Assert.Equal(inv.Capacity, inv.Items.Count);                               // le sac de base est plein, rien de plus
+			Assert.Contains(inv.Items, s => s.Id == ItemIds.Bomb);
+			Assert.Contains(fallen, f => ItemDefs.Get(f.ItemId).Kind == ItemKind.Backpack && ItemDefs.Get(f.ItemId).BackpackLevel == 3);
+			Assert.Equal(full - inv.Capacity, fallen.Count(f => f.ItemId == ItemIds.HealSmall));
+
+			Assert.False(inv.DropBackpack(fallen));                                    // plus de sac à jeter
+		}
+
+		[Fact]
+		public void An_Optic_Moves_Straight_From_One_Weapon_To_The_Other_And_The_Weapons_Can_Swap_Slots()
+		{
+			var inv = new InventoryState();
+			inv.Weapons[0] = new WeaponSlot { WeaponId = ItemIds.Ak, OpticId = ItemIds.Optic2x };
+			inv.Weapons[1] = new WeaponSlot { WeaponId = ItemIds.Smg45 };
+			inv.ActiveSlot = 0;
+
+			Assert.True(inv.MoveOptic(0, 1));                                        // sans passer par le sac
+			Assert.Equal(ItemIds.None, inv.Weapons[0].OpticId);
+			Assert.Equal(ItemIds.Optic2x, inv.Weapons[1].OpticId);
+			Assert.Empty(inv.Items);
+			inv.Weapons[0].OpticId = ItemIds.OpticHolo;
+			Assert.True(inv.MoveOptic(1, 0));                                        // la cible en a un : les deux viseurs s'échangent
+			Assert.Equal(ItemIds.Optic2x, inv.Weapons[0].OpticId);
+			Assert.Equal(ItemIds.OpticHolo, inv.Weapons[1].OpticId);
+			Assert.False(inv.MoveOptic(0, 0));
+
+			var ak = inv.Weapons[0];
+			Assert.True(inv.SwapWeapons());                                          // l'arme 1 passe en 2 et inversement
+			Assert.Same(ak, inv.Weapons[1]);
+			Assert.Equal(ItemIds.Smg45, inv.Weapons[0].WeaponId);
+			Assert.Equal(1, inv.ActiveSlot);                                         // l'AK reste en main
+
+			inv.Weapons[0] = null;                                                   // vers un emplacement vide : l'arme change de place
+			Assert.True(inv.SwapWeapons());
+			Assert.Same(ak, inv.Weapons[0]);
+			Assert.Null(inv.Weapons[1]);
+			Assert.Equal(0, inv.ActiveSlot);
+		}
 	}
 }

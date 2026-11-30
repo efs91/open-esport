@@ -65,6 +65,12 @@ namespace Openesport.Inventory
 
 		public bool IsOpen => _panelRoot != null && _panelRoot.Visible;
 
+		/// <summary>
+		/// Inventaire interdit (en ligne : compte à rebours avant l'avion, avion, chute libre). Il ne s'ouvre pas, et s'il était ouvert il se ferme
+		/// tout seul : sinon la souris resterait libre et on ne pourrait plus ni le refermer (Tab est ignoré en l'air) ni sauter.
+		/// </summary>
+		public static bool Locked;
+
 		public override void _Ready()
 		{
 			// Au-dessus de la vue lunette
@@ -109,6 +115,8 @@ namespace Openesport.Inventory
 				if (sig != _ammoSignature) { _ammoSignature = sig; _dirty = true; }
 			}
 
+			if (Locked && IsOpen) Close();
+
 			if (_dirty)
 			{
 				_dirty = false;
@@ -150,9 +158,20 @@ namespace Openesport.Inventory
 				return;
 
 			bool open = !_panelRoot.Visible;
+			if (open && Locked) return;
 			_panelRoot.Visible = open;
 			_dropCatcher.Visible = open;
 			Input.MouseMode = open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+			_dirty = true;
+		}
+
+		/// <summary>Ferme le panneau et rend la souris au jeu.</summary>
+		public void Close()
+		{
+			if (!IsOpen) return;
+			_panelRoot.Visible = false;
+			_dropCatcher.Visible = false;
+			Input.MouseMode = Input.MouseModeEnum.Captured;
 			_dirty = true;
 		}
 
@@ -191,11 +210,11 @@ namespace Openesport.Inventory
 			_panelRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
 			var panel = new PanelContainer();
-			panel.AddThemeStyleboxOverride("panel", MakeBox(PanelColor, new Color(0.3f, 0.32f, 0.36f), 20));
+			panel.AddThemeStyleboxOverride("panel", MakeBox(PanelColor, new Color(0.3f, 0.32f, 0.36f), 12));
 			_panelRoot.AddChild(panel);
 
 			_panelContent = new VBoxContainer();
-			_panelContent.AddThemeConstantOverride("separation", 12);
+			_panelContent.AddThemeConstantOverride("separation", 8);
 			panel.AddChild(_panelContent);
 		}
 
@@ -277,6 +296,37 @@ namespace Openesport.Inventory
 			return button;
 		}
 
+		/// <summary>
+		/// Case d'inventaire compacte : seulement l'image de l'objet (le nom et les détails s'affichent au survol de la souris),
+		/// avec un petit nombre dans le coin pour les objets empilés.
+		/// </summary>
+		private static DragButton MakeIconSlot(Texture2D icon, string tooltip, bool filled, Vector2 size, Action onLeft, Action onRight, string badge = null)
+		{
+			var button = MakeSlotButton("", filled, size, onLeft, onRight);
+			button.TooltipText = tooltip ?? "";
+			if (icon != null)
+			{
+				button.Icon = icon;
+				button.ExpandIcon = true;
+				button.IconAlignment = HorizontalAlignment.Center;
+				button.VerticalIconAlignment = VerticalAlignment.Center;
+			}
+			if (!string.IsNullOrEmpty(badge))
+			{
+				var count = MakeLabel(badge, Colors.White, 12);
+				count.AddThemeColorOverride("font_outline_color", Colors.Black);
+				count.AddThemeConstantOverride("outline_size", 4);
+				count.HorizontalAlignment = HorizontalAlignment.Right;
+				count.VerticalAlignment = VerticalAlignment.Bottom;
+				count.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+				count.OffsetRight = -4; count.OffsetBottom = -1;
+				button.AddChild(count);
+			}
+			return button;
+		}
+
+		private static Texture2D LoadIcon(string path) => !string.IsNullOrEmpty(path) && ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+
 		// ------------------------------------------------------------------
 		// Rafraîchissement
 		// ------------------------------------------------------------------
@@ -316,18 +366,36 @@ namespace Openesport.Inventory
 
 		private static Godot.Collections.Dictionary Data(string src, int index) => new Godot.Collections.Dictionary { ["src"] = src, ["index"] = index };
 
-		/// <summary>Un emplacement d'arme accepte un viseur glissé depuis le sac (si l'arme en prend un).</summary>
+		/// <summary>
+		/// Un emplacement d'arme (ou son viseur) accepte : l'autre arme (les deux armes échangent leur place), le viseur de l'autre arme
+		/// (il passe directement d'une arme à l'autre) ou un viseur du sac (si l'arme en prend un).
+		/// </summary>
 		private void SetOpticTarget(DragButton button, int slot, WeaponSlotState weapon)
 		{
-			if (weapon == null || !weapon.Definition.AcceptsOptic) return;
+			bool takesOptic = weapon != null && weapon.Definition.AcceptsOptic;
 			button.Disabled = false;
 			button.Accepts = d =>
 			{
-				if (d["src"].AsString() != "bag") return false;
+				string src = d["src"].AsString();
 				int i = d["index"].AsInt32();
-				return i >= 0 && i < Inventory.Items.Count && Inventory.Items[i].Definition?.Type == ItemType.Optic;
+				return src switch
+				{
+					"weapon" => i != slot,
+					"optic" => takesOptic && i != slot,
+					"bag" => takesOptic && i >= 0 && i < Inventory.Items.Count && Inventory.Items[i].Definition?.Type == ItemType.Optic,
+					_ => false,
+				};
 			};
-			button.Dropped = d => Inventory.EquipOpticOn(slot, d["index"].AsInt32());
+			button.Dropped = d =>
+			{
+				int i = d["index"].AsInt32();
+				switch (d["src"].AsString())
+				{
+					case "weapon": Inventory.SwapWeapons(); break;
+					case "optic": Inventory.MoveOptic(i, slot); break;
+					case "bag": Inventory.EquipOpticOn(slot, i); break;
+				}
+			};
 		}
 
 		/// <summary>Un objet lâché hors du panneau est jeté à terre.</summary>
@@ -340,6 +408,7 @@ namespace Openesport.Inventory
 				case "weapon": Inventory.DropWeapon(i); break;
 				case "optic": Inventory.DropOptic(i); break;
 				case "shield": Inventory.DropShield(); break;
+				case "backpack": Inventory.DropBackpack(); break;
 			}
 		}
 
@@ -430,98 +499,113 @@ namespace Openesport.Inventory
 			button.IconAlignment = HorizontalAlignment.Left;
 		}
 
+		/// <summary>
+		/// Panneau d'inventaire (Tab) : un rectangle compact au milieu de l'écran, fait d'images seulement (le nom de chaque objet
+		/// s'affiche au survol). Il laisse de la place tout autour pour y lâcher un objet à jeter, et ne recouvre pas le reste de l'interface.
+		/// </summary>
 		private void RefreshPanel()
 		{
 			Clear(_panelContent);
+			const float Cell = 58f;
 
-			_panelContent.AddChild(MakeLabel("INVENTAIRE", Colors.White, 24));
+			// en-tête : titre et sac à dos
+			var header = new HBoxContainer();
+			header.AddThemeConstantOverride("separation", 10);
+			_panelContent.AddChild(header);
+			header.AddChild(MakeLabel(I18n.T("Inventaire"), Colors.White, 16));
+			string backpack = Inventory.BackpackLevel > 1 ? I18n.T("Sac à dos niv. {0} ({1})", Inventory.BackpackLevel, ItemTierStyle.NameOf(ItemTierStyle.TierOfBackpackLevel(Inventory.BackpackLevel))) : I18n.T("Sans sac à dos");
+			var bagInfo = MakeLabel($"{backpack} — {Inventory.Items.Count} / {Inventory.Capacity}",
+				Inventory.BackpackLevel > 1 ? ItemTierStyle.ColorOf(ItemTierStyle.TierOfBackpackLevel(Inventory.BackpackLevel)) : DimTextColor, 12);
+			bagInfo.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+			bagInfo.HorizontalAlignment = HorizontalAlignment.Right;
+			bagInfo.VerticalAlignment = VerticalAlignment.Center;
+			header.AddChild(bagInfo);
 
-			// --- Armes ---
-			_panelContent.AddChild(MakeLabel("Armes", DimTextColor));
-			var weaponsRow = new HBoxContainer();
-			weaponsRow.AddThemeConstantOverride("separation", 12);
-			_panelContent.AddChild(weaponsRow);
-
+			// --- armes (chacune avec son viseur dessous) et bouclier ---
+			var gearRow = new HBoxContainer();
+			gearRow.AddThemeConstantOverride("separation", 8);
+			_panelContent.AddChild(gearRow);
 			for (int i = 0; i < Inventory.Weapons.Length; i++)
 			{
 				int slot = i;
 				var weapon = Inventory.Weapons[i];
 				bool active = Inventory.ActiveWeapon == i;
-
 				var column = new VBoxContainer();
 				column.AddThemeConstantOverride("separation", 4);
-				weaponsRow.AddChild(column);
+				gearRow.AddChild(column);
 
-				string title = weapon != null ? weapon.Definition.DisplayName : "Vide";
-				string ammoLine = AmmoText(weapon);
-				if (ammoLine != null) title += $"   {ammoLine}";
-				if (weapon != null) title += $"   [{ItemTierStyle.NameOf(weapon.Tier)}]";
-				var weaponButton = MakeSlotButton($"{i + 1} — {title}", weapon != null, new Vector2(250, 60),
-					() => Inventory.SelectWeapon(slot),
-					() => Inventory.DropWeapon(slot));
+				string tip = I18n.T("Vide");
+				if (weapon != null)
+				{
+					tip = $"{i + 1} — {weapon.Definition.DisplayName}  [{ItemTierStyle.NameOf(weapon.Tier)}]";
+					string ammoLine = AmmoText(weapon);
+					if (ammoLine != null) tip += $"\n{ammoLine}";
+				}
+				var weaponButton = MakeIconSlot(weapon != null ? ItemIcons.Get(weapon.ItemId) : null, tip, weapon != null, new Vector2(Cell * 2f + 4f, Cell),
+					() => Inventory.SelectWeapon(slot), () => Inventory.DropWeapon(slot), weapon != null ? AmmoText(weapon) : (i + 1).ToString());
 				if (weapon != null)
 				{
 					var tierColor = ItemTierStyle.ColorOf(weapon.Tier);
-					weaponButton.AddThemeColorOverride("font_color", tierColor);
-					weaponButton.AddThemeColorOverride("font_hover_color", tierColor.Lightened(0.3f));
-					weaponButton.AddThemeStyleboxOverride("normal", MakeBox(SlotColor, active ? AccentColor : tierColor.Darkened(0.35f)));
+					weaponButton.AddThemeStyleboxOverride("normal", MakeBox(SlotColor, active ? AccentColor : tierColor.Darkened(0.2f)));
+					weaponButton.DragData = Data("weapon", slot); weaponButton.DragText = weapon.Definition.DisplayName;
 				}
 				else if (active)
 					weaponButton.AddThemeStyleboxOverride("normal", MakeBox(SlotColor, AccentColor));
-				if (weapon != null) { weaponButton.DragData = Data("weapon", slot); weaponButton.DragText = weapon.Definition.DisplayName; SetIcon(weaponButton, ItemIcons.Get(weapon.ItemId), 56); }
 				SetOpticTarget(weaponButton, slot, weapon);
 				column.AddChild(weaponButton);
 
 				bool acceptsOptic = weapon != null && weapon.Definition.AcceptsOptic;
-				string opticText = weapon?.Optic != null
-					? $"Viseur : {weapon.Optic.DisplayName}"
-					: acceptsOptic ? "Viseur : aucun" : "";
-				var opticButton = MakeSlotButton(opticText, weapon?.Optic != null, new Vector2(250, 40),
-					() => Inventory.UnequipOptic(slot),
-					null);
-				if (weapon?.Optic != null) { opticButton.DragData = Data("optic", slot); opticButton.DragText = weapon.Optic.DisplayName; SetIcon(opticButton, ItemIcons.Get(weapon.OpticId), 34); }
+				string opticTip = weapon?.Optic != null ? weapon.Optic.DisplayName : acceptsOptic ? I18n.T("Viseur : aucun") : "";
+				var opticButton = MakeIconSlot(weapon?.Optic != null ? ItemIcons.Get(weapon.OpticId) : null, opticTip, weapon?.Optic != null, new Vector2(Cell * 2f + 4f, 34f),
+					() => Inventory.UnequipOptic(slot), null);
+				if (weapon?.Optic != null) { opticButton.DragData = Data("optic", slot); opticButton.DragText = weapon.Optic.DisplayName; }
 				SetOpticTarget(opticButton, slot, weapon);
 				column.AddChild(opticButton);
 			}
 
-			// --- Bouclier ---
-			string shieldText = Inventory.ShieldTier >= 0
+			bool hasShield = Inventory.ShieldTier >= 0;
+			string shieldTip = hasShield
 				? $"Bouclier {ItemTierStyle.NameOf(Inventory.ShieldTier)} — {ItemTierStyle.ShieldPoints(Inventory.ShieldTier)} PS"
 				: I18n.T("Pas de bouclier");
-			var shieldButton = MakeSlotButton(shieldText, Inventory.ShieldTier >= 0, new Vector2(520, 64), null, () => Inventory.DropShield());
-			if (Inventory.ShieldTier >= 0)
+			var shieldButton = MakeIconSlot(hasShield ? LoadIcon(ItemTierStyle.ShieldIcon(Inventory.ShieldTier)) : null, shieldTip, hasShield, new Vector2(Cell, Cell + 38f),
+				null, () => Inventory.DropShield());
+			if (hasShield)
 			{
-				var tc = ItemTierStyle.ColorOf(Inventory.ShieldTier);
-				shieldButton.AddThemeColorOverride("font_color", tc);
-				shieldButton.AddThemeColorOverride("font_hover_color", tc.Lightened(0.3f));
-				shieldButton.AddThemeStyleboxOverride("normal", MakeBox(SlotColor, tc.Darkened(0.35f)));
-				SetIcon(shieldButton, ItemTierStyle.ShieldIcon(Inventory.ShieldTier), 56);
+				shieldButton.AddThemeStyleboxOverride("normal", MakeBox(SlotColor, ItemTierStyle.ColorOf(Inventory.ShieldTier).Darkened(0.2f)));
+				shieldButton.DragData = Data("shield", 0); shieldButton.DragText = "Bouclier";
 			}
-			if (Inventory.ShieldTier >= 0) { shieldButton.DragData = Data("shield", 0); shieldButton.DragText = "Bouclier"; }
-			_panelContent.AddChild(shieldButton);
+			gearRow.AddChild(shieldButton);
 
-			// --- Sac à dos ---
-			string backpack = Inventory.BackpackLevel > 1 ? I18n.T("Sac à dos niv. {0} ({1})", Inventory.BackpackLevel, ItemTierStyle.NameOf(ItemTierStyle.TierOfBackpackLevel(Inventory.BackpackLevel))) : I18n.T("Sans sac à dos");
-			_panelContent.AddChild(MakeLabel($"{backpack} — {Inventory.Items.Count} / {Inventory.Capacity} emplacements",
-				Inventory.BackpackLevel > 1 ? ItemTierStyle.ColorOf(ItemTierStyle.TierOfBackpackLevel(Inventory.BackpackLevel)) : DimTextColor));
+			// sac à dos porté, à côté de l'armure : on le jette comme le reste (les objets des cases perdues tombent avec)
+			bool hasBag = Inventory.BackpackLevel > 1;
+			string bagId = hasBag ? ItemDatabase.BackpackIdForLevel(Inventory.BackpackLevel) : null;
+			int bagTier = hasBag ? ItemTierStyle.TierOfBackpackLevel(Inventory.BackpackLevel) : 0;
+			var bagButton = MakeIconSlot(hasBag ? ItemIcons.Get(bagId) : null, backpack, hasBag, new Vector2(Cell, Cell + 38f),
+				null, () => Inventory.DropBackpack());
+			if (hasBag)
+			{
+				bagButton.AddThemeStyleboxOverride("normal", MakeBox(SlotColor, ItemTierStyle.ColorOf(bagTier).Darkened(0.2f)));
+				bagButton.DragData = Data("backpack", 0); bagButton.DragText = ItemDatabase.Get(bagId)?.DisplayName ?? backpack;
+			}
+			gearRow.AddChild(bagButton);
 
-			var grid = new GridContainer { Columns = Inventory.Capacity / 2 };
-			grid.AddThemeConstantOverride("h_separation", 6);
-			grid.AddThemeConstantOverride("v_separation", 6);
+			// --- sac à dos : une grille de petites cases ---
+			var grid = new GridContainer { Columns = Mathf.Max(1, Inventory.Capacity / 2) };
+			grid.AddThemeConstantOverride("h_separation", 4);
+			grid.AddThemeConstantOverride("v_separation", 4);
 			_panelContent.AddChild(grid);
-
 			for (int i = 0; i < Inventory.Capacity; i++)
 			{
 				int index = i;
 				var stack = i < Inventory.Items.Count ? Inventory.Items[i] : null;
 				var def = stack?.Definition;
-				string label = def == null ? "" : def.Type == ItemType.Ammo || def.Type == ItemType.Consumable || def.Type == ItemType.Grenade ? $"{def.DisplayName}\nx{stack.Count}" : def.DisplayName;
-				var slotButton = MakeSlotButton(label, def != null, new Vector2(150, 76),
+				bool stacked = def != null && (def.Type == ItemType.Ammo || def.Type == ItemType.Consumable || def.Type == ItemType.Grenade);
+				string tip = def == null ? "" : stacked ? $"{def.DisplayName}  x{stack.Count}" : def.DisplayName;
+				Texture2D icon = def == null ? null : def.Type == ItemType.Consumable && def.IconPath != null ? LoadIcon(def.IconPath) : ItemIcons.Get(def.Id);
+				var slotButton = MakeIconSlot(icon, tip, def != null, new Vector2(Cell, Cell),
 					def != null && def.Type == ItemType.Optic ? () => Inventory.EquipOpticFromBackpack(index)
 						: def != null && def.Type == ItemType.Consumable ? () => Inventory.UseConsumable(def.Id) : null,
-					() => Inventory.DropItem(index));
-				if (def != null && def.Type == ItemType.Consumable && def.IconPath != null) SetIcon(slotButton, def.IconPath, 44);
-				else if (def != null) SetIcon(slotButton, ItemIcons.Get(def.Id), 52);       // miniature du modèle
+					() => Inventory.DropItem(index), stacked ? $"x{stack.Count}" : null);
 				if (def != null) { slotButton.DragData = Data("bag", index); slotButton.DragText = def.DisplayName; }
 				// on peut y ranger le viseur d'une arme (glissé hors de l'arme)
 				slotButton.Disabled = false;
@@ -530,9 +614,13 @@ namespace Openesport.Inventory
 				grid.AddChild(slotButton);
 			}
 
-			_panelContent.AddChild(MakeLabel(
+			// aide : en petit, sur la largeur du panneau
+			var help = MakeLabel(
 				I18n.T("Clic gauche : équiper un viseur, prendre une arme, utiliser un soin  —  Clic droit : jeter  —  Glisser-déposer : un viseur sur une arme pour l'équiper, un objet hors du panneau pour le jeter  —  Tab : fermer"),
-				DimTextColor, 13));
+				DimTextColor, 11);
+			help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+			help.CustomMinimumSize = new Vector2(Mathf.Max(Cell * 4f + 30f, Mathf.Max(1, Inventory.Capacity / 2) * (Cell + 4f)), 0);
+			_panelContent.AddChild(help);
 		}
 	}
 }

@@ -102,38 +102,24 @@ namespace Openesport.Inventory
 		}
 
 		/// <summary>
-		/// Halo de rareté, visible de loin : un disque lumineux au sol et, dès le niveau rare, un faisceau vertical d'autant plus
-		/// haut que le niveau est élevé. Couleur : blanc, bleu, violet, rouge.
+		/// Rareté : l'objet lui-même est teinté (bleu, violet, rouge ; voir ItemVisuals.TintGroundTier) et une petite lueur de la même couleur
+		/// éclaire le sol juste autour. Plus de disque ni de faisceau. Le niveau classique (blanc) n'a pas de lueur.
 		/// </summary>
 		private void AddAura()
 		{
-			var color = ItemTierStyle.ColorOf(Tier);
-			Material Glow(float alpha) => new StandardMaterial3D
-			{
-				ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-				AlbedoColor = new Color(color.R, color.G, color.B, alpha),
-				Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-				CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-				NoDepthTest = false,
-			};
-			var disc = new MeshInstance3D
-			{
-				Name = "TierDisc",
-				Mesh = new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0.5f, Height = 0.01f, RadialSegments = 32, Rings = 1 },
-				MaterialOverride = Glow(Tier == 0 ? 0.30f : 0.55f),
-				CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-				Position = new Vector3(0, 0.03f, 0)
-			};
-			AddChild(disc);
 			if (Tier <= 0) return;
-			float height = 0.7f + 0.55f * Tier;
-			AddChild(new MeshInstance3D
+			AddChild(new OmniLight3D
 			{
-				Name = "TierBeam",
-				Mesh = new CylinderMesh { TopRadius = 0.02f, BottomRadius = 0.16f, Height = height, RadialSegments = 12, Rings = 1 },
-				MaterialOverride = Glow(0.38f),
-				CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-				Position = new Vector3(0, height * 0.5f + 0.03f, 0)
+				Name = "TierGlow",
+				LightColor = ItemTierStyle.ColorOf(Tier),
+				LightEnergy = 0.3f + 0.1f * Tier,
+				OmniRange = 0.75f,
+				OmniAttenuation = 1.6f,
+				ShadowEnabled = false,
+				LightSpecular = 0.2f,
+				// au-delà de 25 m la lueur s'efface : des dizaines d'objets au sol ne coûtent rien de loin
+				DistanceFadeEnabled = true, DistanceFadeBegin = 20f, DistanceFadeLength = 5f,
+				Position = new Vector3(0, 0.2f, 0)
 			});
 		}
 

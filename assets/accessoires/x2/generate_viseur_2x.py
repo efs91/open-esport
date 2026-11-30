@@ -1,6 +1,10 @@
 """Procedural open U-shaped 2x holographic reflex sight (meters, Z up, -Y forward).
 Exports usable 3D mesh with separate named parts and no geometry crossing the aperture.
 Requires: trimesh numpy shapely.
+
+ATTENTION : viseur_holographique_U_x2.glb a été retouché dans Blender après génération (2026-11-30) :
+montants amincis de moitié côté extérieur (l'ouverture ne change pas), couleurs passées en noir mat avec accents bleus.
+Relancer ce script écraserait ces retouches (et ItemDefinition.cs compense la nouvelle largeur dans ModelSize/GroundSize).
 """
 from pathlib import Path
 import math, json, zipfile

@@ -29,7 +29,11 @@ public partial class Player : FPSController3D
 	public override void _Ready()
 	{
 		Input.MouseMode = Input.MouseModeEnum.Captured;
-		GetNodeOrNull("TextureRect")?.AddToGroup("game_hud"); // le viseur : caché pendant le menu
+		// le réticule est dessiné par le jeu (Crosshair) : l'ancienne image noire disparaît ; caché pendant le menu comme le reste de l'interface
+		GetNodeOrNull("TextureRect")?.QueueFree();
+		var crosshair = new Crosshair { Name = "Crosshair" };
+		AddChild(crosshair);
+		crosshair.AddToGroup("game_hud");
 		Setup();
 		CharacterSpeedScale = OpenEsport.Core.BodyBalance.Speed(CharacterAppearance.Current.Pack());
 		Emerged += OnControllerEmerged;

@@ -1,8 +1,8 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_PaddedWall_BaseColor.png" id="1_ddoad"]
-[ext_resource type="Texture2D" path="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_PaddedWall_ORM.png" id="2_yhg3y"]
-[ext_resource type="Texture2D" path="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_PaddedWall_Normal.png" id="3_37kg0"]
+[ext_resource type="Texture2D" uid="uid://ccdepgq8pko2x" path="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_PaddedWall_BaseColor.png" id="1_ddoad"]
+[ext_resource type="Texture2D" uid="uid://kif8ooe8jakm" path="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_PaddedWall_ORM.png" id="2_yhg3y"]
+[ext_resource type="Texture2D" uid="uid://5o12eh74qmec" path="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_PaddedWall_Normal.png" id="3_37kg0"]
 
 [resource]
 resource_name = "MI_PaddedWall"

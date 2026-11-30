@@ -41,6 +41,9 @@ public partial class InputManager : Node
 		public const string WEAPON_SLOT_2 = "weapon_slot_2";
 		public const string HOLSTER = "holster";
 		public const string INVENTORY = "inventory";
+		/// <summary>Arme suivante / précédente (molette haut / bas par défaut).</summary>
+		public const string WEAPON_NEXT = "weapon_next";
+		public const string WEAPON_PREV = "weapon_prev";
 		public const string USE_HEAL = "use_heal";
 		public const string USE_SHIELD = "use_shield";
 		public const string USE_BOTH = "use_both";
@@ -130,17 +133,11 @@ public partial class InputManager : Node
 					return;
 				_inputEvents.UpdateMouseButton((int)mouseButton.ButtonIndex, true);
 				
-				// Gestion de la molette de souris
-				if (mouseButton.ButtonIndex == MouseButton.WheelUp)
-				{
-					//_logManager.Info("[InputManager] Molette vers le haut");
-					_inputEvents.TriggerSwitchWeaponUp();
-				}
-				else if (mouseButton.ButtonIndex == MouseButton.WheelDown)
-				{
-					//_logManager.Info("[InputManager] Molette vers le bas");
-					_inputEvents.TriggerSwitchWeaponDown();
-				}
+				// molette : un cran déclenche les actions auxquelles elle est attribuée (réglages des commandes)
+				if (IsWheel(mouseButton.ButtonIndex))
+					foreach (var action in WheelActions)
+						if (@event.IsActionPressed(action))
+							FireEdge(action);
 			}
 			else
 			{
@@ -285,7 +282,7 @@ public partial class InputManager : Node
 		bool isReloading = Input.IsActionPressed(Actions.RELOAD);
 		_inputEvents.UpdateReloadState(isReloading);
 
-		if (Input.IsActionJustPressed(Actions.RELOAD))
+		if (Edge(Actions.RELOAD))
 		{
 			_inputEvents.TriggerReload();
 		}
@@ -306,29 +303,67 @@ public partial class InputManager : Node
 		}
 
 		// Inventaire
-		if (Input.IsActionJustPressed(Actions.INTERACT))
+		if (Edge(Actions.INTERACT))
 		{
 			_inputEvents.TriggerInteract();
 		}
 
-		if (Input.IsActionJustPressed(Actions.WEAPON_SLOT_1))
+		if (Edge(Actions.WEAPON_SLOT_1))
 		{
 			_inputEvents.TriggerWeaponSlot(0);
 		}
 
-		if (Input.IsActionJustPressed(Actions.WEAPON_SLOT_2))
+		if (Edge(Actions.WEAPON_SLOT_2))
 		{
 			_inputEvents.TriggerWeaponSlot(1);
 		}
 
-		if (Input.IsActionJustPressed(Actions.HOLSTER))
+		if (Edge(Actions.HOLSTER))
 		{
 			_inputEvents.TriggerWeaponSlot(-1);
 		}
 
-		if (Input.IsActionJustPressed(Actions.INVENTORY) && !AirborneLock)
+		if (Edge(Actions.WEAPON_NEXT)) _inputEvents.TriggerSwitchWeaponUp();
+		if (Edge(Actions.WEAPON_PREV)) _inputEvents.TriggerSwitchWeaponDown();
+
+		if (Edge(Actions.INVENTORY) && !AirborneLock)
 		{
 			_inputEvents.TriggerInventoryToggle();
+		}
+	}
+
+	/// <summary>Actions à appui simple qu'on peut attribuer à la molette (un cran ne se maintient pas : tirer, viser, courir… en sont exclus).</summary>
+	public static readonly string[] WheelActions =
+	{
+		Actions.WEAPON_NEXT, Actions.WEAPON_PREV, Actions.WEAPON_SLOT_1, Actions.WEAPON_SLOT_2, Actions.HOLSTER, Actions.RELOAD, Actions.INTERACT, Actions.INVENTORY,
+	};
+
+	public static bool IsWheel(MouseButton b) => b is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight;
+
+	/// <summary>L'action est-elle attribuée à un cran de molette ? Elle est alors déclenchée par l'évènement de la molette, pas par la lecture de chaque image.</summary>
+	private static bool WheelBound(string action)
+	{
+		foreach (var ev in InputMap.ActionGetEvents(action))
+			if (ev is InputEventMouseButton mb && IsWheel(mb.ButtonIndex)) return true;
+		return false;
+	}
+
+	/// <summary>Appui d'une action, lu à chaque image ; une action posée sur la molette passe par <see cref="FireEdge"/> (jamais deux fois pour un cran).</summary>
+	private static bool Edge(string action) => !WheelBound(action) && Input.IsActionJustPressed(action);
+
+	/// <summary>Un cran de molette attribué à une action à appui simple.</summary>
+	private void FireEdge(string action)
+	{
+		switch (action)
+		{
+			case Actions.WEAPON_NEXT: _inputEvents.TriggerSwitchWeaponUp(); break;
+			case Actions.WEAPON_PREV: _inputEvents.TriggerSwitchWeaponDown(); break;
+			case Actions.WEAPON_SLOT_1: _inputEvents.TriggerWeaponSlot(0); break;
+			case Actions.WEAPON_SLOT_2: _inputEvents.TriggerWeaponSlot(1); break;
+			case Actions.HOLSTER: _inputEvents.TriggerWeaponSlot(-1); break;
+			case Actions.RELOAD: _inputEvents.TriggerReload(); break;
+			case Actions.INTERACT: _inputEvents.TriggerInteract(); break;
+			case Actions.INVENTORY: if (!AirborneLock) _inputEvents.TriggerInventoryToggle(); break;
 		}
 	}
 
@@ -387,6 +422,8 @@ public partial class InputManager : Node
 			{ Actions.WEAPON_SLOT_2, new InputEventKey { PhysicalKeycode = Key.Key2 } },
 			{ Actions.HOLSTER, new InputEventKey { PhysicalKeycode = Key.Key3 } },
 			{ Actions.INVENTORY, new InputEventKey { Keycode = Key.Tab } },
+			{ Actions.WEAPON_NEXT, new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp } },
+			{ Actions.WEAPON_PREV, new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown } },
 			{ Actions.USE_HEAL, new InputEventKey { PhysicalKeycode = Key.Key4 } },
 			{ Actions.USE_SHIELD, new InputEventKey { PhysicalKeycode = Key.Key5 } },
 			{ Actions.USE_BOTH, new InputEventKey { PhysicalKeycode = Key.Key6 } },

@@ -681,7 +681,7 @@ namespace OpenEsport.Server
 			if (p.Ride != null) return;
 
 			// arène : on ne jette rien et les viseurs restent sur leur arme
-			if (Arena && type is CommandType.DropWeapon or CommandType.DropItem or CommandType.DropShield or CommandType.EquipOptic or CommandType.EquipOpticOn or CommandType.DropOptic or CommandType.UnequipOptic) return;
+			if (Arena && type is CommandType.DropWeapon or CommandType.DropItem or CommandType.DropShield or CommandType.EquipOptic or CommandType.EquipOpticOn or CommandType.DropOptic or CommandType.UnequipOptic or CommandType.MoveOptic or CommandType.DropBackpack) return;
 			bool changed = false;
 			switch (type)
 			{
@@ -705,6 +705,12 @@ namespace OpenEsport.Server
 				case CommandType.EquipOpticOn: changed = p.Inventory.EquipOpticOn(arg >> 4, arg & 15); break;
 				case CommandType.DropOptic: if (p.Inventory.TakeOptic(arg, out var optic)) { DropLootAround(optic, p.State.Pos); changed = true; } break;
 				case CommandType.UnequipOptic: changed = p.Inventory.UnequipOptic(arg); break;
+				case CommandType.MoveOptic: changed = p.Inventory.MoveOptic(arg >> 4, arg & 15); break;
+				case CommandType.SwapWeapons: changed = p.Inventory.SwapWeapons(); break;
+				case CommandType.DropBackpack:
+					var fallen = new List<LootItem>();
+					if (p.Inventory.DropBackpack(fallen)) { foreach (var f in fallen) DropLootAround(f, p.State.Pos); changed = true; }
+					break;
 			}
 			if (changed) SendInventory(p);
 		}

@@ -100,6 +100,8 @@ namespace Openesport.Utils
 						MouseButton.Left => "Clic gauche",
 						MouseButton.Right => "Clic droit",
 						MouseButton.Middle => "Clic molette",
+						MouseButton.WheelUp => I18n.T("Molette haut"),
+						MouseButton.WheelDown => I18n.T("Molette bas"),
 						_ => "Souris " + (int)m.ButtonIndex
 					};
 				default: return "—";

@@ -2,21 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvistckyn1gou"
-path.s3tc="res://.godot/imported/T_Trim_03_BaseColor.png-0708eeba68ff774d051716c08eb390c5.s3tc.ctex"
+uid="uid://dad4bl73t23ep"
+path="res://.godot/imported/T_Trim_02_DetailMask.png-41357de14267b1cea814ca6b737c6053.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environement/Modular SciFi MegaKit[Standard]/Textures/T_Trim_03_BaseColor.png"
-dest_files=["res://.godot/imported/T_Trim_03_BaseColor.png-0708eeba68ff774d051716c08eb390c5.s3tc.ctex"]
+source_file="res://assets/environement/Modular SciFi MegaKit[Standard]/textures/T_Trim_02_DetailMask.png"
+dest_files=["res://.godot/imported/T_Trim_02_DetailMask.png-41357de14267b1cea814ca6b737c6053.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -24,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=1024
-detect_3d/compress_to=0
+detect_3d/compress_to=1

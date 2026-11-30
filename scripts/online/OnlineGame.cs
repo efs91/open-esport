@@ -104,8 +104,7 @@ namespace Openesport.Online
 			AddChild(_zipSound);
 			// ambiance de la carte (bas mais permanent) et bruit de l'avion tant qu'on est à bord
 			_ambience = new AudioStreamPlayer { Name = "Ambiance", Stream = GameAudio.Looping("res://assets/sounds/background/background_forest_loop.ogg"), VolumeDb = AmbienceDb, Bus = "Master" };
-			AddChild(_ambience);
-			_ambience.Play();
+			AddChild(_ambience);      // jouée seulement sur les cartes en extérieur (voir OutdoorAmbience)
 			_planeSound = new AudioStreamPlayer { Name = "Avion", Stream = GameAudio.Looping("res://assets/sounds/avion/avion_2.mp3"), VolumeDb = -6f, Bus = "Master" };
 			AddChild(_planeSound);
 			_fallSound = new AudioStreamPlayer { Name = "ChuteLibre", Stream = GameAudio.Looping("res://assets/sounds/avion/chute libre.mp3"), VolumeDb = -10f, Bus = "Master" };
@@ -168,6 +167,7 @@ namespace Openesport.Online
 			// départ volontaire (encore connecté) ou retour refusé : pas de reprise. Coupure réseau : la reprise reste possible.
 			if (Client != null && (Client.State == NetState.Playing || Client.State == NetState.Failed)) MatchSettings.ForgetMatch();
 			InventoryUI.HoldNeeded = null;
+			InventoryUI.Locked = false;
 			Client?.Disconnect();
 			if (Instance == this) Instance = null;
 		}
@@ -272,6 +272,7 @@ namespace Openesport.Online
 			_hasView = true;
 			ShotTracer.WarmUp(_worldRoot);      // compile le shader des balles avant le premier tir
 			GameAudio.Shot(_worldRoot, new Vector3(0, -500f, 0), true, false);   // charge les sons de tir
+			GameAudio.PreloadWeaponSounds();                                       // et ceux du PeaceMaker (fichier lourd : pas au premier tir)
 			RebuildRoster();
 			_hud.SetStatus(Spectating ? I18n.T("Observateur — tu regardes la partie sans y jouer") : I18n.T("En ligne — équipe {0} — {1} joueurs max", Client.TeamId + 1, Client.MaxPlayers));
 		}
@@ -356,7 +357,8 @@ namespace Openesport.Online
 				if (_pelletShots.TryGetValue(e.A, out var last) && now - last < 100) return;
 				_pelletShots[e.A] = now;
 			}
-			if (e.C != 0) GameAudio.Shot(_worldRoot, muzzle, (WeaponDefs.Get(e.C)?.AmmoType ?? 0) == 1, e.A == Client.PlayerId);
+			if (e.C == ItemIds.Peacemaker) GameAudio.PeacemakerShot(_worldRoot, muzzle, e.A == Client.PlayerId);      // vrai son de fusil à pompe, puis la pompe
+			else if (e.C != 0) GameAudio.Shot(_worldRoot, muzzle, (WeaponDefs.Get(e.C)?.AmmoType ?? 0) == 1, e.A == Client.PlayerId);
 		}
 
 		// ------------------------------------------------------------------ boucle
@@ -400,6 +402,9 @@ namespace Openesport.Online
 					|| Client.Mode.Mode == GameMode.Duel && (Client.Mode.Stage == (byte)DuelStage.Pick || Client.Mode.Stage == (byte)DuelStage.Prepare));
 			if (frozen) { forward = 0f; strafe = 0f; buttons &= ~(Buttons.Jump | Buttons.Sprint | Buttons.Fire | Buttons.Crouch); }
 			InputManager.AirborneLock = Client.Predicted.Stance == Stance.Plane || Client.Predicted.Stance == Stance.Diving;
+			// pas d'inventaire dans l'avion, en chute libre, ni pendant le compte à rebours qui précède l'avion (battle royale)
+			InventoryUI.Locked = InputManager.AirborneLock
+				|| Client.ModeKnown && Client.Mode.Mode == GameMode.BattleRoyale && Client.Match.Phase == MatchPhase.Lobby && Client.Match.Countdown > 0;
 			_player.NetworkVelocity = new Vector3(Client.Predicted.Vel.X, Client.Predicted.Vel.Y, Client.Predicted.Vel.Z);
 			Client.InteractTarget = FindInteractTarget();
 			if (Client.Match.CanRevive && Input.IsActionPressed(InputManager.Actions.INTERACT)) Client.InteractTarget = PlayerInput.NoTarget;     // rien à ramasser : on réanime
@@ -704,7 +709,10 @@ namespace Openesport.Online
 		{
 			TrackResume((float)delta);
 			TickHold((float)delta);
-			if (!_ambience.Playing) _ambience.Play();      // toujours présente, quoi qu'il arrive au lecteur
+			// ambiance de forêt : seulement sur les cartes en extérieur, et toujours présente là, quoi qu'il arrive au lecteur
+			bool outdoor = OutdoorAmbience;
+			if (outdoor && !_ambience.Playing) _ambience.Play();
+			else if (!outdoor && _ambience.Playing) _ambience.Stop();
 			bool inPlane = Client != null && Client.State == NetState.Playing && Client.Predicted.Stance == Stance.Plane;
 			if (inPlane != _planeSound.Playing) { if (inPlane) _planeSound.Play(); else _planeSound.Stop(); }
 			// chute libre : le vent, plus fort quand on tombe vite
@@ -1001,6 +1009,16 @@ namespace Openesport.Online
 		private bool _diveHeld;
 		private float _diveSentPitch;
 		private AudioStreamPlayer _ambience, _planeSound, _fallSound;
+
+		/// <summary>
+		/// Le son d'ambiance (forêt) n'a de sens que dehors : battle royale, capture du drapeau, contrôle et sabotage.
+		/// Les cartes en intérieur (deathmatch, team deathmatch, 1 VS 1) restent sans ambiance. Rien tant que le mode n'est pas connu.
+		/// </summary>
+		private bool OutdoorAmbience => Client != null && Client.ModeKnown && Client.Mode.Mode switch
+		{
+			GameMode.BattleRoyale or GameMode.CaptureTheFlag or GameMode.Control or GameMode.Sabotage => true,
+			_ => false,
+		};
 
 		/// <summary>
 		/// Un de nos tirs a touché : marqueur au centre et dégâts sur la cible, de la couleur de son bouclier s'il a encaissé le coup

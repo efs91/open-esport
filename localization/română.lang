@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Chatul este rezervat celor înscriși și observatorilor turneului.",
     "Seules les parties de tournoi se regardent.": "Se pot urmări doar jocurile de turneu.",
     "Trop d'observateurs sur cette partie.": "Prea mulți observatori în acest joc.",
-    "Réservé aux observateurs du tournoi.": "Rezervat observatorilor turneului."
+    "Réservé aux observateurs du tournoi.": "Rezervat observatorilor turneului.",
+    "Ouvrir le lobby maintenant": "Deschide lobby-ul acum",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Deschizi lobby-ul acum? Înscrișii conectați vor fi duși acolo imediat (cei aflați în joc după un avertisment de 30 s).",
+    "Rappeler les inscrits au lobby": "Cheamă înscrișii în lobby",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Deschide lobby-ul acum (înscrișii sunt duși acolo)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Înscrișii conectați care nu sunt în acest lobby sunt duși acolo; cei aflați în joc primesc un avertisment de 30 s.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Înscrișii au fost chemați: sunt pe drum (avertisment de 30 s pentru cei aflați în joc).",
+    "lobby ouvert": "lobby deschis",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Lobby-ul „{0}” este deschis: intră, startul se apropie.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Lobby-ul „{0}” este deschis: intri în {1} s (vei părăsi jocul).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}” este în desfășurare: organizatorul te cheamă în lobby-ul turneului. Intri în {1} s (vei părăsi jocul).",
+    "Rester dans ma partie (F8)": "Rămân în jocul meu (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Doar organizatorul deschide lobby-ul și cheamă înscrișii în el.",
+    "Le tournoi est terminé.": "Turneul s-a încheiat.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Înscrișii tocmai au fost chemați: așteaptă câteva secunde."
 }

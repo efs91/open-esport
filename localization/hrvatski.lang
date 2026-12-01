@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Chat je rezerviran za prijavljene i promatrače turnira.",
     "Seules les parties de tournoi se regardent.": "Mogu se gledati samo turnirske igre.",
     "Trop d'observateurs sur cette partie.": "Previše promatrača u ovoj igri.",
-    "Réservé aux observateurs du tournoi.": "Samo za promatrače turnira."
+    "Réservé aux observateurs du tournoi.": "Samo za promatrače turnira.",
+    "Ouvrir le lobby maintenant": "Otvori predvorje sada",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Otvoriti predvorje sada? Prijavljeni igrači na mreži bit će odmah odvedeni tamo (oni u igri nakon 30 s upozorenja).",
+    "Rappeler les inscrits au lobby": "Pozovi prijavljene u predvorje",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Otvori predvorje sada (prijavljeni se odvode tamo)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Prijavljeni igrači na mreži koji nisu u ovom predvorju odvode se tamo; oni u igri dobivaju 30 s upozorenja.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Prijavljeni su pozvani: stižu (30 s upozorenja za one u igri).",
+    "lobby ouvert": "predvorje otvoreno",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Predvorje „{0}” je otvoreno: pridruži se, početak se bliži.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Predvorje „{0}” je otvoreno: pridružuješ se za {1} s (napustit ćeš igru).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}” je u tijeku: organizator te poziva u predvorje turnira. Pridružuješ se za {1} s (napustit ćeš igru).",
+    "Rester dans ma partie (F8)": "Ostani u mojoj igri (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Samo organizator otvara predvorje i poziva prijavljene u njega.",
+    "Le tournoi est terminé.": "Turnir je završen.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Prijavljeni su upravo pozvani: pričekaj nekoliko sekundi."
 }

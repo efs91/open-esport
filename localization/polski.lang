@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Czat jest zarezerwowany dla zapisanych i obserwatorów turnieju.",
     "Seules les parties de tournoi se regardent.": "Można oglądać tylko gry turniejowe.",
     "Trop d'observateurs sur cette partie.": "Zbyt wielu obserwatorów w tej grze.",
-    "Réservé aux observateurs du tournoi.": "Tylko dla obserwatorów turnieju."
+    "Réservé aux observateurs du tournoi.": "Tylko dla obserwatorów turnieju.",
+    "Ouvrir le lobby maintenant": "Otwórz lobby teraz",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Otworzyć lobby teraz? Zapisani gracze online zostaną tam od razu przeniesieni (ci w grze po 30 s ostrzeżenia).",
+    "Rappeler les inscrits au lobby": "Wezwij zapisanych do lobby",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Otwórz lobby teraz (zapisani są tam przenoszeni)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Zapisani gracze online, których nie ma w tym lobby, są tam przenoszeni; ci w grze dostają 30 s ostrzeżenia.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Zapisani zostali wezwani: już idą (30 s ostrzeżenia dla tych w grze).",
+    "lobby ouvert": "lobby otwarte",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Lobby „{0}” jest otwarte: dołącz, start się zbliża.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Lobby „{0}” jest otwarte: dołączysz za {1} s (opuścisz swoją grę).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}” trwa: organizator wzywa cię do lobby turnieju. Dołączysz za {1} s (opuścisz swoją grę).",
+    "Rester dans ma partie (F8)": "Zostań w mojej grze (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Tylko organizator otwiera lobby i wzywa do niego zapisanych.",
+    "Le tournoi est terminé.": "Turniej się zakończył.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Zapisani zostali właśnie wezwani: poczekaj kilka sekund."
 }

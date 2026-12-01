@@ -71,6 +71,8 @@ namespace OpenEsport.Accounts
 			cfg.Title = name;
 			cfg.Observers.Clear();          // un modèle ne garde ni les observateurs ni le check-in ouvert à la main d'un tournoi
 			cfg.CheckInOpenedAt = 0;
+			cfg.LobbyOpenedAt = 0;
+			cfg.LobbyCalledAt = 0;
 			string error = cfg.ValidateTemplate();
 			if (error != null) return TournamentResult.Fail(error);
 			cfg.Title = "";

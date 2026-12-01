@@ -259,11 +259,25 @@ namespace Openesport.Menus
 			if (g.State == "open")
 				return (g.StartMode == "manual" ? I18n.T("Départ lancé par l'organisateur (prévu {0})", TournamentsScreen.Countdown(g.StartAt)) : I18n.T("Départ {0}", TournamentsScreen.Countdown(g.StartAt)))
 					+ "  ·  " + (g.TeamSize > 1 ? I18n.T("{0} équipe(s) inscrite(s)", g.Players) : I18n.T("{0} inscrit(s)", g.Players))
+					+ (g.LobbyOpen ? "  ·  " + I18n.T("lobby ouvert") : "")
 					+ (g.CheckInOpen ? "  ·  " + I18n.T("check-in ouvert") : "");
 			return TournamentsScreen.StateLabel(g);
 		}
 
-		/// <summary>Ce que je peux faire maintenant : confirmer ma présence, jouer ma manche ou mon match ; l'organisateur : ouvrir le check-in, lancer.</summary>
+		/// <summary>
+		/// Organisateur : ouvrir le lobby avant l'heure, puis y rappeler les inscrits (ceux qui l'ont fermé, dont le jeu a planté, qui jouent ailleurs) :
+		/// leur jeu les y emmène, en partie après 30 s de préavis.
+		/// </summary>
+		private Control CallButton(GameTournamentDto g)
+		{
+			long id = g.Id;
+			bool open = g.State == "running" || g.LobbyOpen;
+			var b = Small(open ? I18n.T("Rappeler les inscrits au lobby") : I18n.T("Ouvrir le lobby maintenant (les inscrits y sont emmenés)"), () => CallAll(id));
+			b.TooltipText = I18n.T("Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.");
+			return b;
+		}
+
+		/// <summary>Ce que je peux faire maintenant : confirmer ma présence, jouer ma manche ou mon match ; l'organisateur : ouvrir le lobby ou y rappeler les inscrits, ouvrir le check-in, lancer.</summary>
 		private void BuildActions(GameTournamentDto g)
 		{
 			long id = g.Id;
@@ -276,6 +290,7 @@ namespace Openesport.Menus
 					: I18n.T("Tu es inscrit. Le tournoi commence {0}.", TournamentsScreen.Countdown(g.StartAt))));
 				else if (g.IsObserver) box.AddChild(Text(I18n.T("Tu es observateur : tu pourras regarder les parties en cours depuis ce lobby.")));
 				if (g.Joined && g.CheckInOpen && !g.CheckedIn) box.AddChild(Big(I18n.T("✔ Je suis présent"), () => Act(SocialClient.TournamentActionAsync(id, "checkin"))));
+				if (g.IsOwner) box.AddChild(CallButton(g));
 				if (g.IsOwner && !g.CheckInOpen) box.AddChild(Small(I18n.T("Ouvrir le check-in maintenant"), () => Act(SocialClient.TournamentActionAsync(id, "opencheckin"))));
 				if (g.IsOwner) box.AddChild(Small(I18n.T("Lancer le tournoi maintenant"), () => Act(SocialClient.TournamentActionAsync(id, "start"))));
 			}
@@ -287,6 +302,7 @@ namespace Openesport.Menus
 					box.AddChild(Big(g.Duel ? I18n.T("▶ Jouer mon match") : I18n.T("▶ Jouer ma manche"), () => TournamentsScreen.PlayTournament(this, id, Say)));
 				}
 				if (g.IsObserver) box.AddChild(Text(I18n.T("Observateur : clique sur « Regarder » à côté d'une partie en cours.")));
+				if (g.IsOwner) box.AddChild(CallButton(g));
 			}
 			else box.AddChild(Text(TournamentsScreen.StateLabel(g)));
 			if (!string.IsNullOrWhiteSpace(g.Note)) box.AddChild(TournamentFlow.Line(I18n.Server(g.Note), 14, new Color(1f, 0.75f, 0.4f)));
@@ -419,6 +435,16 @@ namespace Openesport.Menus
 			TournamentWatcher.ReturnToLobby = Id;
 			QueueFree();
 			SocialClient.JoinPartyGame?.Invoke(live.Host, live.Port, live.Mode, 1);
+		}
+
+		private async void CallAll(long id)
+		{
+			string error = await SocialClient.TournamentActionAsync(id, "openlobby");
+			if (!IsInstanceValid(this)) return;
+			Say(error ?? I18n.T("Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie)."));
+			_signature = "";
+			_poll = PollSeconds;
+			TournamentWatcher.RefreshNow();
 		}
 
 		private async void Act(System.Threading.Tasks.Task<string> task)

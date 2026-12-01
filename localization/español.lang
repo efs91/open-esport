@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "El chat está reservado a los inscritos y observadores del torneo.",
     "Seules les parties de tournoi se regardent.": "Solo se pueden ver partidas de torneo.",
     "Trop d'observateurs sur cette partie.": "Demasiados observadores en esta partida.",
-    "Réservé aux observateurs du tournoi.": "Reservado a los observadores del torneo."
+    "Réservé aux observateurs du tournoi.": "Reservado a los observadores del torneo.",
+    "Ouvrir le lobby maintenant": "Abrir la sala ahora",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "¿Abrir la sala ahora? Los inscritos conectados serán llevados allí de inmediato (los que estén en partida tras un aviso de 30 s).",
+    "Rappeler les inscrits au lobby": "Llamar a los inscritos a la sala",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Abrir la sala ahora (los inscritos son llevados allí)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Los inscritos conectados que no están en esta sala son llevados allí; los que están en partida reciben un aviso de 30 s.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Los inscritos han sido llamados: ya vienen (aviso de 30 s para los que están en partida).",
+    "lobby ouvert": "sala abierta",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "La sala de «{0}» está abierta: únete, el inicio se acerca.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "La sala de «{0}» está abierta: te unes en {1} s (abandonarás tu partida).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "«{0}» está en curso: el organizador te llama a la sala del torneo. Te unes en {1} s (abandonarás tu partida).",
+    "Rester dans ma partie (F8)": "Quedarme en mi partida (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Solo el organizador abre la sala y llama a los inscritos.",
+    "Le tournoi est terminé.": "El torneo ha terminado.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Los inscritos acaban de ser llamados: espera unos segundos."
 }

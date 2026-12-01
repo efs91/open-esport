@@ -8,13 +8,14 @@ namespace Openesport.Menus
 {
 	/// <summary>
 	/// Toujours actif, en menu comme en partie : tient la liste des tournois à jour (toutes les 3 s, le service ne répond en entier que si quelque chose a changé)
-	/// et emmène les inscrits au lobby de leur tournoi 3 minutes avant le départ. En partie, un bandeau prévient 30 s avant : on peut alors se désinscrire
+	/// et emmène les inscrits au lobby de leur tournoi dès qu'il ouvre : 3 minutes avant le départ, ou quand l'organisateur l'ouvre, ou tout de suite si l'heure
+	/// est passée sans que le tournoi soit lancé. En partie, un bandeau prévient 30 s avant : on peut alors se désinscrire
 	/// et continuer sa partie, ou partir tout de suite. Après une partie de tournoi (jouée ou regardée), il ramène au lobby du tournoi.
 	/// </summary>
 	public partial class TournamentWatcher : Node
 	{
 		public const double PollSeconds = 3.0, FullSeconds = 30.0;
-		/// <summary>Départ dans moins de ce temps : les inscrits sont emmenés au lobby ; le bandeau prévient <see cref="WarnSeconds"/> avant.</summary>
+		/// <summary>Le lobby ouvre ce délai avant le départ (TournamentConfig.LobbySeconds côté service) ; en partie, le bandeau prévient <see cref="WarnSeconds"/> avant.</summary>
 		public const int MoveSeconds = 180, WarnSeconds = 30;
 
 		public static TournamentWatcher Instance { get; private set; }
@@ -27,11 +28,19 @@ namespace Openesport.Menus
 		private double _poll = PollSeconds, _full;
 		private bool _busy;
 		private string _login = "";
-		/// <summary>Tournois dont on a déjà ouvert le lobby depuis le menu, et ceux qu'on a quittés pour rester en partie (on ne les impose plus).</summary>
-		private readonly System.Collections.Generic.HashSet<long> _moved = new(), _released = new();
+		/// <summary>
+		/// Tournois dont on a déjà ouvert le lobby dans cette session, avec le rappel de l'organisateur alors en vigueur : un rappel plus récent y renvoie.
+		/// Une nouvelle session (redémarrage après un crash) repart de zéro : on retourne au lobby d'un tournoi ouvert ou en cours.
+		/// </summary>
+		private readonly System.Collections.Generic.Dictionary<long, long> _moved = new();
+		/// <summary>Tournois qu'on a quittés pour rester en partie (on ne les impose plus).</summary>
+		private readonly System.Collections.Generic.HashSet<long> _released = new();
+		/// <summary>En partie : heure (Unix) à laquelle on part vers le lobby de ce tournoi, fixée au premier préavis.</summary>
+		private readonly System.Collections.Generic.Dictionary<long, long> _deadline = new();
 		private CanvasLayer _banner;
 		private Label _bannerText;
 		private long _bannerFor;
+		private bool _bannerRunning;
 
 		public override void _Ready()
 		{
@@ -48,7 +57,7 @@ namespace Openesport.Menus
 		{
 			_poll += delta; _full += delta;
 			string login = AccountClient.LoggedIn ? AccountClient.Login : "";
-			if (login != _login) { _login = login; Ready = false; Error = null; _moved.Clear(); _released.Clear(); _poll = PollSeconds; _full = FullSeconds; }
+			if (login != _login) { _login = login; Ready = false; Error = null; _moved.Clear(); _released.Clear(); _deadline.Clear(); _poll = PollSeconds; _full = FullSeconds; }
 			if (_poll >= PollSeconds && !_busy) { _poll = 0; Refresh(); }
 			CheckReturn();
 			CheckStart();
@@ -78,48 +87,67 @@ namespace Openesport.Menus
 			if (AccountClient.LoggedIn) TournamentLobbyScreen.Open(this, id);
 		}
 
-		/// <summary>Un de mes tournois part dans moins de 3 min : direction son lobby (en partie, après 30 s de préavis).</summary>
+		/// <summary>
+		/// Le lobby d'un de mes tournois est ouvert (3 min avant le départ, ou plus tôt par l'organisateur ; heure passée sans lancement : toujours),
+		/// ou le tournoi est en cours : direction son lobby, une fois par session et à chaque rappel de l'organisateur. En partie, après 30 s de préavis.
+		/// </summary>
 		private void CheckStart()
 		{
 			if (!AccountClient.LoggedIn) { HideBanner(); return; }
 			long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 			var next = SocialClient.Tournaments.Games
-				.Where(g => g.Joined && g.State == "open" && g.StartAt > 0 && g.StartAt - now <= MoveSeconds + WarnSeconds && g.StartAt - now > -1800 && !_released.Contains(g.Id))
-				.OrderBy(g => g.StartAt).FirstOrDefault();
+				.Where(g => g.Joined && !_released.Contains(g.Id) && Pending(g)
+					&& (g.State == "running" || g.State == "open" && g.LobbyAt > 0 && g.LobbyAt - now <= WarnSeconds))
+				.OrderBy(g => g.State == "running" ? 0 : g.LobbyAt).FirstOrDefault();
 			if (next == null) { HideBanner(); return; }
-			long left = next.StartAt - now;
-			bool lobbyOpen = TournamentLobbyScreen.OpenId == next.Id;
 			if (!InGame)
 			{
 				HideBanner();
-				if (left > MoveSeconds || lobbyOpen || _moved.Contains(next.Id)) return;
-				_moved.Add(next.Id);
-				TournamentLobbyScreen.Open(this, next.Id);
+				if (next.State == "open" && now < next.LobbyAt) return;
+				Handled(next.Id);
+				if (TournamentLobbyScreen.OpenId != next.Id && GetTree().Root.GetNodeOrNull("MatchmakingScreen") == null) TournamentLobbyScreen.Open(this, next.Id);
 				return;
 			}
-			// en partie : préavis de 30 s, puis départ vers le lobby
-			if (OnlineGame.Instance.Spectating && OnlineGame.Instance.SpectatedTournament == next.Id) { HideBanner(); return; }
-			long moveIn = left - MoveSeconds;
-			ShowBanner(next, Math.Max(0, moveIn), left);
+			// déjà dans une partie (ou en observateur) de ce tournoi : on reviendra au lobby à la fin
+			if (ReturnToLobby == next.Id) { Handled(next.Id); HideBanner(); return; }
+			// en partie : préavis de 30 s (à compter de l'ouverture prévue, ou du moment où on apprend l'ouverture ou le rappel), puis départ vers le lobby
+			if (!_deadline.TryGetValue(next.Id, out long deadline))
+				_deadline[next.Id] = deadline = Math.Max(next.State == "open" ? next.LobbyAt : 0, now + WarnSeconds);
+			long moveIn = deadline - now;
+			ShowBanner(next, Math.Max(0, moveIn), next.StartAt - now);
 			if (moveIn > 0) return;
-			HideBanner();
-			_moved.Add(next.Id);
-			ReturnToLobby = next.Id;
-			GetNodeOrNull<MenuManager>(GlobalPaths.Managers.MENU_MANAGER)?.LeaveGameNow();
+			GoNow(next.Id);
+		}
+
+		/// <summary>Pas encore emmené au lobby de ce tournoi dans cette session, ou l'organisateur a rappelé les inscrits depuis.</summary>
+		private bool Pending(GameTournamentDto g) => !_moved.TryGetValue(g.Id, out long seen) || seen < g.LobbyCalledAt;
+
+		/// <summary>Emmené (ou resté en partie) : on attend le prochain rappel de l'organisateur.</summary>
+		private void Handled(long id)
+		{
+			var g = SocialClient.Tournaments.Games.FirstOrDefault(x => x.Id == id);
+			_moved[id] = g?.LobbyCalledAt ?? 0;
+			_deadline.Remove(id);
 		}
 
 		// ------------------------------------------------------------------ bandeau en partie
 
 		private void ShowBanner(GameTournamentDto g, long moveIn, long left)
 		{
-			if (_banner == null || !IsInstanceValid(_banner) || _bannerFor != g.Id) BuildBanner(g);
-			_bannerText.Text = I18n.T("« {0} » commence dans {1} : tu rejoins le lobby du tournoi dans {2} s (ta partie sera quittée).", g.Title, Clock(left), moveIn);
+			bool running = g.State == "running";
+			if (_banner == null || !IsInstanceValid(_banner) || _bannerFor != g.Id || _bannerRunning != running) BuildBanner(g);
+			_bannerText.Text = running
+				? I18n.T("« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).", g.Title, moveIn)
+				: left > 0 && left <= MoveSeconds + WarnSeconds
+				? I18n.T("« {0} » commence dans {1} : tu rejoins le lobby du tournoi dans {2} s (ta partie sera quittée).", g.Title, Clock(left), moveIn)
+				: I18n.T("Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).", g.Title, moveIn);
 		}
 
 		private void BuildBanner(GameTournamentDto g)
 		{
 			HideBanner();
 			_bannerFor = g.Id;
+			_bannerRunning = g.State == "running";
 			long id = g.Id;
 			_banner = new CanvasLayer { Layer = 120, ProcessMode = ProcessModeEnum.Always };
 			var box = new VBoxContainer { Theme = MenuStyle.SharedTheme };
@@ -130,8 +158,9 @@ namespace Openesport.Menus
 			box.AddChild(_bannerText);
 			var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 			row.AddThemeConstantOverride("separation", 10);
-			var stay = new Button { Text = I18n.T("Me désinscrire et continuer ma partie (F8)") };
-			stay.Pressed += () => Unregister(id);
+			// tournoi en cours : on ne se désinscrit plus, on peut seulement rester (jusqu'au prochain rappel)
+			var stay = new Button { Text = _bannerRunning ? I18n.T("Rester dans ma partie (F8)") : I18n.T("Me désinscrire et continuer ma partie (F8)") };
+			stay.Pressed += () => Stay(id);
 			var go = new Button { Text = I18n.T("Y aller maintenant (F9)") };
 			go.Pressed += () => GoNow(id);
 			row.AddChild(stay);
@@ -148,8 +177,14 @@ namespace Openesport.Menus
 		public override void _Input(InputEvent e)
 		{
 			if (_banner == null || !IsInstanceValid(_banner) || e is not InputEventKey { Pressed: true, Echo: false } k) return;
-			if (k.Keycode == Key.F8) { Unregister(_bannerFor); GetViewport().SetInputAsHandled(); }
+			if (k.Keycode == Key.F8) { Stay(_bannerFor); GetViewport().SetInputAsHandled(); }
 			else if (k.Keycode == Key.F9) { GoNow(_bannerFor); GetViewport().SetInputAsHandled(); }
+		}
+
+		private void Stay(long id)
+		{
+			if (_bannerRunning) { Handled(id); HideBanner(); }
+			else Unregister(id);
 		}
 
 		private async void Unregister(long id)
@@ -164,7 +199,7 @@ namespace Openesport.Menus
 		private void GoNow(long id)
 		{
 			HideBanner();
-			_moved.Add(id);
+			Handled(id);
 			ReturnToLobby = id;
 			GetNodeOrNull<MenuManager>(GlobalPaths.Managers.MENU_MANAGER)?.LeaveGameNow();
 		}
@@ -172,7 +207,7 @@ namespace Openesport.Menus
 		private void HideBanner()
 		{
 			if (_banner != null && IsInstanceValid(_banner)) _banner.QueueFree();
-			_banner = null; _bannerText = null; _bannerFor = 0;
+			_banner = null; _bannerText = null; _bannerFor = 0; _bannerRunning = false;
 		}
 
 		private static string Clock(long seconds) { seconds = Math.Max(0, seconds); return $"{seconds / 60}:{seconds % 60:00}"; }

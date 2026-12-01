@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Čet je vyhradený pre prihlásených a pozorovateľov turnaja.",
     "Seules les parties de tournoi se regardent.": "Sledovať sa dajú iba turnajové hry.",
     "Trop d'observateurs sur cette partie.": "V tejto hre je príliš veľa pozorovateľov.",
-    "Réservé aux observateurs du tournoi.": "Iba pre pozorovateľov turnaja."
+    "Réservé aux observateurs du tournoi.": "Iba pre pozorovateľov turnaja.",
+    "Ouvrir le lobby maintenant": "Otvoriť lobby teraz",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Otvoriť lobby teraz? Prihlásení hráči online budú hneď presunutí tam (tí v hre po 30 s upozornení).",
+    "Rappeler les inscrits au lobby": "Zavolať prihlásených do lobby",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Otvoriť lobby teraz (prihlásení sú tam presunutí)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Prihlásení hráči online, ktorí nie sú v tomto lobby, sú tam presunutí; tí v hre dostanú 30 s upozornenie.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Prihlásení boli zavolaní: sú na ceste (30 s upozornenie pre tých v hre).",
+    "lobby ouvert": "lobby otvorené",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Lobby „{0}“ je otvorené: pripoj sa, štart sa blíži.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Lobby „{0}“ je otvorené: pripojíš sa o {1} s (tvoja hra sa opustí).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}“ prebieha: organizátor ťa volá do lobby turnaja. Pripojíš sa o {1} s (tvoja hra sa opustí).",
+    "Rester dans ma partie (F8)": "Zostať v mojej hre (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Lobby otvára a prihlásených doň volá iba organizátor.",
+    "Le tournoi est terminé.": "Turnaj sa skončil.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Prihlásení boli práve zavolaní: počkaj pár sekúnd."
 }

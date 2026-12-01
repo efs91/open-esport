@@ -1087,5 +1087,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "The chat is reserved for the tournament's registered players and observers.",
     "Seules les parties de tournoi se regardent.": "Only tournament games can be watched.",
     "Trop d'observateurs sur cette partie.": "Too many observers on this game.",
-    "Réservé aux observateurs du tournoi.": "Reserved for the tournament's observers."
+    "Réservé aux observateurs du tournoi.": "Reserved for the tournament's observers.",
+    "Ouvrir le lobby maintenant": "Open the lobby now",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Open the lobby now? Online registered players will be taken there right away (those in a game after a 30 s notice).",
+    "Rappeler les inscrits au lobby": "Call registered players to the lobby",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Open the lobby now (registered players are taken there)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Online registered players who are not in this lobby are taken there; those in a game get a 30 s notice.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Online registered players have been called: they are on their way (30 s notice for those in a game).",
+    "lobby ouvert": "lobby open",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "The lobby of “{0}” is open: join it, the start is near.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "The lobby of “{0}” is open: you join it in {1} s (your game will be left).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "“{0}” is in progress: the organizer is calling you to the tournament lobby. You join it in {1} s (your game will be left).",
+    "Rester dans ma partie (F8)": "Stay in my game (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Only the organizer opens the lobby and calls registered players to it.",
+    "Le tournoi est terminé.": "The tournament is over.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Registered players were just called: wait a few seconds."
 }

@@ -46,6 +46,10 @@ namespace Openesport.Online
 		public bool RegistrationOpen { get; set; }
 		public int CheckInMinutes { get; set; }
 		public long CheckInOpensAt { get; set; }
+		/// <summary>Ouverture du lobby : 3 min avant le départ prévu, ou plus tôt si l'organisateur l'a ouvert (0 : ancien service).</summary>
+		public long LobbyOpensAt { get; set; }
+		/// <summary>Dernier rappel des inscrits au lobby par l'organisateur (0 : aucun).</summary>
+		public long LobbyCalledAt { get; set; }
 		public int MinEntries { get; set; }
 		public int MaxEntries { get; set; }
 		public string Owner { get; set; }
@@ -78,6 +82,10 @@ namespace Openesport.Online
 		public bool Duel => State == "running" ? PhaseKind != "" && PhaseKind != "lobby" : Mode == "duel";
 		public bool Teams => TeamSize > 1;
 		public bool CheckInOpen => State == "open" && CheckInOpensAt > 0 && DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= CheckInOpensAt;
+		/// <summary>Moment où les inscrits sont emmenés au lobby (avant le départ, le service le donne ; sinon 3 min avant l'heure prévue).</summary>
+		public long LobbyAt => LobbyOpensAt > 0 ? LobbyOpensAt : StartAt > 0 ? StartAt - 180 : 0;
+		/// <summary>Le lobby est ouvert (heure atteinte ou ouverture par l'organisateur) et le tournoi pas encore lancé.</summary>
+		public bool LobbyOpen => State == "open" && LobbyAt > 0 && DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= LobbyAt;
 	}
 
 	/// <summary>Mon équipe dans un tournoi : chef, joueurs, invitations en attente, complète ou non.</summary>
@@ -388,7 +396,7 @@ namespace Openesport.Online
 			return code == 200 ? null : AccountClient.ErrorOf(code, body);
 		}
 
-		/// <summary>join, leave, checkin ; start, cancel et opencheckin (organisateur) ; invite et kick (chef d'équipe, <paramref name="login"/>) ; accept et decline (invité, <paramref name="reference"/> : l'équipe).</summary>
+		/// <summary>join, leave, checkin ; start, cancel, opencheckin et openlobby (organisateur) ; invite et kick (chef d'équipe, <paramref name="login"/>) ; accept et decline (invité, <paramref name="reference"/> : l'équipe).</summary>
 		public static async Task<string> TournamentActionAsync(long id, string action, string login = null, int reference = 0)
 		{
 			var (code, body) = await AccountClient.SendAsync(HttpMethod.Post, $"/api/tournaments/{id}/{action}", new { login, reference });

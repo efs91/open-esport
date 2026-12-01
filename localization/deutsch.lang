@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Der Chat ist den Angemeldeten und Beobachtern des Turniers vorbehalten.",
     "Seules les parties de tournoi se regardent.": "Nur Turnierspiele können angesehen werden.",
     "Trop d'observateurs sur cette partie.": "Zu viele Beobachter in diesem Spiel.",
-    "Réservé aux observateurs du tournoi.": "Nur für Beobachter des Turniers."
+    "Réservé aux observateurs du tournoi.": "Nur für Beobachter des Turniers.",
+    "Ouvrir le lobby maintenant": "Lobby jetzt öffnen",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Lobby jetzt öffnen? Angemeldete Spieler, die online sind, werden sofort dorthin gebracht (wer spielt, nach 30 s Vorwarnung).",
+    "Rappeler les inscrits au lobby": "Angemeldete in die Lobby rufen",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Lobby jetzt öffnen (Angemeldete werden dorthin gebracht)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Angemeldete Spieler online, die nicht in dieser Lobby sind, werden dorthin gebracht; wer spielt, bekommt 30 s Vorwarnung.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Die Angemeldeten wurden gerufen: Sie sind unterwegs (30 s Vorwarnung für alle, die gerade spielen).",
+    "lobby ouvert": "Lobby offen",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Die Lobby von „{0}“ ist offen: Tritt bei, der Start naht.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Die Lobby von „{0}“ ist offen: Du trittst in {1} s bei (dein Spiel wird verlassen).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}“ läuft: Der Veranstalter ruft dich in die Turnier-Lobby. Du trittst in {1} s bei (dein Spiel wird verlassen).",
+    "Rester dans ma partie (F8)": "In meinem Spiel bleiben (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Nur der Veranstalter öffnet die Lobby und ruft die Angemeldeten dorthin.",
+    "Le tournoi est terminé.": "Das Turnier ist beendet.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Die Angemeldeten wurden gerade gerufen: Warte ein paar Sekunden."
 }

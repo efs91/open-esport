@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Iċ-chat huwa riżervat għal dawk irreġistrati u għall-osservaturi tat-tournament.",
     "Seules les parties de tournoi se regardent.": "Logħob ta' tournament biss jista' jintwera.",
     "Trop d'observateurs sur cette partie.": "Wisq osservaturi f'din il-logħba.",
-    "Réservé aux observateurs du tournoi.": "Riżervat għall-osservaturi tat-tournament."
+    "Réservé aux observateurs du tournoi.": "Riżervat għall-osservaturi tat-tournament.",
+    "Ouvrir le lobby maintenant": "Iftaħ il-lobby issa",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Tiftaħ il-lobby issa? Il-plejers irreġistrati onlajn jittieħdu hemm minnufih (dawk f'logħba wara avviż ta' 30 s).",
+    "Rappeler les inscrits au lobby": "Sejjaħ lill-irreġistrati għal-lobby",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Iftaħ il-lobby issa (l-irreġistrati jittieħdu hemm)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Il-plejers irreġistrati onlajn li mhumiex f'din il-lobby jittieħdu hemm; dawk f'logħba jingħataw avviż ta' 30 s.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "L-irreġistrati ġew imsejħa: qegħdin ġejjin (avviż ta' 30 s għal dawk f'logħba).",
+    "lobby ouvert": "lobby miftuħa",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Il-lobby ta' “{0}” hija miftuħa: idħol, il-bidu qorob.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Il-lobby ta' “{0}” hija miftuħa: tidħol fi {1} s (il-logħba tiegħek titħalla).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "“{0}” għaddej: l-organizzatur qed isejjaħlek għal-lobby tat-turnament. Tidħol fi {1} s (il-logħba tiegħek titħalla).",
+    "Rester dans ma partie (F8)": "Nibqa' fil-logħba tiegħi (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "L-organizzatur biss jiftaħ il-lobby u jsejjaħ lill-irreġistrati għaliha.",
+    "Le tournoi est terminé.": "It-turnament spiċċa.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "L-irreġistrati għadhom kif ġew imsejħa: stenna ftit sekondi."
 }

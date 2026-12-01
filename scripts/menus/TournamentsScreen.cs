@@ -265,9 +265,12 @@ namespace Openesport.Menus
 				if (g.IsOwner && g.State == "open")
 				{
 					actions.AddChild(Action(I18n.T("Modifier"), () => OpenEditor(d.Config, g.Id)));
+					if (!g.LobbyOpen) actions.AddChild(Action(I18n.T("Ouvrir le lobby maintenant"), () => Confirm(I18n.T("Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis)."), () => Act(SocialClient.TournamentActionAsync(id, "openlobby")))));
+					else actions.AddChild(Action(I18n.T("Rappeler les inscrits au lobby"), () => Act(SocialClient.TournamentActionAsync(id, "openlobby"))));
 					if (!g.CheckInOpen) actions.AddChild(Action(I18n.T("Ouvrir le check-in maintenant"), () => Confirm(I18n.T("Ouvrir le check-in maintenant ? Les inscrits devront confirmer leur présence, sinon ils seront retirés au départ."), () => Act(SocialClient.TournamentActionAsync(id, "opencheckin")))));
 					actions.AddChild(Action(I18n.T("Lancer maintenant"), () => Confirm(I18n.T("Lancer le tournoi maintenant ? Les inscriptions seront closes."), () => Act(SocialClient.TournamentActionAsync(id, "start")))));
 				}
+				if (g.IsOwner && g.State == "running") actions.AddChild(Action(I18n.T("Rappeler les inscrits au lobby"), () => Act(SocialClient.TournamentActionAsync(id, "openlobby"))));
 				if (g.IsOwner && (g.State == "open" || g.State == "running"))
 					actions.AddChild(Action(I18n.T("Annuler le tournoi"), () => Confirm(I18n.T("Annuler définitivement ce tournoi ?"), () => Act(SocialClient.TournamentActionAsync(id, "cancel")))));
 			}

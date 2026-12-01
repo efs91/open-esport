@@ -282,6 +282,7 @@ namespace OpenEsport.Accounts
 					"start" => await tournaments.Start(id, me),
 					"checkin" => tournaments.CheckIn(id, me),
 					"opencheckin" => tournaments.OpenCheckIn(id, me),
+					"openlobby" => tournaments.OpenLobby(id, me),
 					"cancel" => await tournaments.Cancel(id, me),
 					_ => TournamentResult.Fail("Action inconnue."),
 				};

@@ -177,7 +177,7 @@ namespace Openesport.Menus
 				var row = new HBoxContainer();
 				row.AddThemeConstantOverride("separation", 6);
 				// le jour J : le lobby du tournoi (règles, déroulé, tchat, parties à jouer)
-				bool soon = g.State == "running" || g.CheckInOpen || g.StartAt - DateTimeOffset.UtcNow.ToUnixTimeSeconds() <= 3600;
+				bool soon = g.State == "running" || g.CheckInOpen || g.LobbyOpen || g.StartAt - DateTimeOffset.UtcNow.ToUnixTimeSeconds() <= 3600;
 				if (soon) row.AddChild(Small(I18n.T("Rejoindre le lobby du tournoi"), () => TournamentLobbyScreen.Open(this, id)));
 				if (g.State == "open" && g.CheckInOpen && !g.CheckedIn) row.AddChild(Small(I18n.T("Je suis présent"), () => Act(SocialClient.TournamentActionAsync(id, "checkin"))));
 				if (row.GetChildCount() > 0) tv.AddChild(row);
@@ -310,6 +310,7 @@ namespace Openesport.Menus
 					return g.MyTeam.Captain ? I18n.T("Ton équipe pour « {0} » est incomplète ({1}/{2}) : invite tes coéquipiers depuis la page du tournoi.", g.Title, g.MyTeam.Members.Count, g.TeamSize)
 						: I18n.T("L'équipe de {0} pour « {1} » est incomplète ({2}/{3}).", g.MyTeam.CaptainName, g.Title, g.MyTeam.Members.Count, g.TeamSize);
 				if (g.CheckInOpen && !g.CheckedIn) return I18n.T("Check-in ouvert pour « {0} » : confirme ta présence, sinon ton inscription sera retirée.", g.Title);
+				if (g.LobbyOpen) return I18n.T("Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.", g.Title);
 				long s = g.StartAt - DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 				if (g.StartMode != "manual" && s > 0 && s <= 3600) return I18n.T("« {0} » commence {1}.", g.Title, TournamentsScreen.Countdown(g.StartAt));
 			}

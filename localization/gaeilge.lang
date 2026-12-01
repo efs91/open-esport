@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Tá an comhrá do dhaoine cláraithe agus do bhreathnóirí an chomórtais amháin.",
     "Seules les parties de tournoi se regardent.": "Ní féidir féachaint ach ar chluichí comórtais.",
     "Trop d'observateurs sur cette partie.": "An iomarca breathnóirí ar an gcluiche seo.",
-    "Réservé aux observateurs du tournoi.": "Do bhreathnóirí an chomórtais amháin."
+    "Réservé aux observateurs du tournoi.": "Do bhreathnóirí an chomórtais amháin.",
+    "Ouvrir le lobby maintenant": "Oscail an forhalla anois",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "An forhalla a oscailt anois? Tabharfar na himreoirí cláraithe atá ar líne ann láithreach (iad siúd i gcluiche tar éis fógra 30 s).",
+    "Rappeler les inscrits au lobby": "Glaoigh ar na himreoirí cláraithe chuig an bhforhalla",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Oscail an forhalla anois (tugtar na himreoirí cláraithe ann)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Tugtar imreoirí cláraithe ar líne nach bhfuil san fhorhalla seo ann; faigheann iad siúd i gcluiche fógra 30 s.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Glaodh ar na himreoirí cláraithe: tá siad ar a mbealach (fógra 30 s dóibh siúd i gcluiche).",
+    "lobby ouvert": "forhalla oscailte",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Tá forhalla “{0}” oscailte: téigh isteach, tá an tús gar.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Tá forhalla “{0}” oscailte: rachaidh tú isteach i gceann {1} s (fágfar do chluiche).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "Tá “{0}” ar siúl: tá an t-eagraí ag glaoch ort chuig forhalla an chomórtais. Rachaidh tú isteach i gceann {1} s (fágfar do chluiche).",
+    "Rester dans ma partie (F8)": "Fan i mo chluiche (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Ní osclaíonn ach an t-eagraí an forhalla agus ní ghlaonn ach é ar na himreoirí cláraithe.",
+    "Le tournoi est terminé.": "Tá an comórtas thart.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Glaodh ar na himreoirí cláraithe díreach anois: fan cúpla soicind."
 }

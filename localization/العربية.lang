@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "الدردشة مخصصة للمسجلين في البطولة ومراقبيها.",
     "Seules les parties de tournoi se regardent.": "لا يمكن مشاهدة إلا مباريات البطولات.",
     "Trop d'observateurs sur cette partie.": "عدد كبير جدًا من المراقبين في هذه المباراة.",
-    "Réservé aux observateurs du tournoi.": "مخصص لمراقبي البطولة."
+    "Réservé aux observateurs du tournoi.": "مخصص لمراقبي البطولة.",
+    "Ouvrir le lobby maintenant": "افتح الردهة الآن",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "هل تريد فتح الردهة الآن؟ سيُنقل المسجلون المتصلون إليها فورًا (ومن هم في مباراة بعد إنذار مدته 30 ث).",
+    "Rappeler les inscrits au lobby": "استدعِ المسجلين إلى الردهة",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "افتح الردهة الآن (يُنقل المسجلون إليها)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "يُنقل المسجلون المتصلون الذين ليسوا في هذه الردهة إليها؛ ومن هم في مباراة يحصلون على إنذار مدته 30 ث.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "تم استدعاء المسجلين: إنهم قادمون (إنذار مدته 30 ث لمن هم في مباراة).",
+    "lobby ouvert": "الردهة مفتوحة",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "ردهة «{0}» مفتوحة: انضم إليها، فالانطلاق يقترب.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "ردهة «{0}» مفتوحة: ستنضم إليها بعد {1} ث (ستغادر مباراتك).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "«{0}» جارية: المنظم يستدعيك إلى ردهة البطولة. ستنضم إليها بعد {1} ث (ستغادر مباراتك).",
+    "Rester dans ma partie (F8)": "البقاء في مباراتي (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "المنظم وحده يفتح الردهة ويستدعي المسجلين إليها.",
+    "Le tournoi est terminé.": "انتهت البطولة.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "تم استدعاء المسجلين للتو: انتظر بضع ثوانٍ."
 }

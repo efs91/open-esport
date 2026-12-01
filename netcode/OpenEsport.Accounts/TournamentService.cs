@@ -97,6 +97,8 @@ namespace OpenEsport.Accounts
 			string error = cfg.Validate(AccountStore.Now(), creating: true) ?? ResolveObservers(cfg, owner);
 			if (error != null) return TournamentResult.Fail(error);
 			cfg.CheckInOpenedAt = 0;
+			cfg.LobbyOpenedAt = 0;
+			cfg.LobbyCalledAt = 0;
 			if (_store.OpenTournamentsOf(owner) >= MaxOpenPerOwner) return TournamentResult.Fail($"Tu organises déjà {MaxOpenPerOwner} tournois : termine-en un d'abord.");
 			try
 			{
@@ -119,6 +121,8 @@ namespace OpenEsport.Accounts
 				return TournamentResult.Fail("Il y a déjà des inscrits : la taille des équipes ne peut plus changer.");
 			if (cfg.RegistrationOpensAt <= 0) cfg.RegistrationOpensAt = old.RegistrationOpensAt;
 			cfg.CheckInOpenedAt = old.CheckInOpenedAt;          // check-in ouvert à la main : il le reste
+			cfg.LobbyOpenedAt = old.LobbyOpenedAt;              // lobby ouvert à la main : aussi
+			cfg.LobbyCalledAt = old.LobbyCalledAt;
 			string error = cfg.Validate(AccountStore.Now(), creating: cfg.StartAt != old.StartAt) ?? ResolveObservers(cfg, t.Owner);
 			if (error != null) return TournamentResult.Fail(error);
 			if (Entries(t.Id) > cfg.MaxEntries) return TournamentResult.Fail("Il y a déjà plus d'inscrits que ce maximum.");
@@ -162,6 +166,28 @@ namespace OpenEsport.Accounts
 			long now = AccountStore.Now();
 			if (cfg.CheckInOpensAt > 0 && cfg.CheckInOpensAt <= now) return TournamentResult.Fail("Le check-in est déjà ouvert.");
 			cfg.CheckInOpenedAt = now;
+			_store.UpdateTournament(t.Id, cfg);
+			return TournamentResult.Ok(t.Id);
+		}
+
+		/// <summary>Délai minimal entre deux rappels des inscrits au lobby.</summary>
+		public const int LobbyCallCooldown = 15;
+
+		/// <summary>
+		/// L'organisateur ouvre le lobby tout de suite, quelle que soit l'heure prévue, ou, s'il est déjà ouvert (ou le tournoi lancé), y rappelle les inscrits :
+		/// le jeu y emmène ceux qui n'y sont pas (en partie, après un préavis).
+		/// </summary>
+		public TournamentResult OpenLobby(long tournament, long who)
+		{
+			var t = _store.Tournament(tournament);
+			if (t == null) return TournamentResult.Fail("Tournoi introuvable.");
+			if (t.Owner != who) return TournamentResult.Fail("Seul l'organisateur ouvre le lobby et y rappelle les inscrits.");
+			if (t.State != "open" && t.State != "running") return TournamentResult.Fail("Le tournoi est terminé.");
+			var cfg = ConfigOf(t);
+			long now = AccountStore.Now();
+			if (cfg.LobbyCalledAt > 0 && now - cfg.LobbyCalledAt < LobbyCallCooldown) return TournamentResult.Fail("Les inscrits viennent d'être rappelés : patiente quelques secondes.");
+			if (t.State == "open" && (cfg.LobbyOpensAt == 0 || cfg.LobbyOpensAt > now)) cfg.LobbyOpenedAt = now;
+			cfg.LobbyCalledAt = now;
 			_store.UpdateTournament(t.Id, cfg);
 			return TournamentResult.Ok(t.Id);
 		}
@@ -805,7 +831,7 @@ namespace OpenEsport.Accounts
 				modes = cfg.Phases.Where(p => !p.IsSplit).Select(p => p.GameMode).Distinct().ToList(), division = t.Division, parent = t.Parent, myReference = mine.Reference,
 				match = phase != null && phase.IsMatches,
 				startAt = cfg.StartAt, startMode = cfg.StartMode, registrationOpensAt = cfg.RegistrationOpensAt, registrationClosesAt = cfg.ClosesAt, checkInMinutes = cfg.CheckInMinutes,
-				checkInOpensAt = cfg.CheckInOpensAt, minEntries = cfg.MinEntries, maxEntries = cfg.MaxEntries, registrationOpen,
+				checkInOpensAt = cfg.CheckInOpensAt, lobbyOpensAt = cfg.LobbyOpensAt, lobbyCalledAt = cfg.LobbyCalledAt, minEntries = cfg.MinEntries, maxEntries = cfg.MaxEntries, registrationOpen,
 				owner = login(t.Owner), isOwner = viewer != 0 && t.Owner == viewer, isObserver = IsObserver(t, viewer),
 				players = entries.Select(e => e.Reference).Distinct().Count(), completeEntries = entries.GroupBy(e => e.Reference).Count(g => g.Count() >= cfg.TeamSize),
 				joined = mine.Account != 0, checkedIn = mine.CheckedIn, myTeam, invitations,

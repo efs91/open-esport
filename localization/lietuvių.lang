@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Pokalbis skirtas tik turnyro užsiregistravusiems ir stebėtojams.",
     "Seules les parties de tournoi se regardent.": "Žiūrėti galima tik turnyro žaidimus.",
     "Trop d'observateurs sur cette partie.": "Šiame žaidime per daug stebėtojų.",
-    "Réservé aux observateurs du tournoi.": "Tik turnyro stebėtojams."
+    "Réservé aux observateurs du tournoi.": "Tik turnyro stebėtojams.",
+    "Ouvrir le lobby maintenant": "Atidaryti laukiamąjį dabar",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Atidaryti laukiamąjį dabar? Prisijungę užsiregistravę žaidėjai bus iškart nukreipti ten (žaidžiantys – po 30 s įspėjimo).",
+    "Rappeler les inscrits au lobby": "Pakviesti užsiregistravusius į laukiamąjį",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Atidaryti laukiamąjį dabar (užsiregistravę nukreipiami ten)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Prisijungę užsiregistravę žaidėjai, kurių nėra šiame laukiamajame, nukreipiami ten; žaidžiantys gauna 30 s įspėjimą.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Užsiregistravę pakviesti: jie jau ateina (30 s įspėjimas žaidžiantiems).",
+    "lobby ouvert": "laukiamasis atidarytas",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "„{0}“ laukiamasis atidarytas: prisijunk, pradžia artėja.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}“ laukiamasis atidarytas: prisijungsi po {1} s (tavo žaidimas bus paliktas).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}“ vyksta: organizatorius kviečia tave į turnyro laukiamąjį. Prisijungsi po {1} s (tavo žaidimas bus paliktas).",
+    "Rester dans ma partie (F8)": "Likti savo žaidime (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Laukiamąjį atidaro ir užsiregistravusius į jį kviečia tik organizatorius.",
+    "Le tournoi est terminé.": "Turnyras baigėsi.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Užsiregistravę ką tik pakviesti: palauk kelias sekundes."
 }

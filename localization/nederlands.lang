@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "De chat is voorbehouden aan de ingeschrevenen en waarnemers van het toernooi.",
     "Seules les parties de tournoi se regardent.": "Alleen toernooispellen kunnen bekeken worden.",
     "Trop d'observateurs sur cette partie.": "Te veel waarnemers in dit spel.",
-    "Réservé aux observateurs du tournoi.": "Alleen voor de waarnemers van het toernooi."
+    "Réservé aux observateurs du tournoi.": "Alleen voor de waarnemers van het toernooi.",
+    "Ouvrir le lobby maintenant": "Lobby nu openen",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Lobby nu openen? Ingeschreven spelers die online zijn, worden er meteen naartoe gebracht (wie speelt na 30 s waarschuwing).",
+    "Rappeler les inscrits au lobby": "Ingeschrevenen naar de lobby roepen",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Lobby nu openen (ingeschrevenen worden erheen gebracht)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Ingeschreven spelers online die niet in deze lobby zijn, worden erheen gebracht; wie speelt krijgt 30 s waarschuwing.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "De ingeschrevenen zijn geroepen: ze komen eraan (30 s waarschuwing voor wie speelt).",
+    "lobby ouvert": "lobby open",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "De lobby van ‘{0}’ is open: ga erin, de start komt eraan.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "De lobby van ‘{0}’ is open: je gaat erin over {1} s (je verlaat je spel).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "‘{0}’ is bezig: de organisator roept je naar de toernooilobby. Je gaat erin over {1} s (je verlaat je spel).",
+    "Rester dans ma partie (F8)": "In mijn spel blijven (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Alleen de organisator opent de lobby en roept de ingeschrevenen erheen.",
+    "Le tournoi est terminé.": "Het toernooi is afgelopen.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "De ingeschrevenen zijn net geroepen: wacht een paar seconden."
 }

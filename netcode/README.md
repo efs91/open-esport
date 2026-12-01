@@ -253,6 +253,10 @@ Carte « Relais » du Deathmatch : `python tools/map/gen_relais_map.py` (premier
      aux observateurs) et les présents (ceux dont le jeu affiche le lobby). Le classement et le déroulé sont gardés 8 s : ManageComp n'est pas interrogé à chaque fois.
      Le matchmaking rapporte toutes les 3 s ses parties de tournoi (`POST /internal/tournament-live` : manche et lobby ou match, état, joueurs, scores, adresse).
      L'organisateur ouvre le check-in quand il veut (`POST /api/tournaments/{id}/opencheckin` ; `TournamentConfig.CheckInOpenedAt`).
+     Le lobby ouvre 3 min avant le départ prévu (`lobbyOpensAt`), ou quand l'organisateur le décide (`POST /api/tournaments/{id}/openlobby` ;
+     `TournamentConfig.LobbyOpenedAt`) : le jeu y emmène alors les inscrits connectés (en partie, après 30 s de préavis). Heure passée sans lancement,
+     ou tournoi en cours : ils y sont emmenés dès leur connexion (un redémarrage après un crash les y ramène). Une fois le lobby ouvert, la même action
+     rappelle les inscrits (`TournamentConfig.LobbyCalledAt`, un rappel toutes les 15 s au plus) : le jeu y renvoie ceux qui l'avaient quitté.
      Dans le jeu, `TournamentWatcher` tient la liste à jour (`GET /api/tournaments?rev=N` : « inchangé » si rien n'a été écrit depuis la révision N) et emmène les
      inscrits au lobby 3 min avant le départ ; en partie, un bandeau prévient 30 s avant (F8 : se désinscrire et rester, F9 : partir tout de suite).
   9. **Observateurs** (`TournamentConfig.Observers`, 20 au plus, l'organisateur l'est d'office) : depuis le lobby, « Regarder » une partie en cours. Le jeu se connecte

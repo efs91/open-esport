@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Chatten er kun for turneringens tilmeldte og observatører.",
     "Seules les parties de tournoi se regardent.": "Kun turneringskampe kan ses.",
     "Trop d'observateurs sur cette partie.": "For mange observatører på denne kamp.",
-    "Réservé aux observateurs du tournoi.": "Kun for turneringens observatører."
+    "Réservé aux observateurs du tournoi.": "Kun for turneringens observatører.",
+    "Ouvrir le lobby maintenant": "Åbn lobbyen nu",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Åbn lobbyen nu? Tilmeldte spillere online føres derhen med det samme (dem i et spil efter 30 sek. varsel).",
+    "Rappeler les inscrits au lobby": "Kald de tilmeldte til lobbyen",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Åbn lobbyen nu (de tilmeldte føres derhen)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Tilmeldte spillere online, der ikke er i denne lobby, føres derhen; dem i et spil får 30 sek. varsel.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "De tilmeldte er kaldt: de er på vej (30 sek. varsel for dem i et spil).",
+    "lobby ouvert": "lobby åben",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Lobbyen for »{0}« er åben: gå derind, starten nærmer sig.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Lobbyen for »{0}« er åben: du går derind om {1} sek. (dit spil forlades).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "»{0}« er i gang: arrangøren kalder dig til turneringens lobby. Du går derind om {1} sek. (dit spil forlades).",
+    "Rester dans ma partie (F8)": "Bliv i mit spil (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Kun arrangøren åbner lobbyen og kalder de tilmeldte derhen.",
+    "Le tournoi est terminé.": "Turneringen er slut.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "De tilmeldte er lige blevet kaldt: vent et par sekunder."
 }

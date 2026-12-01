@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "La chat è riservata agli iscritti e agli osservatori del torneo.",
     "Seules les parties de tournoi se regardent.": "Si possono guardare solo le partite dei tornei.",
     "Trop d'observateurs sur cette partie.": "Troppi osservatori in questa partita.",
-    "Réservé aux observateurs du tournoi.": "Riservato agli osservatori del torneo."
+    "Réservé aux observateurs du tournoi.": "Riservato agli osservatori del torneo.",
+    "Ouvrir le lobby maintenant": "Apri la lobby ora",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Aprire la lobby ora? Gli iscritti connessi verranno portati lì subito (quelli in partita dopo un preavviso di 30 s).",
+    "Rappeler les inscrits au lobby": "Richiama gli iscritti nella lobby",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Apri la lobby ora (gli iscritti vengono portati lì)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Gli iscritti connessi che non sono in questa lobby vengono portati lì; quelli in partita hanno un preavviso di 30 s.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Gli iscritti sono stati richiamati: stanno arrivando (30 s di preavviso per chi è in partita).",
+    "lobby ouvert": "lobby aperta",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "La lobby di «{0}» è aperta: entra, la partenza si avvicina.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "La lobby di «{0}» è aperta: entri tra {1} s (lascerai la tua partita).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "«{0}» è in corso: l'organizzatore ti richiama nella lobby del torneo. Entri tra {1} s (lascerai la tua partita).",
+    "Rester dans ma partie (F8)": "Resta nella mia partita (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Solo l'organizzatore apre la lobby e vi richiama gli iscritti.",
+    "Le tournoi est terminé.": "Il torneo è terminato.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Gli iscritti sono appena stati richiamati: attendi qualche secondo."
 }

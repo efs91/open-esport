@@ -143,6 +143,10 @@ namespace OpenEsport.Accounts
 		public int CheckInMinutes { get; set; }
 		/// <summary>Check-in ouvert à la main par l'organisateur (secondes Unix, 0 : non) : il vaut alors quelle que soit l'heure prévue.</summary>
 		public long CheckInOpenedAt { get; set; }
+		/// <summary>Lobby ouvert à la main par l'organisateur (secondes Unix, 0 : non) : les inscrits y sont emmenés tout de suite, quelle que soit l'heure prévue.</summary>
+		public long LobbyOpenedAt { get; set; }
+		/// <summary>Dernier rappel des inscrits au lobby par l'organisateur (secondes Unix, 0 : aucun) : le jeu y renvoie ceux qui l'avaient quitté.</summary>
+		public long LobbyCalledAt { get; set; }
 		/// <summary>Observateurs invités par l'organisateur (noms de compte) : ils suivent le tournoi depuis son lobby et regardent les parties en cours.</summary>
 		public List<string> Observers { get; set; } = new List<string>();
 		public List<PhaseConfig> Phases { get; set; } = new List<PhaseConfig>();
@@ -160,6 +164,18 @@ namespace OpenEsport.Accounts
 			{
 				long planned = FixedStart && CheckInMinutes > 0 ? StartAt - CheckInMinutes * 60L : 0;
 				return CheckInOpenedAt > 0 && (planned == 0 || CheckInOpenedAt < planned) ? CheckInOpenedAt : planned;
+			}
+		}
+
+		/// <summary>Le lobby ouvre de lui-même ce délai avant le départ prévu (le jeu y emmène alors les inscrits).</summary>
+		public const int LobbySeconds = 180;
+		/// <summary>Ouverture du lobby : <see cref="LobbySeconds"/> avant le départ prévu, ou plus tôt si l'organisateur l'a ouvert à la main.</summary>
+		public long LobbyOpensAt
+		{
+			get
+			{
+				long planned = StartAt > 0 ? StartAt - LobbySeconds : 0;
+				return LobbyOpenedAt > 0 && (planned == 0 || LobbyOpenedAt < planned) ? LobbyOpenedAt : planned;
 			}
 		}
 

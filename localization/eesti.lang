@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Vestlus on ainult turniiri registreerunutele ja vaatlejatele.",
     "Seules les parties de tournoi se regardent.": "Vaadata saab ainult turniirimänge.",
     "Trop d'observateurs sur cette partie.": "Selles mängus on liiga palju vaatlejaid.",
-    "Réservé aux observateurs du tournoi.": "Ainult turniiri vaatlejatele."
+    "Réservé aux observateurs du tournoi.": "Ainult turniiri vaatlejatele.",
+    "Ouvrir le lobby maintenant": "Ava fuajee kohe",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Kas avada fuajee kohe? Võrgus olevad registreerunud viiakse sinna kohe (mängus olevad 30 s hoiatusega).",
+    "Rappeler les inscrits au lobby": "Kutsu registreerunud fuajeesse",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Ava fuajee kohe (registreerunud viiakse sinna)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Võrgus olevad registreerunud, kes pole selles fuajees, viiakse sinna; mängus olevad saavad 30 s hoiatuse.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Registreerunud on kutsutud: nad on teel (mängus olevatele 30 s hoiatus).",
+    "lobby ouvert": "fuajee avatud",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "„{0}“ fuajee on avatud: liitu, algus on lähedal.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}“ fuajee on avatud: liitud {1} s pärast (su mäng lõpetatakse).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}“ käib: korraldaja kutsub sind turniiri fuajeesse. Liitud {1} s pärast (su mäng lõpetatakse).",
+    "Rester dans ma partie (F8)": "Jään oma mängu (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Fuajee avab ja registreerunud kutsub sinna ainult korraldaja.",
+    "Le tournoi est terminé.": "Turniir on lõppenud.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Registreerunud just kutsuti: oota mõni sekund."
 }

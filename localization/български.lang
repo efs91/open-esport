@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Чатът е само за записаните и наблюдателите на турнира.",
     "Seules les parties de tournoi se regardent.": "Могат да се гледат само турнирни игри.",
     "Trop d'observateurs sur cette partie.": "Твърде много наблюдатели в тази игра.",
-    "Réservé aux observateurs du tournoi.": "Само за наблюдателите на турнира."
+    "Réservé aux observateurs du tournoi.": "Само за наблюдателите на турнира.",
+    "Ouvrir le lobby maintenant": "Отвори лобито сега",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Да се отвори ли лобито сега? Записаните играчи онлайн ще бъдат отведени там веднага (тези в игра след 30 с предупреждение).",
+    "Rappeler les inscrits au lobby": "Повикай записаните в лобито",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Отвори лобито сега (записаните се отвеждат там)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Записаните играчи онлайн, които не са в това лоби, се отвеждат там; тези в игра получават 30 с предупреждение.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Записаните са повикани: идват (30 с предупреждение за тези в игра).",
+    "lobby ouvert": "лобито е отворено",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Лобито на „{0}“ е отворено: влез, стартът наближава.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Лобито на „{0}“ е отворено: влизаш след {1} с (ще напуснеш играта си).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}“ тече: организаторът те вика в лобито на турнира. Влизаш след {1} с (ще напуснеш играта си).",
+    "Rester dans ma partie (F8)": "Оставам в играта си (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Само организаторът отваря лобито и вика записаните в него.",
+    "Le tournoi est terminé.": "Турнирът приключи.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Записаните току-що бяха повикани: изчакай няколко секунди."
 }

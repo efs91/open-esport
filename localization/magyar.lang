@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "A chat a verseny nevezettjeinek és megfigyelőinek szól.",
     "Seules les parties de tournoi se regardent.": "Csak versenyjátékok nézhetők.",
     "Trop d'observateurs sur cette partie.": "Túl sok megfigyelő ebben a játékban.",
-    "Réservé aux observateurs du tournoi.": "Csak a verseny megfigyelőinek."
+    "Réservé aux observateurs du tournoi.": "Csak a verseny megfigyelőinek.",
+    "Ouvrir le lobby maintenant": "Váró megnyitása most",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Megnyitod most a várót? A bejelentkezett nevezők azonnal oda kerülnek (a játékban lévők 30 mp figyelmeztetés után).",
+    "Rappeler les inscrits au lobby": "Nevezők behívása a váróba",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Váró megnyitása most (a nevezők oda kerülnek)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "A bejelentkezett nevezők, akik nincsenek ebben a váróban, oda kerülnek; a játékban lévők 30 mp figyelmeztetést kapnak.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "A nevezőket behívtad: úton vannak (a játékban lévőknek 30 mp figyelmeztetés).",
+    "lobby ouvert": "váró nyitva",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "A(z) „{0}” várója nyitva: lépj be, közeleg a kezdés.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "A(z) „{0}” várója nyitva: {1} mp múlva belépsz (a játékod véget ér).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "A(z) „{0}” folyamatban: a szervező behív a verseny várójába. {1} mp múlva belépsz (a játékod véget ér).",
+    "Rester dans ma partie (F8)": "Maradok a játékomban (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "A várót csak a szervező nyitja meg, és csak ő hívja be a nevezőket.",
+    "Le tournoi est terminé.": "A verseny véget ért.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "A nevezőket épp most hívták be: várj néhány másodpercet."
 }

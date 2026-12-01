@@ -77,6 +77,34 @@ namespace OpenEsport.Tests
 		}
 
 		[Fact]
+		public async Task L_organisateur_ouvre_le_lobby_a_tout_moment()
+		{
+			var (svc, store, owner, a, _, _) = Setup();
+			var t = await svc.Create(owner, Config());
+			var cfg = TournamentService.ConfigOf(store.Tournament(t.Id));
+			Assert.Equal(cfg.StartAt - TournamentConfig.LobbySeconds, cfg.LobbyOpensAt);    // prévu : 3 min avant le départ
+			Assert.True(cfg.LobbyOpensAt > AccountStore.Now());
+			Assert.NotNull(svc.OpenLobby(t.Id, a).Error);                       // seul l'organisateur
+			Assert.Null(svc.OpenLobby(t.Id, owner).Error);
+			cfg = TournamentService.ConfigOf(store.Tournament(t.Id));
+			Assert.True(cfg.LobbyOpensAt <= AccountStore.Now());
+			Assert.True(cfg.LobbyCalledAt > 0);                                 // l'ouverture rappelle aussi les inscrits
+			Assert.Contains("patiente", svc.OpenLobby(t.Id, owner).Error);      // pas deux rappels coup sur coup
+			// rappel suivant, une fois le délai passé : l'heure du rappel avance (le jeu renvoie au lobby ceux qui l'avaient quitté)
+			cfg.LobbyCalledAt -= TournamentService.LobbyCallCooldown + 1;
+			long opened = cfg.LobbyOpenedAt;
+			store.UpdateTournament(t.Id, cfg);
+			Assert.Null(svc.OpenLobby(t.Id, owner).Error);
+			cfg = TournamentService.ConfigOf(store.Tournament(t.Id));
+			Assert.True(cfg.LobbyCalledAt >= AccountStore.Now() - 1);
+			Assert.Equal(opened, cfg.LobbyOpenedAt);
+			// une modification de la configuration ne referme pas le lobby
+			cfg.LobbyOpenedAt = 0; cfg.Description = "nouveau règlement";
+			Assert.Null(svc.Update(t.Id, owner, cfg).Error);
+			Assert.True(TournamentService.ConfigOf(store.Tournament(t.Id)).LobbyOpensAt <= AccountStore.Now());
+		}
+
+		[Fact]
 		public async Task Tchat_presents_et_parties_en_cours_du_lobby()
 		{
 			var (svc, store, owner, a, b, watcher) = Setup();

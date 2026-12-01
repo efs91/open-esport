@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Η συνομιλία είναι μόνο για τους εγγεγραμμένους και τους παρατηρητές του τουρνουά.",
     "Seules les parties de tournoi se regardent.": "Μόνο παιχνίδια τουρνουά μπορούν να παρακολουθηθούν.",
     "Trop d'observateurs sur cette partie.": "Πάρα πολλοί παρατηρητές σε αυτό το παιχνίδι.",
-    "Réservé aux observateurs du tournoi.": "Μόνο για τους παρατηρητές του τουρνουά."
+    "Réservé aux observateurs du tournoi.": "Μόνο για τους παρατηρητές του τουρνουά.",
+    "Ouvrir le lobby maintenant": "Άνοιγμα του λόμπι τώρα",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Άνοιγμα του λόμπι τώρα; Οι εγγεγραμμένοι που είναι συνδεδεμένοι θα μεταφερθούν εκεί αμέσως (όσοι παίζουν μετά από προειδοποίηση 30 δ.).",
+    "Rappeler les inscrits au lobby": "Κάλεσμα εγγεγραμμένων στο λόμπι",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Άνοιγμα του λόμπι τώρα (οι εγγεγραμμένοι μεταφέρονται εκεί)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Οι συνδεδεμένοι εγγεγραμμένοι που δεν είναι σε αυτό το λόμπι μεταφέρονται εκεί· όσοι παίζουν έχουν προειδοποίηση 30 δ.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Οι εγγεγραμμένοι κλήθηκαν: έρχονται (προειδοποίηση 30 δ. για όσους παίζουν).",
+    "lobby ouvert": "λόμπι ανοιχτό",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Το λόμπι του «{0}» είναι ανοιχτό: μπες, η έναρξη πλησιάζει.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Το λόμπι του «{0}» είναι ανοιχτό: μπαίνεις σε {1} δ. (θα αποχωρήσεις από το παιχνίδι σου).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "Το «{0}» είναι σε εξέλιξη: ο διοργανωτής σε καλεί στο λόμπι του τουρνουά. Μπαίνεις σε {1} δ. (θα αποχωρήσεις από το παιχνίδι σου).",
+    "Rester dans ma partie (F8)": "Μένω στο παιχνίδι μου (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Μόνο ο διοργανωτής ανοίγει το λόμπι και καλεί εκεί τους εγγεγραμμένους.",
+    "Le tournoi est terminé.": "Το τουρνουά τελείωσε.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Οι εγγεγραμμένοι μόλις κλήθηκαν: περίμενε λίγα δευτερόλεπτα."
 }

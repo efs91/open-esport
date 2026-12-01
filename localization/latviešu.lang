@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Tērzēšana ir paredzēta turnīra reģistrētajiem un novērotājiem.",
     "Seules les parties de tournoi se regardent.": "Skatīties var tikai turnīra spēles.",
     "Trop d'observateurs sur cette partie.": "Šajā spēlē ir pārāk daudz novērotāju.",
-    "Réservé aux observateurs du tournoi.": "Tikai turnīra novērotājiem."
+    "Réservé aux observateurs du tournoi.": "Tikai turnīra novērotājiem.",
+    "Ouvrir le lobby maintenant": "Atvērt vestibilu tagad",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Atvērt vestibilu tagad? Tiešsaistē esošie reģistrētie tiks uzreiz aizvesti uz turieni (spēlē esošie pēc 30 s brīdinājuma).",
+    "Rappeler les inscrits au lobby": "Izsaukt reģistrētos uz vestibilu",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Atvērt vestibilu tagad (reģistrētie tiek aizvesti uz turieni)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Tiešsaistē esošie reģistrētie, kas nav šajā vestibilā, tiek aizvesti uz turieni; spēlē esošie saņem 30 s brīdinājumu.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Reģistrētie ir izsaukti: viņi ir ceļā (30 s brīdinājums spēlē esošajiem).",
+    "lobby ouvert": "vestibils atvērts",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "“{0}” vestibils ir atvērts: pievienojies, sākums tuvojas.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "“{0}” vestibils ir atvērts: tu pievienosies pēc {1} s (tava spēle tiks pamesta).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "“{0}” notiek: organizators tevi izsauc uz turnīra vestibilu. Tu pievienosies pēc {1} s (tava spēle tiks pamesta).",
+    "Rester dans ma partie (F8)": "Palikt savā spēlē (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Vestibilu atver un reģistrētos uz to izsauc tikai organizators.",
+    "Le tournoi est terminé.": "Turnīrs ir beidzies.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Reģistrētie tikko tika izsaukti: pagaidi dažas sekundes."
 }

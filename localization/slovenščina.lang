@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Klepet je namenjen prijavljenim in opazovalcem turnirja.",
     "Seules les parties de tournoi se regardent.": "Gledati je mogoče samo turnirske igre.",
     "Trop d'observateurs sur cette partie.": "Preveč opazovalcev v tej igri.",
-    "Réservé aux observateurs du tournoi.": "Samo za opazovalce turnirja."
+    "Réservé aux observateurs du tournoi.": "Samo za opazovalce turnirja.",
+    "Ouvrir le lobby maintenant": "Odpri preddverje zdaj",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Odprem preddverje zdaj? Prijavljeni igralci na spletu bodo takoj preusmerjeni tja (tisti v igri po 30 s opozorila).",
+    "Rappeler les inscrits au lobby": "Pokliči prijavljene v preddverje",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Odpri preddverje zdaj (prijavljeni so preusmerjeni tja)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Prijavljeni igralci na spletu, ki niso v tem preddverju, so preusmerjeni tja; tisti v igri dobijo 30 s opozorila.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Prijavljeni so poklicani: na poti so (30 s opozorila za tiste v igri).",
+    "lobby ouvert": "preddverje odprto",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Preddverje »{0}« je odprto: pridruži se, začetek se bliža.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Preddverje »{0}« je odprto: pridružiš se čez {1} s (zapustil boš igro).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "»{0}« poteka: organizator te kliče v preddverje turnirja. Pridružiš se čez {1} s (zapustil boš igro).",
+    "Rester dans ma partie (F8)": "Ostani v moji igri (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Preddverje odpre in prijavljene vanj pokliče samo organizator.",
+    "Le tournoi est terminé.": "Turnir je končan.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Prijavljeni so bili pravkar poklicani: počakaj nekaj sekund."
 }

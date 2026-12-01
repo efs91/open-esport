@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "Chat on varattu turnauksen ilmoittautuneille ja tarkkailijoille.",
     "Seules les parties de tournoi se regardent.": "Vain turnauspelejä voi katsoa.",
     "Trop d'observateurs sur cette partie.": "Liikaa tarkkailijoita tässä pelissä.",
-    "Réservé aux observateurs du tournoi.": "Vain turnauksen tarkkailijoille."
+    "Réservé aux observateurs du tournoi.": "Vain turnauksen tarkkailijoille.",
+    "Ouvrir le lobby maintenant": "Avaa aula nyt",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Avataanko aula nyt? Verkossa olevat ilmoittautuneet viedään sinne heti (pelissä olevat 30 s varoituksen jälkeen).",
+    "Rappeler les inscrits au lobby": "Kutsu ilmoittautuneet aulaan",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Avaa aula nyt (ilmoittautuneet viedään sinne)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Verkossa olevat ilmoittautuneet, jotka eivät ole tässä aulassa, viedään sinne; pelissä olevat saavat 30 s varoituksen.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "Ilmoittautuneet on kutsuttu: he ovat tulossa (30 s varoitus pelissä oleville).",
+    "lobby ouvert": "aula auki",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "Turnauksen ”{0}” aula on auki: liity, alku lähestyy.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "Turnauksen ”{0}” aula on auki: liityt {1} s kuluttua (pelisi jätetään).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "”{0}” on käynnissä: järjestäjä kutsuu sinut turnauksen aulaan. Liityt {1} s kuluttua (pelisi jätetään).",
+    "Rester dans ma partie (F8)": "Jään peliini (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Vain järjestäjä avaa aulan ja kutsuu ilmoittautuneet sinne.",
+    "Le tournoi est terminé.": "Turnaus on päättynyt.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "Ilmoittautuneet kutsuttiin juuri: odota muutama sekunti."
 }

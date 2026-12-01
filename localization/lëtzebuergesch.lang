@@ -1084,5 +1084,19 @@
     "Le tchat est réservé aux inscrits et aux observateurs du tournoi.": "De Chat ass fir d'Ageschriwwener an d'Observateure vum Turnéier reservéiert.",
     "Seules les parties de tournoi se regardent.": "Nëmmen Turnéierspiller kënne gekuckt ginn.",
     "Trop d'observateurs sur cette partie.": "Ze vill Observateuren an dësem Spill.",
-    "Réservé aux observateurs du tournoi.": "Nëmme fir d'Observateure vum Turnéier."
+    "Réservé aux observateurs du tournoi.": "Nëmme fir d'Observateure vum Turnéier.",
+    "Ouvrir le lobby maintenant": "Lobby elo opmaachen",
+    "Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis).": "Lobby elo opmaachen? Ugemellt Spiller, déi online sinn, ginn direkt dohi bruecht (déi am Spill no 30 s Virwarnung).",
+    "Rappeler les inscrits au lobby": "Ugemellt an d'Lobby ruffen",
+    "Ouvrir le lobby maintenant (les inscrits y sont emmenés)": "Lobby elo opmaachen (Ugemellt ginn dohi bruecht)",
+    "Les inscrits connectés qui ne sont pas dans ce lobby y sont emmenés ; ceux qui sont en partie ont 30 s de préavis.": "Ugemellt Spiller online, déi net an dëser Lobby sinn, ginn dohi bruecht; déi am Spill kréien 30 s Virwarnung.",
+    "Les inscrits connectés sont rappelés : ils arrivent (30 s de préavis pour ceux qui sont en partie).": "D'Ugemellt goufe geruff: si sinn ënnerwee (30 s Virwarnung fir déi am Spill).",
+    "lobby ouvert": "Lobby op",
+    "Le lobby de « {0} » est ouvert : rejoins-le, le départ approche.": "D'Lobby vu „{0}“ ass op: komm eran, de Start ass no.",
+    "Le lobby de « {0} » est ouvert : tu le rejoins dans {1} s (ta partie sera quittée).": "D'Lobby vu „{0}“ ass op: du kënns an {1} s eran (däi Spill gëtt verlooss).",
+    "« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).": "„{0}“ leeft: den Organisateur rifft dech an d'Turnéierlobby. Du kënns an {1} s eran (däi Spill gëtt verlooss).",
+    "Rester dans ma partie (F8)": "A mengem Spill bleiwen (F8)",
+    "Seul l'organisateur ouvre le lobby et y rappelle les inscrits.": "Nëmmen den Organisateur mécht d'Lobby op a rifft d'Ugemellt dohin.",
+    "Le tournoi est terminé.": "Den Turnéier ass eriwwer.",
+    "Les inscrits viennent d'être rappelés : patiente quelques secondes.": "D'Ugemellt goufe grad geruff: waart e puer Sekonnen."
 }

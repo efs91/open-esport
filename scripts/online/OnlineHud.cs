@@ -174,6 +174,12 @@ namespace Openesport.Online
 		/// <summary>Image de la carte et étendue du monde qu'elle couvre (mètres).</summary>
 		public void SetMap(Texture2D tex, float minX, float maxX, float minZ, float maxZ) { _radar.SetMap(tex, minX, maxX, minZ, maxZ); _fullMap.SetMap(tex, minX, maxX, minZ, maxZ); }
 
+		/// <summary>Légende de la grande carte : symboles du dessin de <paramref name="map"/> (nom du fichier) et, en battle royale, avion et zone.</summary>
+		public void SetLegend(string map, bool royale) => _fullMap.SetLegend(map, royale);
+
+		/// <summary>Véhicules (mode Contrôle) sur la minimap et la grande carte.</summary>
+		public void SetVehicles(List<VehicleMark> vehicles) { _radar.SetVehicles(vehicles); if (_fullMap.Visible) _fullMap.SetVehicles(vehicles); }
+
 		/// <summary>Trajectoire de l'avion (départ et arrivée, en mètres) sur la minimap et la grande carte.</summary>
 		public void SetFlightPath(Vector3 from, Vector3 to, bool show) { _radar.SetFlight(from, to, show); _fullMap.SetFlight(from, to, show); }
 
@@ -375,6 +381,13 @@ namespace Openesport.Online
 		public string Name;
 	}
 
+	public struct VehicleMark
+	{
+		public Vector3 Pos;
+		public float Yaw;
+		public bool Hover, Friendly;
+	}
+
 	/// <summary>Dessin de la carte avec la conversion monde -> image (mètres vers pixels).</summary>
 	public abstract partial class MapBase : Control
 	{
@@ -387,6 +400,26 @@ namespace Openesport.Online
 		public void SetMap(Texture2D tex, float minX, float maxX, float minZ, float maxZ) { Tex = tex; MinX = minX; MaxX = maxX; MinZ = minZ; MaxZ = maxZ; QueueRedraw(); }
 		public void Set(Vector3 me, float yaw, List<MapMark> marks) { Me = me; Yaw = yaw; Marks = marks; QueueRedraw(); }
 		protected List<PingMark> Pings = new();
+		protected List<VehicleMark> Vehicles = new();
+		public void SetVehicles(List<VehicleMark> v) { Vehicles = v; QueueRedraw(); }
+
+		/// <summary>Un véhicule de mon équipe : triangle orienté (hover) ou carré (mécha).</summary>
+		protected void DrawVehicle(Vector2 p, VehicleMark v, float size)
+		{
+			var col = v.Friendly ? new Color(0.35f, 0.6f, 1f) : new Color(1f, 0.38f, 0.32f);
+			if (v.Hover)
+			{
+				var dir = new Vector2(-Mathf.Sin(v.Yaw), -Mathf.Cos(v.Yaw)); var perp = new Vector2(-dir.Y, dir.X);
+				DrawColoredPolygon(new[] { p + dir * size * 1.5f, p - dir * size + perp * size * 1.1f, p - dir * size - perp * size * 1.1f }, new Color(0, 0, 0, 0.85f));
+				DrawColoredPolygon(new[] { p + dir * size * 1.1f, p - dir * size * 0.7f + perp * size * 0.8f, p - dir * size * 0.7f - perp * size * 0.8f }, col);
+			}
+			else
+			{
+				DrawRect(new Rect2(p - Vector2.One * (size + 2f), Vector2.One * (size + 2f) * 2f), new Color(0, 0, 0, 0.85f));
+				DrawRect(new Rect2(p - Vector2.One * size, Vector2.One * size * 2f), col);
+			}
+		}
+
 		public void SetPings(List<PingMark> pings) { Pings = pings; QueueRedraw(); }
 
 		/// <summary>Un losange de ping (pulsation douce) en <paramref name="p"/>, de la couleur de son type.</summary>
@@ -563,6 +596,11 @@ namespace Openesport.Online
 			}
 			DrawZone((x, z) => c + new Vector2(x - Me.X, z - Me.Z) * k, k);
 			DrawFlight(w => c + new Vector2(w.X - Me.X, w.Z - Me.Z) * k, 2.5f, 8f);
+			foreach (var v in Vehicles)
+			{
+				var p = new Vector2(v.Pos.X - Me.X, v.Pos.Z - Me.Z) * k;
+				if (Mathf.Abs(p.X) < Size * 0.5f - 6f && Mathf.Abs(p.Y) < Size * 0.5f - 6f) DrawVehicle(c + p, v, 5f);
+			}
 			foreach (var m in Marks)
 			{
 				var rel = m.Pos - Me;
@@ -602,6 +640,18 @@ namespace Openesport.Online
 		public System.Action<ushort> OnPingClick;
 		private Vector2 _origin;
 		private float _side;
+		private List<LegendEntry> _legend = new(), _common = new();
+		private string _legendMap;
+		private bool _legendRoyale;
+
+		public void SetLegend(string map, bool royale)
+		{
+			if (map == _legendMap && royale == _legendRoyale && _common.Count > 0) return;
+			_legendMap = map; _legendRoyale = royale;
+			_legend = MapLegend.For(map);
+			_common = MapLegend.Common(royale);
+			QueueRedraw();
+		}
 
 		public override void _GuiInput(InputEvent e)
 		{
@@ -629,6 +679,7 @@ namespace Openesport.Online
 
 			DrawZone((x, z) => ToMap(new Vector3(x, 0, z)), side / (MaxX - MinX));
 			DrawFlight(ToMap, 4f, 14f);
+			foreach (var v in Vehicles) DrawVehicle(ToMap(v.Pos), v, 8f);
 			foreach (var m in Marks)
 			{
 				if (!m.Friendly) continue;
@@ -651,11 +702,130 @@ namespace Openesport.Online
 			var perp = new Vector2(-dir.Y, dir.X);
 			DrawColoredPolygon(new[] { me + dir * 15, me - dir * 9 + perp * 9, me - dir * 3, me - dir * 9 - perp * 9 }, new Color(0, 0, 0, 0.85f));
 			DrawColoredPolygon(new[] { me + dir * 12, me - dir * 7 + perp * 7, me - dir * 2.5f, me - dir * 7 - perp * 7 }, new Color(1f, 0.92f, 0.3f));
-			string title = Loading ? (ShowFlight ? I18n.T("CHARGEMENT  —  trajectoire de l'avion en jaune, vous êtes dessus") : I18n.T("CHARGEMENT  —  la carte de la partie")) : I18n.T("CARTE  —  vous : flèche jaune, équipiers : points bleus, avion : trait jaune   (M pour fermer)   —   clic gauche sur un ping : le retirer");
+			string title = Loading ? (ShowFlight ? I18n.T("CHARGEMENT  —  trajectoire de l'avion en jaune, vous êtes dessus") : I18n.T("CHARGEMENT  —  la carte de la partie")) : I18n.T("CARTE   (M pour fermer)");
 			DrawString(ThemeDB.FallbackFont, new Vector2(origin.X, origin.Y - 8), title, HorizontalAlignment.Left, -1, 17, Colors.White);
 			if (Loading && !string.IsNullOrEmpty(LoadingText))
 				DrawString(ThemeDB.FallbackFont, new Vector2(origin.X, origin.Y + side + 28), LoadingText, HorizontalAlignment.Left, -1, 20, new Color(1f, 0.93f, 0.55f));
+			DrawLegend(origin, side, vp);
 		}
+
+		/// <summary>Légende à droite de la carte (ou par-dessus son coin haut droit si l'écran est trop étroit).</summary>
+		private void DrawLegend(Vector2 origin, float side, Vector2 vp)
+		{
+			if (_legend.Count + _common.Count == 0) return;
+			var font = ThemeDB.FallbackFont;
+			float room = vp.X - (origin.X + side) - 24f;
+			bool outside = room >= 220f;
+			int fs = outside && room >= 300f ? 16 : 13;
+			float row = fs + 10f, sym = fs + 4f;
+			float w = outside ? Mathf.Min(room, 440f) : Mathf.Min(300f, side * 0.45f);
+			float h = (_legend.Count + _common.Count + 1 + (_legend.Count > 0 ? 0.35f : 0f)) * row + 16f;
+			var pos = outside ? new Vector2(origin.X + side + 16f, origin.Y) : new Vector2(origin.X + side - w - 8f, origin.Y + 8f);
+			DrawRect(new Rect2(pos, new Vector2(w, h)), new Color(0.02f, 0.03f, 0.05f, outside ? 0.7f : 0.85f));
+			DrawRect(new Rect2(pos, new Vector2(w, h)), new Color(1, 1, 1, 0.35f), false, 1.5f);
+			float y = pos.Y + 8f;
+			float textW = w - sym - 26f;
+			DrawString(font, new Vector2(pos.X + 10f, y + fs), I18n.T("LÉGENDE"), HorizontalAlignment.Left, w - 20f, fs + 1, new Color(1f, 0.93f, 0.55f));
+			y += row;
+			void Line(LegendEntry e)
+			{
+				DrawSymbol(e, new Vector2(pos.X + 10f + sym / 2f, y + row / 2f - 1f), sym);
+				int f = fs;      // texte trop long (selon la langue) : police réduite plutôt que coupé
+				while (f > 10 && font.GetStringSize(e.Text, HorizontalAlignment.Left, -1, f).X > textW) f--;
+				DrawString(font, new Vector2(pos.X + 18f + sym, y + fs), e.Text, HorizontalAlignment.Left, -1, f, Colors.White);
+				y += row;
+			}
+			foreach (var e in _legend) Line(e);
+			if (_legend.Count > 0) y += row * 0.35f;
+			foreach (var e in _common) Line(e);
+		}
+
+		private void DrawSymbol(LegendEntry e, Vector2 c, float s)
+		{
+			float r = s * 0.42f;
+			var black = new Color(0, 0, 0, 0.8f);
+			bool two = e.Color2 != e.Color;
+			switch (e.Kind)
+			{
+				case LegendEntry.Shape.Disc:
+					if (two) { DrawCircle(c - new Vector2(r * 0.6f, 0), r * 0.75f, e.Color); DrawCircle(c + new Vector2(r * 0.6f, 0), r * 0.75f, e.Color2); }
+					else { DrawCircle(c, r + 1.5f, black); DrawCircle(c, r, e.Color); }
+					break;
+				case LegendEntry.Shape.Ring:
+					if (two)
+					{
+						foreach (var (o, col) in new[] { (-r * 0.6f, e.Color), (r * 0.6f, e.Color2) })
+						{
+							DrawCircle(c + new Vector2(o, 0), r * 0.7f, col);
+							DrawArc(c + new Vector2(o, 0), r * 0.7f, 0, Mathf.Tau, 16, Colors.White, 1.5f, true);
+						}
+					}
+					else DrawArc(c, r, 0, Mathf.Tau, 24, e.Color, 3f, true);
+					break;
+				case LegendEntry.Shape.Square:
+				{
+					float q = e.Glyph == "big" ? r : r * 0.7f;
+					if (two)
+					{
+						DrawRect(new Rect2(c + new Vector2(-r - q * 0.2f, -q * 0.8f), new Vector2(q * 1.6f, q * 1.6f)), e.Color);
+						DrawRect(new Rect2(c + new Vector2(r * 0.15f, -q * 0.8f), new Vector2(q * 1.6f, q * 1.6f)), e.Color2);
+					}
+					else
+					{
+						DrawRect(new Rect2(c - Vector2.One * (q + 1.5f), Vector2.One * (q + 1.5f) * 2f), black);
+						DrawRect(new Rect2(c - Vector2.One * q, Vector2.One * q * 2f), e.Color);
+					}
+					break;
+				}
+				case LegendEntry.Shape.Frame:
+					DrawRect(new Rect2(c - Vector2.One * r, Vector2.One * r * 2f), e.Color, false, 3f);
+					break;
+				case LegendEntry.Shape.Area:
+				case LegendEntry.Shape.Stairs:
+				{
+					var box = new Rect2(c - new Vector2(r * 1.1f, r * 0.8f), new Vector2(r * 2.2f, r * 1.6f));
+					DrawRect(box, e.Color);
+					if (e.Kind == LegendEntry.Shape.Stairs)
+						for (int i = 1; i < 5; i++) { float x = box.Position.X + box.Size.X * i / 5f; DrawLine(new Vector2(x, box.Position.Y), new Vector2(x, box.End.Y), new Color(0.35f, 0.35f, 0.4f), 1f); }
+					DrawRect(box, new Color(1, 1, 1, 0.4f), false, 1f);
+					break;
+				}
+				case LegendEntry.Shape.Line:
+					DrawLine(c - new Vector2(r * 1.2f, 0), c + new Vector2(r * 1.2f, 0), e.Color, 3.5f, true);
+					break;
+				case LegendEntry.Shape.Dashed:
+					for (float x = -r * 1.2f; x < r * 1.2f; x += r * 0.7f) DrawLine(c + new Vector2(x, 0), c + new Vector2(Mathf.Min(x + r * 0.4f, r * 1.2f), 0), e.Color, 3.5f, true);
+					break;
+				case LegendEntry.Shape.Arrow:
+				{
+					var d = new Vector2(0, -1); var p = new Vector2(1, 0); float k = r * 0.95f;
+					DrawColoredPolygon(new[] { c + d * k, c - d * k * 0.75f + p * k * 0.75f, c - d * k * 0.25f, c - d * k * 0.75f - p * k * 0.75f }, e.Color);
+					break;
+				}
+				case LegendEntry.Shape.Diamond:
+					DrawColoredPolygon(new[] { c + new Vector2(0, -r), c + new Vector2(r * 0.75f, 0), c + new Vector2(0, r), c + new Vector2(-r * 0.75f, 0) }, e.Color);
+					break;
+				case LegendEntry.Shape.Triangle:
+					foreach (var (o, col) in two ? new[] { (-r * 0.6f, e.Color), (r * 0.6f, e.Color2) } : new[] { (0f, e.Color) })
+					{
+						var a = c + new Vector2(o, 0);
+						DrawColoredPolygon(new[] { a + new Vector2(0, -r * 0.8f), a + new Vector2(r * 0.55f, r * 0.6f), a + new Vector2(-r * 0.55f, r * 0.6f) }, col);
+					}
+					break;
+				case LegendEntry.Shape.Letter:
+				{
+					var box = new Rect2(c - Vector2.One * r, Vector2.One * r * 2f);
+					DrawRect(box, new Color(0.08f, 0.09f, 0.12f));
+					DrawRect(box, e.Color, false, 2f);
+					var f = ThemeDB.FallbackFont; int fs = Mathf.RoundToInt(r * 1.5f);
+					string g = e.Glyph ?? "";
+					float tw = f.GetStringSize(g, HorizontalAlignment.Left, -1, fs).X;
+					DrawString(f, new Vector2(c.X - tw / 2f, c.Y + fs * 0.36f), g, HorizontalAlignment.Left, -1, fs, Colors.White);
+					break;
+				}
+			}
+		}
+
 	}
 }
 

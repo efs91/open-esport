@@ -145,7 +145,7 @@ namespace OpenEsport.Tests
 		private async Task<(TournamentService svc, AccountStore store, long id)> Launch(TournamentConfig cfg, int entries)
 		{
 			var store = new AccountStore(_db);
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key));
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key)) { AbsentAbandon = false };
 			long Make(string l) => store.FindByLogin(l)?.Id ?? store.CreateAccount(l, new byte[] { 1 }, new byte[] { 1 }, 1);
 			cfg = cfg.Copy();
 			cfg.Title = "Essai"; cfg.StartMode = "manual"; cfg.StartAt = AccountStore.Now() + 3600;
@@ -206,7 +206,7 @@ namespace OpenEsport.Tests
 			};
 			// inscrits dans l'ordre inverse de l'alphabet : ManageComp les renumérote à la fin de l'appel
 			var store = new AccountStore(_db);
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key));
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key)) { AbsentAbandon = false };
 			cfg.Title = "Ordre"; cfg.StartMode = "manual"; cfg.StartAt = AccountStore.Now() + 3600;
 			string[] names = { "Aline", "Bruno", "Chloe", "Denis", "Elsa", "Fanny", "Gael", "Hugo", "Ines" };
 			var accounts = names.Select(n => store.CreateAccount(n, new byte[] { 1 }, new byte[] { 1 }, 1)).ToList();
@@ -251,6 +251,37 @@ namespace OpenEsport.Tests
 			var flow = JsonDocument.Parse(JsonSerializer.Serialize(await svc.Details(id, 0, _ => "x"))).RootElement.GetProperty("flow");
 			Assert.Contains(flow[0].GetProperty("groups").EnumerateArray(), g => g.GetProperty("place").GetInt32() == 3);      // le match pour la 3e place a été joué
 			Assert.Contains("-", flow[0].GetProperty("groups")[0].GetProperty("matches")[0].GetProperty("games")[0].GetString());
+		}
+
+		/// <summary>Un inscrit absent du lobby au départ abandonne (poules, tableau, série) : il n'a rien à jouer, le tournoi va au bout sans lui.</summary>
+		[Theory]
+		[InlineData("pools")]
+		[InlineData("table")]
+		[InlineData("lobby")]
+		public async Task Absent_au_depart_abandonne_et_le_tournoi_va_au_bout(string kind)
+		{
+			if (string.IsNullOrEmpty(Url)) return;
+			var phase = kind == "lobby" ? new PhaseConfig { Kind = "lobby", Mode = "br", Races = 2, LobbySize = 20 } : new PhaseConfig { Kind = kind, Mode = "1v1", MaxScore = 3 };
+			var cfg = new TournamentConfig { TeamSize = 1, MinEntries = 2, MaxEntries = 50, Title = "Absent", StartMode = "manual", StartAt = AccountStore.Now() + 3600, Phases = new List<PhaseConfig> { phase } };
+			var store = new AccountStore(_db);
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key));
+			long orga = store.CreateAccount("orga", new byte[] { 1 }, new byte[] { 1 }, 1);
+			var r = await svc.Create(orga, cfg);
+			Assert.Null(r.Error);
+			var players = new[] { "Aline", "Bruno", "Chloe", "Denis" }.Select(n => store.CreateAccount(n, new byte[] { 1 }, new byte[] { 1 }, 1)).ToList();
+			foreach (long p in players) Assert.Null((await svc.Join(r.Id, p)).Error);
+			foreach (long p in players.Take(3)) svc.Room.Seen(r.Id, p);                        // Denis n'est pas dans le lobby
+			Assert.Null((await svc.Start(r.Id, orga)).Error);
+			Assert.Contains("Denis", store.Tournament(r.Id).Note);
+			Assert.Null(await svc.MyRace(r.Id, players[3]));
+			// au tableau, l'adversaire de l'absent passe d'office et attend la finale : un autre a un match tout de suite
+			var first = JsonDocument.Parse(JsonSerializer.Serialize(await svc.MyRace(r.Id, players[kind == "table" ? 1 : 0]))).RootElement;
+			Assert.True(first.GetProperty("ready").GetBoolean());
+			if (kind != "lobby") Assert.NotEqual("Denis", first.GetProperty("opponent").GetString());
+			await Play(svc, store, r.Id, logical: true);
+			Assert.Equal("done", store.Tournament(r.Id).State);
+			var details = JsonDocument.Parse(JsonSerializer.Serialize(await svc.Details(r.Id, 0, _ => "x"))).RootElement;
+			Assert.Equal("Aline", details.GetProperty("standings")[0].GetProperty("name").GetString());
 		}
 	}
 }

@@ -1513,7 +1513,7 @@ transform = Transform3D(1, 0, 0, 0, 5.96, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/Pylon" unique_id=636515611]
-transform = Transform3D(1, 0, 0, 0, 5.96, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.96, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/Pylon" unique_id=315572934]
@@ -1535,7 +1535,7 @@ transform = Transform3D(1, 0, 0, 0, 5.2, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@2" unique_id=631087104]
-transform = Transform3D(1, 0, 0, 0, 5.2, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.2, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@2" unique_id=729741511]
@@ -1557,7 +1557,7 @@ transform = Transform3D(1, 0, 0, 0, 5.52, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@3" unique_id=555518618]
-transform = Transform3D(1, 0, 0, 0, 5.52, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.52, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@3" unique_id=535427165]
@@ -1579,7 +1579,7 @@ transform = Transform3D(1, 0, 0, 0, 5.17, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@4" unique_id=1010550865]
-transform = Transform3D(1, 0, 0, 0, 5.17, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.17, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@4" unique_id=1237815203]
@@ -1601,7 +1601,7 @@ transform = Transform3D(1, 0, 0, 0, 5.15, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@5" unique_id=2107526820]
-transform = Transform3D(1, 0, 0, 0, 5.15, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.15, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@5" unique_id=582076775]
@@ -1623,7 +1623,7 @@ transform = Transform3D(1, 0, 0, 0, 10.46, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@6" unique_id=1755314157]
-transform = Transform3D(1, 0, 0, 0, 10.46, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 10.46, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@6" unique_id=400400633]
@@ -1645,7 +1645,7 @@ transform = Transform3D(1, 0, 0, 0, 8.26, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@7" unique_id=426108342]
-transform = Transform3D(1, 0, 0, 0, 8.26, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 8.26, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@7" unique_id=490805123]
@@ -1667,7 +1667,7 @@ transform = Transform3D(1, 0, 0, 0, 10.28, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@8" unique_id=1343108250]
-transform = Transform3D(1, 0, 0, 0, 10.28, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 10.28, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@8" unique_id=1358005910]
@@ -1689,7 +1689,7 @@ transform = Transform3D(1, 0, 0, 0, 5.95, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@9" unique_id=1953250336]
-transform = Transform3D(1, 0, 0, 0, 5.95, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.95, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@9" unique_id=900840999]
@@ -1711,7 +1711,7 @@ transform = Transform3D(1, 0, 0, 0, 4.92, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@10" unique_id=1506190274]
-transform = Transform3D(1, 0, 0, 0, 4.92, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 4.92, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@10" unique_id=1072231758]
@@ -1733,7 +1733,7 @@ transform = Transform3D(1, 0, 0, 0, 5.6, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@11" unique_id=299547474]
-transform = Transform3D(1, 0, 0, 0, 5.6, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.6, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@11" unique_id=1592256175]
@@ -1755,7 +1755,7 @@ transform = Transform3D(1, 0, 0, 0, 5.29, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@12" unique_id=500474652]
-transform = Transform3D(1, 0, 0, 0, 5.29, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.29, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@12" unique_id=1290681408]
@@ -1777,7 +1777,7 @@ transform = Transform3D(1, 0, 0, 0, 6.16, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@13" unique_id=124252207]
-transform = Transform3D(1, 0, 0, 0, 6.16, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.16, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@13" unique_id=974430714]
@@ -1799,7 +1799,7 @@ transform = Transform3D(1, 0, 0, 0, 6.11, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@14" unique_id=881813071]
-transform = Transform3D(1, 0, 0, 0, 6.11, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.11, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@14" unique_id=1345048841]
@@ -1821,7 +1821,7 @@ transform = Transform3D(1, 0, 0, 0, 5.64, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@15" unique_id=1662724476]
-transform = Transform3D(1, 0, 0, 0, 5.64, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.64, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@15" unique_id=2080603623]
@@ -1843,7 +1843,7 @@ transform = Transform3D(1, 0, 0, 0, 5.83, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@16" unique_id=1495700968]
-transform = Transform3D(1, 0, 0, 0, 5.83, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.83, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@16" unique_id=1345992832]
@@ -1865,7 +1865,7 @@ transform = Transform3D(1, 0, 0, 0, 6.63, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@17" unique_id=1319426497]
-transform = Transform3D(1, 0, 0, 0, 6.63, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.63, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@17" unique_id=1057000074]
@@ -1887,7 +1887,7 @@ transform = Transform3D(1, 0, 0, 0, 6.64, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@18" unique_id=152108200]
-transform = Transform3D(1, 0, 0, 0, 6.64, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.64, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@18" unique_id=15466776]
@@ -1909,7 +1909,7 @@ transform = Transform3D(1, 0, 0, 0, 6.17, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@19" unique_id=2080477653]
-transform = Transform3D(1, 0, 0, 0, 6.17, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.17, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@19" unique_id=736166556]
@@ -1931,7 +1931,7 @@ transform = Transform3D(1, 0, 0, 0, 5.24, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@20" unique_id=170489875]
-transform = Transform3D(1, 0, 0, 0, 5.24, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.24, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@20" unique_id=1674663719]
@@ -1953,7 +1953,7 @@ transform = Transform3D(1, 0, 0, 0, 5.46, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@21" unique_id=120366035]
-transform = Transform3D(1, 0, 0, 0, 5.46, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.46, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@21" unique_id=142348819]
@@ -1975,7 +1975,7 @@ transform = Transform3D(1, 0, 0, 0, 5.65, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@22" unique_id=1243039800]
-transform = Transform3D(1, 0, 0, 0, 5.65, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.65, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@22" unique_id=1999186871]
@@ -1997,7 +1997,7 @@ transform = Transform3D(1, 0, 0, 0, 5.31, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@23" unique_id=919164465]
-transform = Transform3D(1, 0, 0, 0, 5.31, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.31, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@23" unique_id=309517416]
@@ -2019,7 +2019,7 @@ transform = Transform3D(1, 0, 0, 0, 5.82, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@24" unique_id=1711215013]
-transform = Transform3D(1, 0, 0, 0, 5.82, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.82, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@24" unique_id=574206588]
@@ -2041,7 +2041,7 @@ transform = Transform3D(1, 0, 0, 0, 5.35, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@25" unique_id=966067011]
-transform = Transform3D(1, 0, 0, 0, 5.35, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.35, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@25" unique_id=1139170745]
@@ -2063,7 +2063,7 @@ transform = Transform3D(1, 0, 0, 0, 5.56, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@26" unique_id=563715036]
-transform = Transform3D(1, 0, 0, 0, 5.56, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.56, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@26" unique_id=1904144150]
@@ -2085,7 +2085,7 @@ transform = Transform3D(1, 0, 0, 0, 6.12, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@27" unique_id=1149475352]
-transform = Transform3D(1, 0, 0, 0, 6.12, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.12, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@27" unique_id=1424172049]
@@ -2107,7 +2107,7 @@ transform = Transform3D(1, 0, 0, 0, 4.92, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@28" unique_id=136369704]
-transform = Transform3D(1, 0, 0, 0, 4.92, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 4.92, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@28" unique_id=827489499]
@@ -2129,7 +2129,7 @@ transform = Transform3D(1, 0, 0, 0, 5.41, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@29" unique_id=92042632]
-transform = Transform3D(1, 0, 0, 0, 5.41, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.41, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@29" unique_id=566141986]
@@ -2151,7 +2151,7 @@ transform = Transform3D(1, 0, 0, 0, 6.06, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@30" unique_id=1631740416]
-transform = Transform3D(1, 0, 0, 0, 6.06, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.06, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@30" unique_id=1611669797]
@@ -2173,7 +2173,7 @@ transform = Transform3D(1, 0, 0, 0, 5.77, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@31" unique_id=788724210]
-transform = Transform3D(1, 0, 0, 0, 5.77, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.77, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@31" unique_id=819773880]
@@ -2195,7 +2195,7 @@ transform = Transform3D(1, 0, 0, 0, 4.89, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@32" unique_id=397560900]
-transform = Transform3D(1, 0, 0, 0, 4.89, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 4.89, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@32" unique_id=2112119242]
@@ -2217,7 +2217,7 @@ transform = Transform3D(1, 0, 0, 0, 5.44, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@33" unique_id=556009688]
-transform = Transform3D(1, 0, 0, 0, 5.44, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.44, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@33" unique_id=321005577]
@@ -2239,7 +2239,7 @@ transform = Transform3D(1, 0, 0, 0, 5.22, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@34" unique_id=1735735255]
-transform = Transform3D(1, 0, 0, 0, 5.22, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.22, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@34" unique_id=397668342]
@@ -2261,7 +2261,7 @@ transform = Transform3D(1, 0, 0, 0, 6.36, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@35" unique_id=1041283233]
-transform = Transform3D(1, 0, 0, 0, 6.36, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.36, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@35" unique_id=783951949]
@@ -2283,7 +2283,7 @@ transform = Transform3D(1, 0, 0, 0, 5.65, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@36" unique_id=370576044]
-transform = Transform3D(1, 0, 0, 0, 5.65, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.65, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@36" unique_id=1024426136]
@@ -2305,7 +2305,7 @@ transform = Transform3D(1, 0, 0, 0, 4.97, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@37" unique_id=2002523753]
-transform = Transform3D(1, 0, 0, 0, 4.97, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 4.97, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@37" unique_id=2102820456]
@@ -2327,7 +2327,7 @@ transform = Transform3D(1, 0, 0, 0, 5.91, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@38" unique_id=870453686]
-transform = Transform3D(1, 0, 0, 0, 5.91, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.91, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@38" unique_id=2146561702]
@@ -2349,7 +2349,7 @@ transform = Transform3D(1, 0, 0, 0, 6.26, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@39" unique_id=1399009741]
-transform = Transform3D(1, 0, 0, 0, 6.26, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.26, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@39" unique_id=488340315]
@@ -2371,7 +2371,7 @@ transform = Transform3D(1, 0, 0, 0, 5.65, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@40" unique_id=1203153204]
-transform = Transform3D(1, 0, 0, 0, 5.65, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.65, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@40" unique_id=1333665121]
@@ -2393,7 +2393,7 @@ transform = Transform3D(1, 0, 0, 0, 5.85, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@41" unique_id=1040360275]
-transform = Transform3D(1, 0, 0, 0, 5.85, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.85, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@41" unique_id=883085114]
@@ -2415,7 +2415,7 @@ transform = Transform3D(1, 0, 0, 0, 21.1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@42" unique_id=1122211569]
-transform = Transform3D(1, 0, 0, 0, 21.1, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 21.1, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@42" unique_id=1055445548]
@@ -2437,7 +2437,7 @@ transform = Transform3D(1, 0, 0, 0, 4.43, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@43" unique_id=1736110089]
-transform = Transform3D(1, 0, 0, 0, 4.43, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 4.43, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@43" unique_id=567701588]
@@ -2459,7 +2459,7 @@ transform = Transform3D(1, 0, 0, 0, 11.31, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@44" unique_id=1286718335]
-transform = Transform3D(1, 0, 0, 0, 11.31, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 11.31, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@44" unique_id=1877516771]
@@ -2481,7 +2481,7 @@ transform = Transform3D(1, 0, 0, 0, 11.4, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@45" unique_id=748046364]
-transform = Transform3D(1, 0, 0, 0, 11.4, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 11.4, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@45" unique_id=1124084763]
@@ -2503,7 +2503,7 @@ transform = Transform3D(1, 0, 0, 0, 6.03, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@46" unique_id=2074445205]
-transform = Transform3D(1, 0, 0, 0, 6.03, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.03, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@46" unique_id=1015772808]
@@ -2525,7 +2525,7 @@ transform = Transform3D(1, 0, 0, 0, 7.72, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@47" unique_id=116034572]
-transform = Transform3D(1, 0, 0, 0, 7.72, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 7.72, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@47" unique_id=1640956268]
@@ -2547,7 +2547,7 @@ transform = Transform3D(1, 0, 0, 0, 13.12, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@48" unique_id=1709620203]
-transform = Transform3D(1, 0, 0, 0, 13.12, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 13.12, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@48" unique_id=1443712004]
@@ -2569,7 +2569,7 @@ transform = Transform3D(1, 0, 0, 0, 6.26, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@49" unique_id=1771812939]
-transform = Transform3D(1, 0, 0, 0, 6.26, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.26, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@49" unique_id=989697999]
@@ -2591,7 +2591,7 @@ transform = Transform3D(1, 0, 0, 0, 14.33, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@50" unique_id=1984372901]
-transform = Transform3D(1, 0, 0, 0, 14.33, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 14.33, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@50" unique_id=1245289709]
@@ -2613,7 +2613,7 @@ transform = Transform3D(1, 0, 0, 0, 19.2, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@51" unique_id=719319464]
-transform = Transform3D(1, 0, 0, 0, 19.2, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 19.2, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@51" unique_id=1158086393]
@@ -2635,7 +2635,7 @@ transform = Transform3D(1, 0, 0, 0, 10.22, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@52" unique_id=800318448]
-transform = Transform3D(1, 0, 0, 0, 10.22, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 10.22, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@52" unique_id=1330426282]
@@ -2657,7 +2657,7 @@ transform = Transform3D(1, 0, 0, 0, 12.67, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@53" unique_id=1702715810]
-transform = Transform3D(1, 0, 0, 0, 12.67, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 12.67, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@53" unique_id=427315615]
@@ -2679,7 +2679,7 @@ transform = Transform3D(1, 0, 0, 0, 9.77, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@54" unique_id=175289764]
-transform = Transform3D(1, 0, 0, 0, 9.77, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 9.77, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@54" unique_id=552743897]
@@ -2701,7 +2701,7 @@ transform = Transform3D(1, 0, 0, 0, 12.57, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@55" unique_id=454722917]
-transform = Transform3D(1, 0, 0, 0, 12.57, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 12.57, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@55" unique_id=709701106]
@@ -2723,7 +2723,7 @@ transform = Transform3D(1, 0, 0, 0, 14.51, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@56" unique_id=28332932]
-transform = Transform3D(1, 0, 0, 0, 14.51, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 14.51, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@56" unique_id=750505463]
@@ -2745,7 +2745,7 @@ transform = Transform3D(1, 0, 0, 0, 6.32, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@57" unique_id=1538124622]
-transform = Transform3D(1, 0, 0, 0, 6.32, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.32, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@57" unique_id=1169944278]
@@ -2767,7 +2767,7 @@ transform = Transform3D(1, 0, 0, 0, 6.33, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@58" unique_id=61372076]
-transform = Transform3D(1, 0, 0, 0, 6.33, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.33, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@58" unique_id=765674776]
@@ -2789,7 +2789,7 @@ transform = Transform3D(1, 0, 0, 0, 16.77, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@59" unique_id=315943516]
-transform = Transform3D(1, 0, 0, 0, 16.77, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 16.77, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@59" unique_id=1241720117]
@@ -2811,7 +2811,7 @@ transform = Transform3D(1, 0, 0, 0, 8.43, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@60" unique_id=1744997822]
-transform = Transform3D(1, 0, 0, 0, 8.43, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 8.43, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@60" unique_id=1622449302]
@@ -2833,7 +2833,7 @@ transform = Transform3D(1, 0, 0, 0, 7.32, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@61" unique_id=2000389339]
-transform = Transform3D(1, 0, 0, 0, 7.32, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 7.32, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@61" unique_id=1214390149]
@@ -2855,7 +2855,7 @@ transform = Transform3D(1, 0, 0, 0, 7.46, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@62" unique_id=1228575767]
-transform = Transform3D(1, 0, 0, 0, 7.46, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 7.46, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@62" unique_id=2069228627]
@@ -2877,7 +2877,7 @@ transform = Transform3D(1, 0, 0, 0, 8.89, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@63" unique_id=1212049264]
-transform = Transform3D(1, 0, 0, 0, 8.89, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 8.89, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@63" unique_id=2123157532]
@@ -2899,7 +2899,7 @@ transform = Transform3D(1, 0, 0, 0, 8.45, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@64" unique_id=1744686446]
-transform = Transform3D(1, 0, 0, 0, 8.45, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 8.45, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@64" unique_id=651594986]
@@ -2921,7 +2921,7 @@ transform = Transform3D(1, 0, 0, 0, 5.29, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@65" unique_id=1585075937]
-transform = Transform3D(1, 0, 0, 0, 5.29, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.29, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@65" unique_id=336448594]
@@ -2943,7 +2943,7 @@ transform = Transform3D(1, 0, 0, 0, 16.46, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@66" unique_id=1139192276]
-transform = Transform3D(1, 0, 0, 0, 16.46, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 16.46, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@66" unique_id=826544596]
@@ -2965,7 +2965,7 @@ transform = Transform3D(1, 0, 0, 0, 7.4, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@67" unique_id=1847579111]
-transform = Transform3D(1, 0, 0, 0, 7.4, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 7.4, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@67" unique_id=72631632]
@@ -2987,7 +2987,7 @@ transform = Transform3D(1, 0, 0, 0, 8.65, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@68" unique_id=838284761]
-transform = Transform3D(1, 0, 0, 0, 8.65, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 8.65, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@68" unique_id=1671112955]
@@ -3009,7 +3009,7 @@ transform = Transform3D(1, 0, 0, 0, 5.3, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@69" unique_id=1819470910]
-transform = Transform3D(1, 0, 0, 0, 5.3, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.3, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@69" unique_id=1652392914]
@@ -3031,7 +3031,7 @@ transform = Transform3D(1, 0, 0, 0, 8.81, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@70" unique_id=1004772693]
-transform = Transform3D(1, 0, 0, 0, 8.81, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 8.81, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@70" unique_id=250583751]
@@ -3053,7 +3053,7 @@ transform = Transform3D(1, 0, 0, 0, 7.4, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@71" unique_id=1387599828]
-transform = Transform3D(1, 0, 0, 0, 7.4, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 7.4, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@71" unique_id=851084413]
@@ -3066,17 +3066,6 @@ mesh = SubResource("ArrayMesh_mu0jb")
 
 [node name="@Node3D@72" type="Node3D" parent="Ziplines" unique_id=961145996]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 144.57, -80)
-
-[node name="Base" type="MeshInstance3D" parent="Ziplines/@Node3D@72" unique_id=169414040]
-mesh = SubResource("ArrayMesh_weqnl")
-
-[node name="Column" type="MeshInstance3D" parent="Ziplines/@Node3D@72" unique_id=2006647961]
-transform = Transform3D(1, 0, 0, 0, 4.53, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("ArrayMesh_qeuor")
-
-[node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@72" unique_id=1222488640]
-transform = Transform3D(1, 0, 0, 0, 4.53, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@72" unique_id=230093165]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03, 0)
@@ -3097,7 +3086,7 @@ transform = Transform3D(1, 0, 0, 0, 4.77, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@73" unique_id=1108127911]
-transform = Transform3D(1, 0, 0, 0, 4.77, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 4.77, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@73" unique_id=610511862]
@@ -3119,7 +3108,7 @@ transform = Transform3D(1, 0, 0, 0, 7, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@74" unique_id=302491830]
-transform = Transform3D(1, 0, 0, 0, 7, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 7, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@74" unique_id=1062164220]
@@ -3141,7 +3130,7 @@ transform = Transform3D(1, 0, 0, 0, 17.04, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@75" unique_id=606464443]
-transform = Transform3D(1, 0, 0, 0, 17.04, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 17.04, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@75" unique_id=1253137558]
@@ -3163,7 +3152,7 @@ transform = Transform3D(1, 0, 0, 0, 9.87, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@76" unique_id=1039459222]
-transform = Transform3D(1, 0, 0, 0, 9.87, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 9.87, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@76" unique_id=189508690]
@@ -3185,7 +3174,7 @@ transform = Transform3D(1, 0, 0, 0, 10.44, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@77" unique_id=190809406]
-transform = Transform3D(1, 0, 0, 0, 10.44, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 10.44, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@77" unique_id=1657968670]
@@ -3207,7 +3196,7 @@ transform = Transform3D(1, 0, 0, 0, 18.77, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@78" unique_id=1096822867]
-transform = Transform3D(1, 0, 0, 0, 18.77, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 18.77, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@78" unique_id=1529899001]
@@ -3229,7 +3218,7 @@ transform = Transform3D(1, 0, 0, 0, 11.52, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@79" unique_id=454413038]
-transform = Transform3D(1, 0, 0, 0, 11.52, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 11.52, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@79" unique_id=1505610283]
@@ -3251,7 +3240,7 @@ transform = Transform3D(1, 0, 0, 0, 9.72, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@80" unique_id=693065626]
-transform = Transform3D(1, 0, 0, 0, 9.72, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 9.72, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@80" unique_id=531862636]
@@ -3273,7 +3262,7 @@ transform = Transform3D(1, 0, 0, 0, 9.33, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@81" unique_id=1879350083]
-transform = Transform3D(1, 0, 0, 0, 9.33, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 9.33, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@81" unique_id=1325216850]
@@ -3295,7 +3284,7 @@ transform = Transform3D(1, 0, 0, 0, 5.15, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@82" unique_id=928961505]
-transform = Transform3D(1, 0, 0, 0, 5.15, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 5.15, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@82" unique_id=1834963664]
@@ -3317,7 +3306,7 @@ transform = Transform3D(1, 0, 0, 0, 6.82, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@83" unique_id=1355095764]
-transform = Transform3D(1, 0, 0, 0, 6.82, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.82, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@83" unique_id=1478959879]
@@ -3339,7 +3328,7 @@ transform = Transform3D(1, 0, 0, 0, 10.81, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@84" unique_id=941703761]
-transform = Transform3D(1, 0, 0, 0, 10.81, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 10.81, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@84" unique_id=1021019311]
@@ -3361,7 +3350,7 @@ transform = Transform3D(1, 0, 0, 0, 8.68, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@85" unique_id=116298696]
-transform = Transform3D(1, 0, 0, 0, 8.68, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 8.68, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@85" unique_id=592236306]
@@ -3383,7 +3372,7 @@ transform = Transform3D(1, 0, 0, 0, 6.08, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@86" unique_id=1093555644]
-transform = Transform3D(1, 0, 0, 0, 6.08, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 6.08, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@86" unique_id=1467326464]
@@ -3405,7 +3394,7 @@ transform = Transform3D(1, 0, 0, 0, 7.47, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@87" unique_id=1074782299]
-transform = Transform3D(1, 0, 0, 0, 7.47, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 7.47, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@87" unique_id=1059747795]
@@ -3427,7 +3416,7 @@ transform = Transform3D(1, 0, 0, 0, 17.76, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@88" unique_id=1201455159]
-transform = Transform3D(1, 0, 0, 0, 17.76, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 17.76, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@88" unique_id=2132051766]
@@ -3449,7 +3438,7 @@ transform = Transform3D(1, 0, 0, 0, 26.06, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@89" unique_id=1378693557]
-transform = Transform3D(1, 0, 0, 0, 26.06, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 26.06, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@89" unique_id=518676271]
@@ -3471,7 +3460,7 @@ transform = Transform3D(1, 0, 0, 0, 8.4, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_qeuor")
 
 [node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@90" unique_id=1877102445]
-transform = Transform3D(1, 0, 0, 0, 8.4, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1.02, 0, 0, 0, 8.4, 0, 0, 0, 1.02, 0, 0.5, 0)
 mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@90" unique_id=1218643804]
@@ -3484,17 +3473,6 @@ mesh = SubResource("ArrayMesh_mu0jb")
 
 [node name="@Node3D@91" type="Node3D" parent="Ziplines" unique_id=1117850752]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 51.75, 30)
-
-[node name="Base" type="MeshInstance3D" parent="Ziplines/@Node3D@91" unique_id=379176363]
-mesh = SubResource("ArrayMesh_weqnl")
-
-[node name="Column" type="MeshInstance3D" parent="Ziplines/@Node3D@91" unique_id=1242701447]
-transform = Transform3D(1, 0, 0, 0, 8.56, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("ArrayMesh_qeuor")
-
-[node name="ColumnNeon" type="MeshInstance3D" parent="Ziplines/@Node3D@91" unique_id=2015039306]
-transform = Transform3D(1, 0, 0, 0, 8.56, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("ArrayMesh_g4p3p")
 
 [node name="Cradle" type="MeshInstance3D" parent="Ziplines/@Node3D@91" unique_id=1200690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.06, 0)

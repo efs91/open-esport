@@ -34,6 +34,12 @@ namespace Openesport.Menus
 		private long _lastLine;
 		private string _signature = "";
 		private TournamentLobbyDto _lobby;
+		/// <summary>Ma prochaine partie (tournoi en cours), relue avec le lobby.</summary>
+		private SocialClient.TournamentGameDto _mine;
+		private bool _mineKnown;
+		/// <summary>Parties déjà lancées depuis le lobby (étiquette → heure) : on n'y renvoie pas en boucle, mais on y revient après un plantage ou un départ.</summary>
+		private static readonly Dictionary<string, double> Launched = new Dictionary<string, double>();
+		private const double RelaunchSeconds = 45;
 		private static readonly Regex KeyPattern = new Regex(@"^(?:f(\d+))?(p\d+m\d+|t\d+n\d+)(?:g(\d+))?$");
 
 		public TournamentLobbyScreen() { Layer = 116; }
@@ -176,6 +182,15 @@ namespace Openesport.Menus
 				if (error != null) { Say(error); return; }
 				_lobby = lobby;
 				AddChat(lobby.Chat);
+				var g = lobby.Details?.Summary;
+				if (g != null && g.State == "running" && g.Joined)
+				{
+					var (mineError, mine) = await SocialClient.MyRaceAsync(Id);
+					if (!IsInstanceValid(this)) return;
+					if (mineError == null) { _mine = mine; _mineKnown = true; }
+					if (AutoLaunch()) return;
+				}
+				else { _mine = null; _mineKnown = false; }
 				Rebuild();
 			}
 			finally { _busy = false; }
@@ -225,7 +240,8 @@ namespace Openesport.Menus
 			var d = _lobby.Details;
 			var g = d?.Summary;
 			if (g == null) return;
-			string sig = JsonSerializer.Serialize(d) + JsonSerializer.Serialize(_lobby.Live) + string.Join(",", _lobby.Present) + _lobby.CanChat + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 20);
+			string sig = JsonSerializer.Serialize(d) + JsonSerializer.Serialize(_lobby.Live) + string.Join(",", _lobby.Present) + _lobby.CanChat + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 20)
+				+ (_mine == null ? "-" : _mine.Tag + _mine.Ready);
 			_chatField.PlaceholderText = _lobby.CanChat ? I18n.T("Écrire un message…") : I18n.T("Réservé aux inscrits et aux observateurs");
 			_send.Disabled = !_lobby.CanChat;
 			_chatField.Editable = _lobby.CanChat;
@@ -277,7 +293,21 @@ namespace Openesport.Menus
 			return b;
 		}
 
-		/// <summary>Ce que je peux faire maintenant : confirmer ma présence, jouer ma manche ou mon match ; l'organisateur : ouvrir le lobby ou y rappeler les inscrits, ouvrir le check-in, lancer.</summary>
+		/// <summary>
+		/// Tournoi en cours : ma partie prête (mon adversaire est libre, ou c'est la manche de mon lobby) se lance toute seule. Une partie déjà lancée
+		/// d'ici n'est relancée qu'après <see cref="RelaunchSeconds"/> (retour après un plantage ou un départ). Vrai si la partie se lance.
+		/// </summary>
+		private bool AutoLaunch()
+		{
+			if (_mine == null || !_mine.Ready) return false;
+			double now = Time.GetTicksMsec() / 1000.0;
+			if (Launched.TryGetValue(_mine.Tag, out double at) && now - at < RelaunchSeconds) return false;
+			Launched[_mine.Tag] = now;
+			TournamentsScreen.PlayTournament(this, Id, _mine);
+			return true;
+		}
+
+		/// <summary>Ce que je peux faire maintenant : confirmer ma présence (ma partie se lance seule quand elle est prête) ; l'organisateur : ouvrir le lobby ou y rappeler les inscrits, ouvrir le check-in, lancer.</summary>
 		private void BuildActions(GameTournamentDto g)
 		{
 			long id = g.Id;
@@ -292,21 +322,34 @@ namespace Openesport.Menus
 				if (g.Joined && g.CheckInOpen && !g.CheckedIn) box.AddChild(Big(I18n.T("✔ Je suis présent"), () => Act(SocialClient.TournamentActionAsync(id, "checkin"))));
 				if (g.IsOwner) box.AddChild(CallButton(g));
 				if (g.IsOwner && !g.CheckInOpen) box.AddChild(Small(I18n.T("Ouvrir le check-in maintenant"), () => Act(SocialClient.TournamentActionAsync(id, "opencheckin"))));
-				if (g.IsOwner) box.AddChild(Small(I18n.T("Lancer le tournoi maintenant"), () => Act(SocialClient.TournamentActionAsync(id, "start"))));
+				if (g.Joined) box.AddChild(TournamentFlow.Line(I18n.T("Reste dans ce lobby : au départ, ta partie se lance toute seule. Un inscrit absent du lobby au départ compte comme abandon."), 13, MenuStyle.Muted));
+				if (g.IsOwner)
+				{
+					box.AddChild(Small(I18n.T("Lancer le tournoi maintenant"), () => Act(SocialClient.TournamentActionAsync(id, "start"))));
+					if (!g.Joined) box.AddChild(TournamentFlow.Line(I18n.T("Au départ, les inscrits absents du lobby comptent comme abandon ; les présents sont envoyés dans leur partie."), 13, MenuStyle.Muted));
+				}
 			}
 			else if (g.State == "running")
 			{
-				if (g.Joined)
-				{
-					box.AddChild(Text(g.Duel ? I18n.T("Quand ton match est prêt, lance-le ici : ton adversaire te rejoint.") : I18n.T("Quand ta manche est prête, lance-la ici : tout ton lobby se retrouve sur le même serveur.")));
-					box.AddChild(Big(g.Duel ? I18n.T("▶ Jouer mon match") : I18n.T("▶ Jouer ma manche"), () => TournamentsScreen.PlayTournament(this, id, Say)));
-				}
+				if (g.Joined) box.AddChild(Text(MineText(g)));
 				if (g.IsObserver) box.AddChild(Text(I18n.T("Observateur : clique sur « Regarder » à côté d'une partie en cours.")));
 				if (g.IsOwner) box.AddChild(CallButton(g));
 			}
 			else box.AddChild(Text(TournamentsScreen.StateLabel(g)));
 			if (!string.IsNullOrWhiteSpace(g.Note)) box.AddChild(TournamentFlow.Line(I18n.Server(g.Note), 14, new Color(1f, 0.75f, 0.4f)));
 			_left.AddChild(box);
+		}
+
+		/// <summary>Où en est ma prochaine partie : elle se lance, elle attend mon adversaire, ou je n'ai plus rien à jouer dans l'étape.</summary>
+		private string MineText(GameTournamentDto g)
+		{
+			if (!_mineKnown) return I18n.T("Recherche de ta prochaine partie…");
+			if (_mine == null)
+				return g.Duel ? I18n.T("Tu as joué tous tes matchs de cette étape : la suite se lance quand les autres matchs sont finis.")
+					: I18n.T("Ta manche est jouée : la suivante se lance quand tous les lobbys ont fini.");
+			if (_mine.Ready) return I18n.T("Ta partie se lance…");
+			if (_mine.Duel && !string.IsNullOrEmpty(_mine.Opponent)) return I18n.T("Ton prochain match : contre {0}. Il se lance dès que vous êtes libres tous les deux.", _mine.Opponent);
+			return I18n.T("Ta prochaine partie se lance dès que la précédente est enregistrée.");
 		}
 
 		/// <summary>Le règlement en clair : inscription, chaque étape avec son mode, ses parties, ses points, ses bots.</summary>

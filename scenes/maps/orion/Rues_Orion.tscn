@@ -99,7 +99,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 mesh = SubResource("s2")
 
 [node name="Avenue_EstOuest" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.48, 0)
 mesh = SubResource("s3")
 
 [node name="Place_centrale" type="MeshInstance3D" parent="."]
@@ -107,39 +107,39 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
 mesh = SubResource("s5")
 
 [node name="Parvis_Tour" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, -0.65, -42)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, -0.52, -42)
 mesh = SubResource("s6")
 
 [node name="Parvis_Hangar" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -0.65, 30)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -0.54, 30)
 mesh = SubResource("s6")
 
 [node name="Cour_Centrale" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, -0.65, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, -0.56, 24)
 mesh = SubResource("s7")
 
 [node name="Cour_Serveurs" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, -0.65, -24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, -0.55, -24)
 mesh = SubResource("s8")
 
 [node name="Aire_Securite" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, -0.65, 30)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, -0.54, 30)
 mesh = SubResource("s9")
 
 [node name="Portail_Nord" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.65, -84)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.55, -84)
 mesh = SubResource("s10")
 
 [node name="Portail_Sud" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.65, 84)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.55, 84)
 mesh = SubResource("s10")
 
 [node name="Parvis_Labos" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, -0.65, -46)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, -0.53, -46)
 mesh = SubResource("s11")
 
 [node name="Parvis_Quartiers" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, -0.65, -42)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, -0.57, -42)
 mesh = SubResource("s12")
 
 [node name="Ligne_NS_-90" type="MeshInstance3D" parent="."]

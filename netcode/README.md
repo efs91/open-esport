@@ -237,11 +237,16 @@ Carte « Relais » du Deathmatch : `python tools/map/gen_relais_map.py` (premier
      Avant le départ, une équipe n'existe que dans le jeu (référence négative) ; au départ, les équipes incomplètes ou absentes au check-in sont retirées,
      les autres sont inscrites dans ManageComp (nom « a & b »), dans l'ordre d'inscription.
   3. **Départ** (`/start` ou automatique, minuterie de 30 s) : la formule ManageComp est construite d'après la configuration du moment (appel → phases → classement général), la première étape est composée. À la fin de l'appel, ManageComp renumérote les participants : chacun est retrouvé par son nom.
-  4. **Séries de manches** : « Jouer ma manche » → matchmaking (`MM?…|taille|mode|…|T<tournoi>:<manche>:<lobby>`, la manche a un numéro global)
+     Une équipe dont aucun joueur n'est dans le lobby du tournoi au départ compte comme **abandon** (manches de la série à « A », statut « A » dans sa poule ou son match de tableau) ;
+     s'il ne reste pas assez de présents, le départ est refusé (annulé s'il est automatique).
+     **Plus de bouton « Jouer »** : le lobby du tournoi lit `/api/tournaments/{id}/me` toutes les 3 s et lance seul la partie quand `ready` est vrai. Un match n'est prêt que si ses
+     deux camps sont libres : d'abord les matchs en cours (rapportés par le matchmaking) ou envoyés depuis moins de 150 s, puis, dans l'ordre de ManageComp, chaque match dont
+     aucun joueur n'est déjà pris. Les autres attendent (« contre X, dès que vous êtes libres tous les deux »). Une partie finie mais pas encore saisie n'est pas relancée.
+  4. **Séries de manches** : lancement automatique → matchmaking (`MM?…|taille|mode|…|T<tournoi>:<manche>:<lobby>`, la manche a un numéro global)
      → serveur réservé au lobby (`--mode --tournament --race --lobby`), complété par des bots en Battle Royale et avec des équipes tirées au sort (`bots`), sinon entre inscrits. Le serveur lit la partie (`/internal/tournament/{id}/lobby/{n}` : comptes, mode, taille
      des équipes, score à atteindre, et les équipes : `groups` en battle royale — équipe inscrite ou tirée au sort —, `sides` dans les modes à deux équipes) ; si le mode ne correspond pas,
      il s'arrête. Il rapporte les places et les éliminations (`/internal/tournament-race`) ; un inscrit du lobby qui n'a pas joué compte comme abandon. Une phase finie, ses qualifiés passent à la suivante.
-  5. **Matchs** (poules, tableau) : « Jouer mon match » (`/api/tournaments/{id}/me`, clé `p<poule>m<match>` ou `t<jeu>n<noeud>`, précédée de `f<étape>` et suivie de `g<partie>` au besoin) → matchmaking (`MM?…|TD<tournoi>:<clé>`)
+  5. **Matchs** (poules, tableau) : lancement automatique (`/api/tournaments/{id}/me`, clé `p<poule>m<match>` ou `t<jeu>n<noeud>`, précédée de `f<étape>` et suivie de `g<partie>` au besoin) → matchmaking (`MM?…|TD<tournoi>:<clé>`)
      → serveur du mode de l'étape réservé aux deux camps (`/internal/tournament/{id}/match/{clé}` : camps, mode, score, équipement, bots).
      Un camp absent après 120 s perd par forfait ; une égalité n'est pas enregistrée (le match reste à jouer) ; le score est saisi dans ManageComp (`/internal/tournament-match`), après la dernière partie si le match en compte plusieurs.
   6. **Déroulé** : `GET /api/tournaments/{id}` renvoie aussi `flow` (résultats de chaque étape : lobbys, poules, tours du tableau) et `divisions`. Un tableau de ManageComp

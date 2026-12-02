@@ -23,6 +23,7 @@ size = Vector3(1, 3, 1)
 [node name="Abri_4" type="Node3D"]
 
 [node name="Sols" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 
 [node name="Platform_Metal_1" parent="Sols" instance=ExtResource("e1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)

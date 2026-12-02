@@ -128,6 +128,8 @@ namespace Openesport.Online
 			Client = new GameClient(world, checksum, updateTimeMs: 1);
 			var mapTex = GD.Load<Texture2D>(worldPath.GetBaseName() + ".png");    // dessin de la carte (tools/map/gen_minimap.py)
 			if (mapTex != null) _hud.SetMap(mapTex, world.Data.MinX, world.Data.MaxX, world.Data.MinZ, world.Data.MaxZ);
+			_mapName = worldPath.GetFile().GetBaseName();
+			_hud.SetLegend(_mapName, false);
 			_weapons.WarmUp();
 			_hud.SetLoading(true, I18n.T("Chargement des armes et des objets…"));
 			Client.Joined += OnJoined;
@@ -388,7 +390,8 @@ namespace Openesport.Online
 				if (airborne && Input.IsKeyPressed(Key.Tab)) buttons |= Buttons.PassLead;     // chef de saut : passer le commandement
 				if (Input.IsActionPressed(InputManager.Actions.SHOOT) && !InputManager.ClickGuard && !InputManager.UiBlock && !airborne) buttons |= Buttons.Fire;
 				if (Input.IsActionPressed(InputManager.Actions.RELOAD)) buttons |= Buttons.Reload;
-				if (Client.Match.CanRevive && Input.IsActionPressed(InputManager.Actions.INTERACT)) buttons |= Buttons.Interact;     // maintenir E : réanimer
+				// maintenir E : réanimer (battle royale) ou désamorcer la bombe (Sabotage) ; ailleurs, E n'envoie qu'un appui bref (ramassage, vitre…)
+				if ((Client.Match.CanRevive || CanDefuse()) && Input.IsActionPressed(InputManager.Actions.INTERACT)) buttons |= Buttons.Interact;
 				if (_weapons.IsAiming) buttons |= Buttons.Aim;
 				if (_interactTicks > 0) { buttons |= Buttons.Interact; _interactTicks--; }
 				slot = _slotRequest;
@@ -608,9 +611,20 @@ namespace Openesport.Online
 			return 0;
 		}
 
-		/// <summary>Le porteur de la bombe : ce qu'il doit faire pour la poser (la sortir, rejoindre un site, cliquer).</summary>
+		/// <summary>Défenseur à portée de la bombe posée : mêmes règles que le serveur (2,5 m à plat, moins de 3 m de dénivelé).</summary>
+		private bool CanDefuse()
+		{
+			if (!Client.ModeKnown || Client.Mode.Mode != GameMode.Sabotage || Client.Mode.Stage != (byte)SabotageStage.Planted
+				|| Client.Mode.BombState != 2 || Client.Mode.MySide != 0 || !Client.Alive) return false;
+			var p = Client.Predicted.Pos; var b = Client.Mode.BombPos;
+			float dx = p.X - b.X, dz = p.Z - b.Z;
+			return dx * dx + dz * dz <= 2.5f * 2.5f && System.MathF.Abs(p.Y - b.Y) < 3f;
+		}
+
+		/// <summary>Le porteur de la bombe : ce qu'il doit faire pour la poser (la sortir, rejoindre un site, cliquer) ; un défenseur près de la bombe posée : la désamorcer.</summary>
 		private string BombHint()
 		{
+			if (CanDefuse()) return Client.Mode.Action == 2 ? "" : I18n.T("Maintiens E : désamorcer la bombe");      // pendant le désamorçage, la barre de progression suffit
 			if (!Client.ModeKnown || Client.Mode.Mode != GameMode.Sabotage || Client.Mode.Stage != (byte)SabotageStage.Round || !Client.Alive || Client.Inventory.CountOf(ItemIds.Bomb) == 0) return "";
 			bool onSite = false;
 			if (_worldCollision != null)
@@ -934,6 +948,7 @@ namespace Openesport.Online
 			var st = Client.Predicted;
 			var m = Client.Match;
 			bool royale = Client.MatchKnown;
+			_hud.SetLegend(_mapName, royale);
 			bool plane = st.Stance == Stance.Plane, dive = st.Stance == Stance.Diving, down = st.Stance == Stance.Downed;
 			double now = Time.GetTicksMsec() / 1000.0;
 			if (_joinedAt < 0) _joinedAt = now;
@@ -1312,6 +1327,18 @@ namespace Openesport.Online
 			}
 			_hud.SetTeam(mates);
 			_hud.SetRadar(_player.GlobalPosition, _player.GlobalRotation.Y, radar);
+			// véhicules de mon équipe (mode Contrôle) : sur la minimap et la grande carte
+			_vehicleMarks.Clear();
+			if (Client.Mode.Vehicles != null)
+				foreach (var v in Client.Mode.Vehicles)
+					if (v.Team == MyTeam && v.Integrity > 0)
+						_vehicleMarks.Add(new VehicleMark { Pos = new Vector3(v.Pos.X, v.Pos.Y, v.Pos.Z), Yaw = v.Yaw, Hover = v.Hover, Friendly = true });
+			if (_vehicleMarks.Count > 0 || _hadVehicleMarks) _hud.SetVehicles(_vehicleMarks);
+			_hadVehicleMarks = _vehicleMarks.Count > 0;
 		}
+
+		private string _mapName = "";
+		private readonly List<VehicleMark> _vehicleMarks = new();
+		private bool _hadVehicleMarks;
 	}
 }

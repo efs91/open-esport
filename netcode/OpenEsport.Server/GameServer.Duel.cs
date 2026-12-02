@@ -145,11 +145,6 @@ namespace OpenEsport.Server
 				if (winner != 255 && Score[winner] >= RoundsToWin) S.EndModal(winner);
 			}
 
-			public override void OnKill(ServerPlayer killer, ServerPlayer victim, byte weapon)
-			{
-				if (killer != null && killer != victim && killer.Team != victim.Team) killer.Kills++;
-			}
-
 			/// <summary>Un joueur s'en va pour de bon en pleine partie : l'autre gagne.</summary>
 			public override void OnPlayerLeft(ServerPlayer p)
 			{

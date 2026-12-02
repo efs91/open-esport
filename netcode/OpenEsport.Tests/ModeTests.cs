@@ -178,6 +178,15 @@ namespace OpenEsport.Tests
 			var p = Join(rig, 2);
 			var blue = p.First(b => SP(rig, b).Team == 0); var red = p.First(b => b != blue);
 			float g = rig.World.HeightAt(0, 0);
+			// équipement : 2 boîtes de munitions en plus par arme (Fusilier : AK, munitions lourdes ; C19, munitions légères)
+			var kit = Loadouts.Get(SP(rig, blue).ClassId);
+			foreach (var weapon in new[] { kit.Primary, kit.Secondary })
+			{
+				var wd = WeaponDefs.Get(weapon); var ammo = ItemDefs.AmmoItemFor(wd.AmmoType);
+				int expected = new[] { kit.Primary, kit.Secondary }.Where(w => WeaponDefs.Get(w).AmmoType == wd.AmmoType)
+					.Sum(w => WeaponDefs.Get(w).Reserve(kit.ReserveMagazines) + Loadouts.CtfAmmoBoxes * ItemDefs.Get(ammo).PickupAmount);
+				Assert.Equal(expected, SP(rig, blue).Inventory.CountOf(ammo));
+			}
 			// le bleu prend le drapeau rouge (à sa base, x = 100)
 			rig.Teleport(blue, new Vec3(100, g, 0)); rig.Run(0.5);
 			Assert.Equal(1, blue.C.Mode.Flag1.State);
@@ -185,6 +194,8 @@ namespace OpenEsport.Tests
 			// il meurt : le drapeau tombe sur place
 			rig.OnServer(() => rig.Server.AdminKill(red.C.PlayerId, blue.C.PlayerId)); rig.Run(0.3);
 			Assert.Equal(2, red.C.Mode.Flag1.State);
+			Assert.Equal(1, SP(rig, red).Kills);                     // l'élimination compte aussi en Capture du drapeau
+			Assert.Equal(1, SP(rig, blue).Deaths);
 			// le rouge, allié du drapeau, le ramène à sa base
 			rig.Teleport(red, new Vec3(100, g, 0)); rig.Run(0.4);
 			Assert.Equal(0, red.C.Mode.Flag1.State);

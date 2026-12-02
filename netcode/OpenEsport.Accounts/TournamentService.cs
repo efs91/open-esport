@@ -57,6 +57,12 @@ namespace OpenEsport.Accounts
 
 		public TournamentService(AccountStore store, ManageCompApi api) { _store = store; _api = api; }
 
+		/// <summary>
+		/// Au départ, une équipe dont aucun joueur n'est dans le lobby du tournoi compte comme abandon dans ManageComp (manches de la série perdues,
+		/// matchs de poule perdus, adversaire qualifié au tableau). Désactivé par les tests qui ne simulent pas le lobby.
+		/// </summary>
+		public bool AbsentAbandon { get; set; } = true;
+
 		/// <summary>Une opération à la fois sur un tournoi en cours : deux lobbys qui finissent ensemble ne font pas avancer la série deux fois.</summary>
 		private readonly ConcurrentDictionary<long, SemaphoreSlim> _gates = new ConcurrentDictionary<long, SemaphoreSlim>();
 
@@ -379,17 +385,23 @@ namespace OpenEsport.Accounts
 				int incomplete = 0;
 				foreach (var team in _store.TournamentEntries(t.Id).GroupBy(e => e.Reference).ToList())
 				{
-					bool absent = cfg.CheckInOpensAt > 0 && !team.Any(e => e.CheckedIn);
+					bool noCheckIn = cfg.CheckInOpensAt > 0 && !team.Any(e => e.CheckedIn);
 					bool partial = team.Count() < cfg.TeamSize;
-					if (partial && !absent) incomplete++;
-					if (absent || partial) await RemoveEntry(t, team.Key, team);
+					if (partial && !noCheckIn) incomplete++;
+					if (noCheckIn || partial) await RemoveEntry(t, team.Key, team);
 				}
 				foreach (var i in _store.TournamentInvites(t.Id)) _store.RemoveTournamentInvites(t.Id, i.Account, null);
-				int n = Entries(t.Id);
+				// absents du lobby : abandon (marqué une fois la première étape composée) ; ils ne comptent pas parmi les présents
+				var present = Room.Present(t.Id).ToHashSet();
+				var absent = AbsentAbandon && cfg.Phases.Count > 0 && !cfg.Phases[0].IsSplit
+					? _store.TournamentEntries(t.Id).GroupBy(e => e.Reference).Where(g => !g.Any(e => present.Contains(e.Account))).SelectMany(g => g.Select(e => e.Account)).ToHashSet()
+					: new HashSet<long>();
+				int n = _store.TournamentEntries(t.Id).Where(e => !absent.Contains(e.Account)).Select(e => e.Reference).Distinct().Count();
 				int needed = Math.Max(cfg.MinEntries, cfg.HasMatches ? 2 : 1);
 				if (n < needed)
 				{
-					string why = (n == 0 ? "Aucun inscrit présent." : $"Pas assez d'inscrits présents ({n} sur {cfg.MinEntries} demandés).")
+					string why = (n == 0 ? (absent.Count > 0 ? "Aucun inscrit dans le lobby du tournoi." : "Aucun inscrit présent.") : absent.Count > 0
+						? $"Pas assez d'inscrits dans le lobby du tournoi ({n} sur {needed} demandés)." : $"Pas assez d'inscrits présents ({n} sur {cfg.MinEntries} demandés).")
 						+ (incomplete > 0 ? $" {incomplete} équipe(s) incomplète(s) retirée(s)." : "");
 					if (automatic) { await CancelCore(t, "Annulé au départ : " + why); return TournamentResult.Fail(why); }
 					return TournamentResult.Fail(why);
@@ -405,10 +417,62 @@ namespace OpenEsport.Accounts
 				_store.SetTournamentState(t.Id, "running", 0);
 				_store.SetTournamentPhase(t.Id, 0, 0);
 				await EnterNextPhase(t.Id, cfg, phase: 0, raceBase: 0);
+				if (absent.Count > 0)
+				{
+					await AbandonAtStart(t.Id, absent);
+					string names = string.Join(", ", absent.Select(Login).OrderBy(x => x));
+					_store.SetTournamentNote(t.Id, incomplete > 0 ? $"{incomplete} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {names}."
+						: $"Absents du lobby au départ (abandon) : {names}.");
+				}
 				await Settle(t.Id);
 				return TournamentResult.Ok(t.Id);
 			}
 			catch (ManageCompException e) { return TournamentResult.Fail(e.Message); }
+		}
+
+		/// <summary>
+		/// Abandon des absents dans la première étape : toutes leurs manches de la série (points d'abandon), ou leur statut « abandon » dans leur poule
+		/// ou leur match de tableau (ManageComp donne alors la victoire à leurs adversaires).
+		/// </summary>
+		private async Task AbandonAtStart(long tournament, HashSet<long> accounts)
+		{
+			var t = _store.Tournament(tournament);
+			var cfg = ConfigOf(t);
+			var phase = PhaseOf(t, cfg);
+			if (phase == null) return;
+			var refs = _store.TournamentEntries(t.Id).Where(e => accounts.Contains(e.Account)).Select(e => e.Reference).Distinct().ToHashSet();
+			if (refs.Count == 0) return;
+			if (phase.IsLobby)
+			{
+				var current = await CurrentLobby(t);
+				if (current == null) return;
+				var data = await _api.StageData(t.Contest, current.Value.stage);
+				foreach (var l in data.GetProperty("lobbies").EnumerateArray())
+				{
+					int lobby = l.GetProperty("index").GetInt32();
+					foreach (var row in l.GetProperty("rows").EnumerateArray())
+					{
+						int reference = row.GetProperty("reference").GetInt32();
+						if (!refs.Contains(reference)) continue;
+						for (int race = 0; race < phase.Races; race++)
+						{
+							if (RaceFilled(row, race)) continue;
+							await _api.SetFinish(t.Contest, current.Value.stage, lobby, race, reference, 0);
+							_store.SetRaceResult(t.Id, new RaceResult(t.RaceBase + race, reference, lobby, 0, 0, phase.AbandonPoints));
+						}
+					}
+				}
+				return;
+			}
+			var pending = await _api.PendingMatches(t.Contest);
+			var pools = new HashSet<(int pool, int reference)>();
+			foreach (int reference in refs)
+				foreach (var m in pending.Where(m => m.RefA == reference || m.RefB == reference))
+				{
+					if (m.Kind == "pool" && !pools.Add((m.Pool, reference))) continue;        // une poule : un seul changement de statut
+					await _api.Abandon(t.Contest, m, reference);
+					if (m.Kind != "pool") break;
+				}
 		}
 
 		/// <summary>
@@ -624,11 +688,15 @@ namespace OpenEsport.Accounts
 				var current = await CurrentLobby(t);
 				if (current == null) return result;
 				var data = await _api.StageData(t.Contest, current.Value.stage);
+				int local = t.Race - t.RaceBase;
 				foreach (var l in data.GetProperty("lobbies").EnumerateArray())
 				{
 					int index = l.GetProperty("index").GetInt32();
 					foreach (var row in l.GetProperty("rows").EnumerateArray())
+					{
+						if (RaceFilled(row, local)) continue;          // place déjà saisie (abandon au départ, équipe exemptée) : rien à jouer
 						if (byRef.TryGetValue(row.GetProperty("reference").GetInt32(), out var accs)) foreach (var acc in accs) result[acc] = index;
+					}
 				}
 			}
 			catch (ManageCompException) { }
@@ -762,6 +830,7 @@ namespace OpenEsport.Accounts
 			var cfg = ConfigOf(t);
 			var phase = PhaseOf(t, cfg);
 			if (phase == null || !phase.IsMatches) return TournamentResult.Fail("La phase en cours se joue en série de manches, pas en matchs.");
+			_dispatched.TryRemove((tournament, key), out _);
 			try
 			{
 				var m = await MatchOf(t, key);
@@ -782,7 +851,38 @@ namespace OpenEsport.Accounts
 			catch (ManageCompException e) { return TournamentResult.Fail(e.Message); }
 		});
 
-		/// <summary>Ce que le joueur doit jouer maintenant (manche d'une série avec son lobby, ou match) ; null s'il n'y a rien à jouer.</summary>
+		/// <summary>Un match envoyé aux joueurs reste à eux le temps que la partie démarre (le serveur attend les inscrits 120 s) : (tournoi, clé) → heure d'envoi.</summary>
+		private readonly ConcurrentDictionary<(long, string), DateTime> _dispatched = new ConcurrentDictionary<(long, string), DateTime>();
+		public const double DispatchHoldSeconds = 150;
+
+		/// <summary>
+		/// Les matchs à jouer maintenant, sans qu'un joueur en ait deux à la fois : d'abord ceux qui se jouent (partie rapportée par le matchmaking) ou
+		/// viennent d'être envoyés, puis, dans l'ordre de ManageComp, chaque match en attente dont les deux camps sont libres. Les autres attendent.
+		/// </summary>
+		private async Task<List<(DuelMatch match, string key)>> ReadyMatches(TournamentRow t)
+		{
+			var pending = (await _api.PendingMatches(t.Contest)).Select(m => (match: m, key: GameKey(t, m.Key))).ToList();
+			var live = Room.Live(t.Id).Where(g => !string.IsNullOrEmpty(g.Match)).ToList();
+			var now = DateTime.UtcNow;
+			var busy = new HashSet<int>();
+			var ready = new List<(DuelMatch match, string key)>();
+			bool Free(DuelMatch m) => !busy.Contains(m.RefA) && !busy.Contains(m.RefB);
+			void Take((DuelMatch match, string key) x) { ready.Add(x); busy.Add(x.match.RefA); busy.Add(x.match.RefB); }
+			foreach (var x in pending)
+			{
+				bool playing = live.Any(g => g.Match == x.key && g.Phase != 2);
+				bool sent = _dispatched.TryGetValue((t.Id, x.key), out var at) && (now - at).TotalSeconds < DispatchHoldSeconds;
+				if ((playing || sent) && Free(x.match)) Take(x);
+			}
+			foreach (var x in pending)
+				if (!ready.Any(r => r.key == x.key) && Free(x.match) && !live.Any(g => g.Match == x.key)) Take(x);      // partie finie pas encore saisie : on attend
+			return ready;
+		}
+
+		/// <summary>
+		/// Ce que le joueur doit jouer : sa manche de la série (son lobby), ou son prochain match. <c>ready</c> : à lancer tout de suite (le jeu l'y envoie
+		/// seul) ; sinon il attend (adversaire encore en match, partie précédente pas encore saisie). Null s'il n'a plus rien à jouer dans l'étape.
+		/// </summary>
 		public async Task<object> MyRace(long tournament, long account)
 		{
 			var t = _store.Tournament(tournament);
@@ -793,12 +893,28 @@ namespace OpenEsport.Accounts
 			int teamSize = phase.PlayTeamSize(cfg.TeamSize);
 			if (!phase.IsLobby)
 			{
-				var m = await NextMatch(tournament, account);
-				return m == null ? null : new { kind = "duel", tournament = t.Id, match = m.Key, side = m.Side, mine = m.Mine, opponent = m.Opponent, teamSize, mode = phase.GameMode };
+				int mine = _store.TournamentEntries(t.Id).FirstOrDefault(p => p.Account == account).Reference;
+				if (mine == 0) return null;
+				try
+				{
+					var (m, key) = (await ReadyMatches(t)).FirstOrDefault(x => x.match.RefA == mine || x.match.RefB == mine);
+					bool now = m != null;
+					if (m == null)
+					{
+						m = (await _api.PendingMatches(t.Contest)).FirstOrDefault(x => x.RefA == mine || x.RefB == mine);
+						if (m == null) return null;
+						key = GameKey(t, m.Key);
+					}
+					else _dispatched.TryAdd((t.Id, key), DateTime.UtcNow);
+					bool a = m.RefA == mine;
+					return new { kind = "duel", tournament = t.Id, match = key, side = a ? 0 : 1, mine = a ? m.NameA : m.NameB, opponent = a ? m.NameB : m.NameA, teamSize, mode = phase.GameMode, ready = now };
+				}
+				catch (ManageCompException) { return null; }
 			}
 			var lobbies = await Lobbies(tournament);
 			if (!lobbies.TryGetValue(account, out int lobby)) return null;
-			return new { kind = "br", tournament = t.Id, race = t.Race, races = t.Races, lobby, teamSize, mode = phase.GameMode };
+			bool over = Room.Live(t.Id).Any(g => string.IsNullOrEmpty(g.Match) && g.Race == t.Race && g.Lobby == lobby && g.Phase == 2);      // manche finie, pas encore saisie
+			return new { kind = "br", tournament = t.Id, race = t.Race, races = t.Races, lobby, teamSize, mode = phase.GameMode, ready = !over };
 		}
 
 		// ------------------------------------------------------------------ affichage

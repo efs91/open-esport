@@ -61,7 +61,7 @@ namespace OpenEsport.Tests
 		{
 			var store = new AccountStore(_db);
 			var fake = new FakeManageComp { Races = races };
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(fake), "http://fake", key));
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(fake), "http://fake", key)) { AbsentAbandon = false };
 			long Make(string l) => store.CreateAccount(l, new byte[] { 1 }, new byte[] { 1 }, 1);
 			return (svc, store, fake, Make("orga"), Make("alice"), Make("bob"));
 		}
@@ -404,7 +404,7 @@ namespace OpenEsport.Tests
 		{
 			var store = new AccountStore(_db);
 			var fake = new FakeDuelManageComp();
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(fake), "http://fake", "clef"));
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(fake), "http://fake", "clef")) { AbsentAbandon = false };
 			long Make(string l) => store.CreateAccount(l, new byte[] { 1 }, new byte[] { 1 }, 1);
 			long orga = Make("orga"), a = Make("alice"), b = Make("bob");
 			var t = await svc.Create(orga, "Duel de test", Soon, 0, 20, "duel", 1, 10);
@@ -435,7 +435,7 @@ namespace OpenEsport.Tests
 		public async Task Duel_a_deux_l_equipe_se_forme_par_invitation_et_le_chef_la_retire_entiere()
 		{
 			var store = new AccountStore(_db);
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(new FakeDuelManageComp()), "http://fake", "clef"));
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(new FakeDuelManageComp()), "http://fake", "clef")) { AbsentAbandon = false };
 			long Make(string l) => store.CreateAccount(l, new byte[] { 1 }, new byte[] { 1 }, 1);
 			long orga = Make("orga"), a = Make("alice"), b = Make("bob");
 			var t = await svc.Create(orga, "Duel a deux", Soon, 0, 20, "duel", 2, 10);
@@ -461,7 +461,7 @@ namespace OpenEsport.Tests
 		public async Task Battle_royale_par_equipes_le_groupe_entier_joue_dans_le_meme_lobby()
 		{
 			var store = new AccountStore(_db);
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(new FakeManageComp { Races = 1 }), "http://fake", "clef-test"));
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(new FakeManageComp { Races = 1 }), "http://fake", "clef-test")) { AbsentAbandon = false };
 			long Make(string l) => store.CreateAccount(l, new byte[] { 1 }, new byte[] { 1 }, 1);
 			long orga = Make("orga"), a = Make("alice"), b = Make("bob"), c = Make("carol");
 			var t = await svc.Create(orga, "BR en duo", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds(), 1, 15, "br", 2);

@@ -116,6 +116,37 @@ namespace Openesport.Online
 			p.Play();
 		}
 
+		/// <summary>Sons de la Capture du drapeau (annonces, non spatialisés).</summary>
+		public enum FlagSound { PickedUp, Taken, Dropped, Returned, Captured }
+
+		private static readonly System.Collections.Generic.Dictionary<FlagSound, AudioStream> _flagSounds = new();
+
+		private static string FlagPath(FlagSound s) => "res://assets/sounds/capture_the_flag/" + s switch
+		{
+			FlagSound.PickedUp => "Flag picked up.mp3",      // notre équipe prend le drapeau adverse
+			FlagSound.Taken => "flag taken.mp3",             // l'adversaire prend notre drapeau
+			FlagSound.Dropped => "flag droped.mp3",
+			FlagSound.Returned => "flag return.mp3",
+			_ => "flag captured.mp3",
+		};
+
+		/// <summary>Annonce sonore de la Capture du drapeau, entendue partout (pas de position).</summary>
+		public static void Flag(Node parent, FlagSound sound)
+		{
+			if (parent == null || !GodotObject.IsInstanceValid(parent)) return;
+			if (!_flagSounds.TryGetValue(sound, out var stream))
+			{
+				string path = FlagPath(sound);
+				_flagSounds[sound] = stream = ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
+				if (stream == null) GD.PushWarning($"[GameAudio] son du drapeau introuvable : {path}");
+			}
+			if (stream == null) return;
+			var p = new AudioStreamPlayer { Stream = stream, VolumeDb = -2f, Bus = "Master" };
+			parent.AddChild(p);
+			p.Finished += p.QueueFree;
+			p.Play();
+		}
+
 		/// <summary>Joue un son 3D qui se supprime tout seul. maxDistance : au-delà, on n'entend plus rien.</summary>
 		public static void PlayAt(Node parent, AudioStream stream, Vector3 position, float volumeDb, float maxDistance, float unitSize, float pitch = 1f)
 		{

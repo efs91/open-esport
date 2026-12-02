@@ -376,7 +376,9 @@ namespace Openesport.Online
 				: m.Mode == GameMode.Sabotage ? (m.CanBuy ? I18n.T("B : boutique") : "")
 				: Modes.UsesArenaRules(m.Mode) ? I18n.T("Arène : passe sur les armes et les soins pour les prendre")
 				: I18n.T("C : classe ({0})", I18n.T(Loadouts.Get(m.ClassId).Name));
-			if (AtStation()) hint = I18n.T("Ravitaillement : armes, munitions, grenades, soins, vie et bouclier rechargés") + "\n" + I18n.T("C : changer de classe tout de suite ({0})", I18n.T(Loadouts.Get(m.ClassId).Name));
+			if (m.Mode == GameMode.CaptureTheFlag && (m.Flag0.State == 1 && m.Flag0.Carrier == MyId() || m.Flag1.State == 1 && m.Flag1.Carrier == MyId()))
+				hint = I18n.T("TU PORTES LE DRAPEAU : rapporte-le à ta base") + "\n" + hint;
+			if (AtStation()) hint =I18n.T("Ravitaillement : armes, munitions, grenades, soins, vie et bouclier rechargés") + "\n" + I18n.T("C : changer de classe tout de suite ({0})", I18n.T(Loadouts.Get(m.ClassId).Name));
 			if (m.Invulnerable) hint += "   " + I18n.T("(protégé)");
 			_footer.Text = (role.Length > 0 ? role + "\n" : "") + hint;
 			_footer.Visible = phase != MatchPhase.Over && m.Ride(MyId(),out _) == null;
@@ -442,6 +444,7 @@ namespace Openesport.Online
 		/// <summary>Sabotage : panneau d'achat, alerte de l'adversaire et annonces des changements d'état (manche, bombe au sol, pose, désamorçage, fin).</summary>
 		private void UpdateMessages(ModeState m, MatchPhase phase)
 		{
+			UpdateCtf(m, phase);
 			bool sab = m.Mode == GameMode.Sabotage && phase != MatchPhase.Lobby;
 			var stage = (SabotageStage)m.Stage;
 			bool attack = m.MySide == 1;
@@ -513,6 +516,66 @@ namespace Openesport.Online
 				Announce(I18n.T("[b]LA BOMBE A EXPLOSÉ[/b]") + "\n" + I18n.T("Les attaquants gagnent la manche"), attack ? Green : Red, 5f, true);
 			else if (stage == SabotageStage.RoundEnd && (SabotageStage)p.Stage != SabotageStage.RoundEnd && m.BombState < 3 && m.RoundWinner != 255)
 				Announce(m.RoundWinner == 1 ? I18n.T("[b]MANCHE GAGNÉE PAR LES ATTAQUANTS[/b]") : I18n.T("[b]MANCHE GAGNÉE PAR LES DÉFENSEURS[/b]"), (m.RoundWinner == 1) == attack ? Green : Red, 4f, true);
+		}
+
+		private ModeState _ctfPrev;
+		private bool _ctfKnown;
+
+		/// <summary>
+		/// Capture du drapeau : annonce et son à chaque phase d'un drapeau (pris, tombé, rentré, capturé), vus du côté du joueur
+		/// (« notre drapeau » / « le drapeau adverse »), ou neutres pour un observateur.
+		/// </summary>
+		private void UpdateCtf(ModeState m, MatchPhase phase)
+		{
+			if (m.Mode != GameMode.CaptureTheFlag || phase == MatchPhase.Lobby) { _ctfKnown = false; return; }      // la dernière prise arrive avec la fin de partie
+			var p = _ctfPrev;
+			bool known = _ctfKnown;
+			_ctfPrev = m; _ctfKnown = true;
+			if (!known) return;
+			ushort me = MyId();
+			int mine = m.MySide;
+
+			// capture : le score d'une équipe monte (son drapeau porté revient à la base en même temps, on ne l'annonce pas en plus)
+			for (int team = 0; team < 2; team++)
+			{
+				int now = team == 0 ? m.Score0 : m.Score1, before = team == 0 ? p.Score0 : p.Score1;
+				if (now <= before) continue;
+				GameAudio.Flag(this, GameAudio.FlagSound.Captured);
+				string score = $"{Side(0)} [b]{m.Score0}[/b]  —  [b]{m.Score1}[/b] {Side(1)}";
+				if (Spectator) Announce(I18n.T("[b]{0} capturent le drapeau ![/b]", Side(team)) + "\n" + score, team == 0 ? Blue : Red, 4f, true);
+				else if (team == mine) Announce(I18n.T("[b]DRAPEAU CAPTURÉ ![/b]") + "\n" + score, Green, 4f, true);
+				else Announce(I18n.T("[b]ILS ONT CAPTURÉ NOTRE DRAPEAU[/b]") + "\n" + score, Red, 4f, true);
+			}
+
+			for (int flag = 0; flag < 2; flag++)
+			{
+				var f = flag == 0 ? m.Flag0 : m.Flag1;
+				var b = flag == 0 ? p.Flag0 : p.Flag1;
+				if (f.State == b.State) continue;
+				bool ours = flag == mine;
+				if (f.State == 1)
+				{
+					GameAudio.Flag(this, ours && !Spectator ? GameAudio.FlagSound.Taken : GameAudio.FlagSound.PickedUp);
+					if (Spectator) Announce(I18n.T("Drapeau {0} pris par {1}", Side(flag), NameOf(f.Carrier)), flag == 0 ? Blue : Red, 3f);
+					else if (ours) Announce(I18n.T("[b]NOTRE DRAPEAU EST PRIS ![/b]") + "\n" + I18n.T("{0} l'emporte : arrêtez-le", NameOf(f.Carrier)), Red, 4f, true);
+					else if (f.Carrier == me) Announce(I18n.T("[b]TU AS LE DRAPEAU ![/b]") + "\n" + I18n.T("Rapporte-le à ta base (ton drapeau doit y être)"), Green, 4f, true);
+					else Announce(I18n.T("[b]DRAPEAU ADVERSE PRIS[/b]") + "\n" + I18n.T("par {0} : escortez-le jusqu'à votre base", NameOf(f.Carrier)), Green, 4f, true);
+				}
+				else if (f.State == 2)
+				{
+					GameAudio.Flag(this, GameAudio.FlagSound.Dropped);
+					if (Spectator) Announce(I18n.T("Drapeau {0} tombé", Side(flag)), Orange, 3f);
+					else if (ours) Announce(I18n.T("[b]NOTRE DRAPEAU EST TOMBÉ[/b]") + "\n" + I18n.T("Touchez-le pour le ramener à la base") + "\n" + Where(f.Pos), Orange, 5f, true);
+					else Announce(I18n.T("[b]DRAPEAU ADVERSE TOMBÉ[/b]") + "\n" + Where(f.Pos), Orange, 4f, true);
+				}
+				else if (f.State == 0 && b.State == 2)
+				{
+					GameAudio.Flag(this, GameAudio.FlagSound.Returned);
+					if (Spectator) Announce(I18n.T("Drapeau {0} rentré à sa base", Side(flag)), Gray, 3f);
+					else if (ours) Announce(I18n.T("[b]NOTRE DRAPEAU EST RENTRÉ À LA BASE[/b]"), Green, 3f);
+					else Announce(I18n.T("[b]LE DRAPEAU ADVERSE EST RENTRÉ À SA BASE[/b]"), Orange, 3f);
+				}
+			}
 		}
 
 		private string BombLine(ModeState m, string timer)

@@ -404,20 +404,37 @@ namespace Openesport.Online
 		}
 
 		/// <summary>Ce que le joueur doit jouer maintenant dans un tournoi : « tag » pour le matchmaking (manche d'une série « tournoi:manche:lobby » ou match « Dtournoi:match »), mode de la phase et taille des équipes en jeu.</summary>
-		public static async Task<(string error, string tag, string mode, int teamSize)> MyRaceAsync(long id)
+		/// <summary>Ma prochaine partie d'un tournoi : son étiquette pour le matchmaking, si elle peut se lancer tout de suite, et l'adversaire d'un match.</summary>
+		public sealed class TournamentGameDto
+		{
+			public string Tag, Mode, Opponent;
+			public int TeamSize = 1;
+			public bool Ready, Duel;
+		}
+
+		/// <summary>Ma prochaine partie du tournoi : (null, null) si je n'ai rien à jouer pour l'instant dans l'étape, (erreur, null) si le service ne répond pas.</summary>
+		public static async Task<(string error, TournamentGameDto game)> MyRaceAsync(long id)
 		{
 			var (code, body) = await AccountClient.SendAsync(HttpMethod.Get, $"/api/tournaments/{id}/me");
-			if (code != 200) return (AccountClient.ErrorOf(code, body), null, null, 1);
+			if (code == 404) return (null, null);
+			if (code != 200) return (AccountClient.ErrorOf(code, body), null);
 			try
 			{
 				var r = JsonDocument.Parse(body).RootElement;
 				bool match = r.GetProperty("kind").GetString() == "duel";
-				string mode = r.TryGetProperty("mode", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : match ? "tdm" : "br";
-				int teamSize = r.TryGetProperty("teamSize", out var ts) ? ts.GetInt32() : 1;
-				if (match) return (null, $"D{r.GetProperty("tournament").GetInt64()}:{r.GetProperty("match").GetString()}", mode, teamSize);
-				return (null, $"{r.GetProperty("tournament").GetInt64()}:{r.GetProperty("race").GetInt32()}:{r.GetProperty("lobby").GetInt32()}", mode, teamSize);
+				var g = new TournamentGameDto
+				{
+					Duel = match,
+					Mode = r.TryGetProperty("mode", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : match ? "tdm" : "br",
+					TeamSize = r.TryGetProperty("teamSize", out var ts) ? ts.GetInt32() : 1,
+					Ready = !r.TryGetProperty("ready", out var rd) || rd.ValueKind != JsonValueKind.False,
+					Opponent = r.TryGetProperty("opponent", out var op) && op.ValueKind == JsonValueKind.String ? op.GetString() : null,
+				};
+				g.Tag = match ? $"D{r.GetProperty("tournament").GetInt64()}:{r.GetProperty("match").GetString()}"
+					: $"{r.GetProperty("tournament").GetInt64()}:{r.GetProperty("race").GetInt32()}:{r.GetProperty("lobby").GetInt32()}";
+				return (null, g);
 			}
-			catch (Exception e) when (e is JsonException || e is KeyNotFoundException) { return (I18n.T("Réponse inattendue du service de comptes : {0}", e.Message), null, null, 1); }
+			catch (Exception e) when (e is JsonException || e is KeyNotFoundException) { return (I18n.T("Réponse inattendue du service de comptes : {0}", e.Message), null); }
 		}
 
 		/// <summary>Le classement d'un tournoi, une ligne par joueur (« 1. alice — 21 pts »), ou un message d'erreur.</summary>

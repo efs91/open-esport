@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://c6gk7gl44ddxs"
+path="res://.godot/imported/flag captured.mp3-f0781288a375d583b0095b62174f6744.mp3str"
+
+[deps]
+
+source_file="res://assets/sounds/capture_the_flag/flag captured.mp3"
+dest_files=["res://.godot/imported/flag captured.mp3-f0781288a375d583b0095b62174f6744.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

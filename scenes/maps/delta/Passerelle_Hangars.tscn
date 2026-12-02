@@ -12,6 +12,7 @@ size = Vector3(16, 0.3, 4)
 [node name="Passerelle_Hangars" type="Node3D"]
 
 [node name="Sol" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 
 [node name="Platform_Metal_1" parent="Sol" instance=ExtResource("e1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)

@@ -94,7 +94,7 @@ namespace OpenEsport.Server
 				if (wd == null || wd.AmmoType == 0 || wd.MagazineSize <= 0) return;
 				var ammoId = ItemDefs.AmmoItemFor(wd.AmmoType);
 				if (ammoId == ItemIds.None) return;
-				int total = wd.Reserve(k.ReserveMagazines);
+				int total = wd.Reserve(k.ReserveMagazines) + Math.Max(0, k.AmmoBoxes) * ItemDefs.Get(ammoId).PickupAmount;
 				for (int guard = 0; total > 0 && guard < 20; guard++)
 				{
 					var a = LootItem.Of(ammoId); a.Count = (ushort)Math.Min(total, ItemDefs.Get(ammoId).StackSize);
@@ -193,6 +193,8 @@ namespace OpenEsport.Server
 			victim.UseId = 0; victim.Reloading = false;
 			victim.State.Vel = Vec3.Zero;
 			victim.DiedThisRound = true; victim.Deaths++;
+			// l'élimination compte pour le tueur dans tous les modes (avant, chaque mode le faisait : la Capture du drapeau et le Contrôle l'oubliaient)
+			if (killer != null && killer != victim && killer.Team != victim.Team) killer.Kills++;
 			var delay = _mode.RespawnDelay(victim);
 			victim.RespawnTick = delay > 0f ? _tick + (uint)(delay * _m.TickRate) : uint.MaxValue;
 			_mode.OnKill(killer, victim, weaponId);
@@ -369,7 +371,6 @@ namespace OpenEsport.Server
 			public override void OnKill(ServerPlayer killer, ServerPlayer victim, byte weapon)
 			{
 				if (killer == null || killer == victim || killer.Team == victim.Team) return;
-				killer.Kills++;
 				if (killer.Alive) killer.Health = MathF.Min(100f, killer.Health + ArenaRules.KillHeal);
 				if (_ffa)
 				{
@@ -489,6 +490,9 @@ namespace OpenEsport.Server
 			private List<MapPoint> _stations = new List<MapPoint>();
 			public CtfMode(GameServer s, ModeInfo info) : base(s, info) { }
 
+			/// <summary>Classe choisie, avec des boîtes de munitions en plus (au départ, à chaque réapparition et à la station de ravitaillement).</summary>
+			public override ClassKit KitFor(ServerPlayer p) => Loadouts.GetCtf(p.ClassId);
+
 			public override bool AtResupply(ServerPlayer p)
 			{
 				foreach (var st in _stations) if (st.Team == p.Team && Resupply.Inside(st, p.State.Pos)) return true;
@@ -537,7 +541,7 @@ namespace OpenEsport.Server
 				for (int t = 0; t < 2; t++) { _state[t] = 0; _carrier[t] = null; _pos[t] = _home[t]; }
 				Score[0] = Score[1] = 0;
 				TimeLeft = GameBalance.F("mode.ctfTime");
-				foreach (var p in Players) { p.State = PlayerMovement.Spawn(Spawn(p), S._world); S.ApplyKit(p, Loadouts.Get(p.ClassId)); p.ProtectUntil = S._tick + (uint)(GameBalance.F("mode.respawnProtection") * S._m.TickRate); }
+				foreach (var p in Players) { p.State = PlayerMovement.Spawn(Spawn(p), S._world); S.ApplyKit(p, KitFor(p)); p.ProtectUntil = S._tick + (uint)(GameBalance.F("mode.respawnProtection") * S._m.TickRate); }
 			}
 
 			public override float SpeedScale(ServerPlayer p) => (_carrier[0] == p || _carrier[1] == p) ? GameBalance.F("mode.flagCarrierSpeed") : 1f;
@@ -833,10 +837,7 @@ namespace OpenEsport.Server
 			public override void OnKill(ServerPlayer killer, ServerPlayer victim, byte weapon)
 			{
 				if (killer != null && killer != victim && killer.Team != victim.Team)
-				{
-					killer.Kills++;
 					killer.Money = Math.Min((int)GameBalance.F("sabotage.maxMoney"), killer.Money + (int)GameBalance.F("sabotage.killMoney"));
-				}
 				if (_carrier == victim && _bombState == 0) { _bombState = 1; _bombPos = victim.State.Pos; _carrier = null; TakeBomb(victim); _lastDropper = null; }
 				if (_actor == victim) { _actor = null; _actionKind = 0; _action = 0f; }
 			}

@@ -96,6 +96,7 @@ size = Vector3(0.3, 1, 4)
 [node name="Data_Center" type="Node3D"]
 
 [node name="Sols" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 
 [node name="Platform_DarkPlates_1" parent="Sols" instance=ExtResource("e1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
@@ -390,10 +391,10 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 22, 3, 14)
 [node name="Escaliers" type="Node3D" parent="."]
 
 [node name="Platform_Stairs_4WideTall_97" parent="Escaliers" instance=ExtResource("e6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.3158, 2, 0, 4)
+transform = Transform3D(0.99, 0, 0, 0, 1, 0, 0, 0, 1.3158, 2, 0, 4)
 
 [node name="Platform_Stairs_4WideTall_98" parent="Escaliers" instance=ExtResource("e6")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1.3158, 22, 3, 12)
+transform = Transform3D(-0.99, 0, 0, 0, 1, 0, 0, 0, -1.3158, 22, 3, 12)
 
 [node name="Garde-corps" type="Node3D" parent="."]
 

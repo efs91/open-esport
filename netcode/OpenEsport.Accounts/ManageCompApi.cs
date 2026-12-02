@@ -20,7 +20,9 @@ namespace OpenEsport.Accounts
 		public int Winner = -1;
 		/// <summary>Poules : division de la poule (0 : aucune). Tableau : taille du tour (2 : finale, 4 : demi-finales…) et place jouée (1 : tableau principal, 3 : match pour la 3e place…).</summary>
 		public int Division, RoundSize, Place = 1;
-		public bool Played => ScoreA.Length > 0 || ScoreB.Length > 0;
+		/// <summary>Un des deux a abandonné (statut A, E ou F) : le match ne se joue plus, l'autre le gagne.</summary>
+		public bool Dropped;
+		public bool Played => ScoreA.Length > 0 || ScoreB.Length > 0 || Dropped;
 		public bool Known => RefA > 0 && RefB > 0;
 		public string Key => Kind == "pool" ? $"p{Pool}m{Match}" : $"t{Set}n{Node}";
 	}
@@ -349,6 +351,10 @@ namespace OpenEsport.Accounts
 
 		private static string Text(JsonElement e) => e.ValueKind == JsonValueKind.String ? e.GetString() : "";
 
+		/// <summary>Statut d'abandon de ManageComp : A (abandon), E (exclusion), F (forfait) ; Q ou vide : en lice.</summary>
+		private static bool Dropped(string status) => status.Length > 0 && "AEF".Contains(status[0]);
+		private static string Status(JsonElement cell) => cell.GetProperty("score").TryGetProperty("status", out var s) ? Text(s) : "";
+
 		/// <summary>Le vainqueur d'un match d'après les scores saisis (« V » ou « V8 » pour lui).</summary>
 		private static int WinnerOf(string a, string b) => a.StartsWith("V", StringComparison.Ordinal) ? 0 : b.StartsWith("V", StringComparison.Ordinal) ? 1 : -1;
 
@@ -359,6 +365,12 @@ namespace OpenEsport.Accounts
 			{
 				// poules de division : « D2 · Poule n° 01 »
 				string name = pool.TryGetProperty("name", out var pn) ? Text(pn) : "";
+				// participants qui ont abandonné (ManageComp laisse leurs scores vides, leur statut le dit)
+				var dropped = new HashSet<int>();
+				if (pool.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
+					foreach (var row in rows.EnumerateArray())
+						if (row.TryGetProperty("dashboard", out var db) && db.ValueKind == JsonValueKind.Object && db.TryGetProperty("status", out var st) && Dropped(Text(st)))
+							dropped.Add(row.GetProperty("reference").GetInt32());
 				int division = name.Length > 1 && name[0] == 'D' && char.IsDigit(name[1]) && int.TryParse(new string(name.Skip(1).TakeWhile(char.IsDigit).ToArray()), out int dv) ? dv : 0;
 				foreach (var m in pool.GetProperty("matches").EnumerateArray())
 				{
@@ -371,6 +383,11 @@ namespace OpenEsport.Accounts
 						ScoreA = Text(o[0].GetProperty("score")), ScoreB = Text(o[1].GetProperty("score")),
 					};
 					match.Winner = WinnerOf(match.ScoreA, match.ScoreB);
+					if (match.Winner < 0 && (dropped.Contains(match.RefA) || dropped.Contains(match.RefB)))
+					{
+						match.Dropped = true;
+						match.Winner = dropped.Contains(match.RefA) ? (dropped.Contains(match.RefB) ? -1 : 1) : 0;
+					}
 					list.Add(match);
 				}
 			}
@@ -407,6 +424,8 @@ namespace OpenEsport.Accounts
 					if (parts.Length == 3 && int.TryParse(parts[0], out int place) && int.TryParse(parts[1], out int size)) { match.Place = place; match.RoundSize = size; }
 				}
 				match.Winner = WinnerOf(match.ScoreA, match.ScoreB);
+				bool droppedA = Dropped(Status(a)), droppedB = Dropped(Status(b));
+				if (match.Winner < 0 && (droppedA || droppedB)) { match.Dropped = true; match.Winner = droppedA ? (droppedB ? -1 : 1) : 0; }
 				found[(set, kv.Key)] = match;
 			}
 		}
@@ -426,6 +445,15 @@ namespace OpenEsport.Accounts
 			bool aWins = scoreA > scoreB;
 			await One(m.RefA, scoreA, aWins);
 			await One(m.RefB, scoreB, !aWins);
+		}
+
+		/// <summary>Abandon d'un participant dans une poule (ses matchs restants sont perdus) ou dans un match de tableau (son adversaire passe).</summary>
+		public async Task Abandon(string contest, DuelMatch m, int reference)
+		{
+			object body = m.Kind == "pool"
+				? new { action = "status", pool = m.Pool, fencer = reference, code = "A" }
+				: (object)new { action = "status", set = m.Set, node = m.Node, fencer = reference, code = "A" };
+			await Send(HttpMethod.Post, $"/api/contests/{contest}/stages/{m.Stage}", body);
 		}
 
 		/// <summary>Passe à la phase suivante si la phase en cours est terminée. Retourne la nouvelle phase (« classification » = tournoi fini), ou null si elle n'est pas terminée.</summary>

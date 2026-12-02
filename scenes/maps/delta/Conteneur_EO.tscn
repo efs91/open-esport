@@ -26,6 +26,7 @@ size = Vector3(4, 1, 0.3)
 [node name="Conteneur_EO" type="Node3D"]
 
 [node name="Sols" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 
 [node name="Platform_DarkPlates_1" parent="Sols" instance=ExtResource("e1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)

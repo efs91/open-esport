@@ -84,7 +84,7 @@ size = Vector3(3, 0.35, 3)
 [node name="Voies_Delta" type="Node3D"]
 
 [node name="Piste" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.62, 0)
 mesh = SubResource("s2")
 
 [node name="Voie_Ouest" type="MeshInstance3D" parent="."]
@@ -100,27 +100,27 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.7, 0)
 mesh = SubResource("s5")
 
 [node name="Parvis_Halle" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.45, -23)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.57, -23)
 mesh = SubResource("s6")
 
 [node name="Aire_Hangars" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.45, 26)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.57, 26)
 mesh = SubResource("s7")
 
 [node name="Cour_Conteneurs" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 83.45, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 83.56, 0)
 mesh = SubResource("s8")
 
 [node name="Aire_Quai" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.45, 59)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.56, 59)
 mesh = SubResource("s9")
 
 [node name="Parvis_Tour" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 83.45, -45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 83.54, -45)
 mesh = SubResource("s10")
 
 [node name="Cour_Bureaux" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -77, 83.45, -34)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -77, 83.58, -34)
 mesh = SubResource("s11")
 
 [node name="Ligne_-50_-88" type="MeshInstance3D" parent="."]

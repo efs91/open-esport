@@ -261,14 +261,13 @@ namespace Openesport.Menus
 				if (g.Joined && g.CheckInOpen && !g.CheckedIn) actions.AddChild(Action(I18n.T("✔ Confirmer ma présence"), () => Act(SocialClient.TournamentActionAsync(id, "checkin")), true));
 				if ((g.State == "open" || g.State == "running") && (g.Joined || g.IsObserver))
 					actions.AddChild(Action(I18n.T("Rejoindre le lobby du tournoi"), () => TournamentLobbyScreen.Open(this, id), true));
-				if (g.State == "running" && g.Joined) actions.AddChild(Action(g.Duel ? I18n.T("▶ Jouer mon match") : I18n.T("▶ Jouer ma manche"), () => Play(id)));
 				if (g.IsOwner && g.State == "open")
 				{
 					actions.AddChild(Action(I18n.T("Modifier"), () => OpenEditor(d.Config, g.Id)));
 					if (!g.LobbyOpen) actions.AddChild(Action(I18n.T("Ouvrir le lobby maintenant"), () => Confirm(I18n.T("Ouvrir le lobby maintenant ? Les inscrits connectés y seront emmenés tout de suite (ceux en partie après 30 s de préavis)."), () => Act(SocialClient.TournamentActionAsync(id, "openlobby")))));
 					else actions.AddChild(Action(I18n.T("Rappeler les inscrits au lobby"), () => Act(SocialClient.TournamentActionAsync(id, "openlobby"))));
 					if (!g.CheckInOpen) actions.AddChild(Action(I18n.T("Ouvrir le check-in maintenant"), () => Confirm(I18n.T("Ouvrir le check-in maintenant ? Les inscrits devront confirmer leur présence, sinon ils seront retirés au départ."), () => Act(SocialClient.TournamentActionAsync(id, "opencheckin")))));
-					actions.AddChild(Action(I18n.T("Lancer maintenant"), () => Confirm(I18n.T("Lancer le tournoi maintenant ? Les inscriptions seront closes."), () => Act(SocialClient.TournamentActionAsync(id, "start")))));
+					actions.AddChild(Action(I18n.T("Lancer maintenant"), () => Confirm(I18n.T("Lancer le tournoi maintenant ? Les inscriptions seront closes, les inscrits absents du lobby comptent comme abandon."), () => Act(SocialClient.TournamentActionAsync(id, "start")))));
 				}
 				if (g.IsOwner && g.State == "running") actions.AddChild(Action(I18n.T("Rappeler les inscrits au lobby"), () => Act(SocialClient.TournamentActionAsync(id, "openlobby"))));
 				if (g.IsOwner && (g.State == "open" || g.State == "running"))
@@ -415,18 +414,18 @@ namespace Openesport.Menus
 			Reload();
 		}
 
-		private void Play(long id) => PlayTournament(this, id, Say);
-
-		/// <summary>Cherche la partie de sa manche ou de son match : le matchmaking réunit les joueurs sur un serveur réservé.</summary>
-		public static async void PlayTournament(Node from, long id, Action<string> onError)
+		/// <summary>
+		/// Lance la partie de sa manche ou de son match (le lobby du tournoi le fait seul quand elle est prête) : le matchmaking réunit les joueurs
+		/// sur un serveur réservé ; la partie finie, on revient au lobby.
+		/// </summary>
+		public static void PlayTournament(Node from, long id, SocialClient.TournamentGameDto game)
 		{
-			var (error, tag, mode, teamSize) = await SocialClient.MyRaceAsync(id);
-			if (error != null) { onError?.Invoke(I18n.T(error)); return; }
-			if (!GodotObject.IsInstanceValid(from)) return;
+			if (!GodotObject.IsInstanceValid(from) || game == null) return;
 			from.GetTree().Root.GetNodeOrNull("TournamentsScreen")?.QueueFree();
 			from.GetTree().Root.GetNodeOrNull(TournamentLobbyScreen.NodeName)?.QueueFree();
-			TournamentWatcher.ReturnToLobby = id;          // la partie finie, on revient au lobby du tournoi
-			var screen = new MatchmakingScreen { Name = "MatchmakingScreen", Tournament = tag, TournamentTeamSize = teamSize, TournamentMode = mode };
+			TournamentWatcher.ReturnToLobby = id;
+			var screen = new MatchmakingScreen { Name = "MatchmakingScreen", Tournament = game.Tag, TournamentTeamSize = game.TeamSize, TournamentMode = game.Mode };
+			string mode = game.Mode; int teamSize = game.TeamSize;
 			screen.OnFound = (h, p) => SocialClient.JoinPartyGame?.Invoke(h, p, mode, teamSize);
 			from.GetTree().Root.AddChild(screen);
 		}

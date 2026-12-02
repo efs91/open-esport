@@ -24,6 +24,10 @@ namespace OpenEsport.Core
 		public bool ShieldEmpty;
 		/// <summary>Niveau (blanc 0 à rouge 3) des armes de départ.</summary>
 		public byte WeaponTier;
+		/// <summary>Boîtes de munitions en plus des chargeurs de réserve, pour chaque arme (une boîte : ce qu'on ramasse au sol, <see cref="ItemDef.PickupAmount"/>).</summary>
+		public int AmmoBoxes;
+
+		public ClassKit Copy() => (ClassKit)MemberwiseClone();
 	}
 
 	/// <summary>
@@ -113,6 +117,12 @@ namespace OpenEsport.Core
 		};
 
 		public static ClassKit Get(int id) => Kits[Math.Clamp(id, 0, Kits.Length - 1)];
+
+		/// <summary>Capture du drapeau : boîtes de munitions en plus pour chaque arme de la classe.</summary>
+		public const int CtfAmmoBoxes = 2;
+		private static readonly ClassKit[] CtfKits = Array.ConvertAll(Kits, k => { var c = k.Copy(); c.AmmoBoxes = CtfAmmoBoxes; return c; });
+		/// <summary>Les classes de la Capture du drapeau : les mêmes, avec <see cref="CtfAmmoBoxes"/> boîtes de munitions en plus par arme.</summary>
+		public static ClassKit GetCtf(int id) => CtfKits[Math.Clamp(id, 0, CtfKits.Length - 1)];
 	}
 
 	/// <summary>Article de la boutique du mode Sabotage.</summary>

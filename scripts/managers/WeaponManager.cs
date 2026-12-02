@@ -723,6 +723,13 @@ public partial class WeaponManager : Node3D
 			return;
 		}
 
+		// filet : la fin de l'animation « fire » n'est pas toujours signalée par l'AnimationTree (animation à peine plus courte que
+		// l'intervalle entre deux balles, image lente…) ; sans cela, l'arme restait bloquée après une balle tant qu'on ne relâchait pas
+		// (le serveur, lui, continuait de tirer). Passé l'intervalle de tir et une marge, on considère l'animation finie.
+		if (!_canShoot && _weaponDef != null && _weaponDef.RoundsPerMinute > 0
+			&& Time.GetTicksMsec() - LastFireMs > 60000f / _weaponDef.RoundsPerMinute + 80f)
+			_canShoot = true;
+
 		if (!_canShoot)
 			return;
 
@@ -739,7 +746,11 @@ public partial class WeaponManager : Node3D
 			LastFireMs = Time.GetTicksMsec();
 
 			if (_stateMachine != null)
-				_stateMachine.Travel("fire");
+			{
+				// déjà dans « fire » (animation pas tout à fait finie) : on la relance, sinon Travel ne rejouerait rien
+				if (_stateMachine.GetCurrentNode() == "fire") _stateMachine.Start("fire");
+				else _stateMachine.Travel("fire");
+			}
 
 			if (_isMelee)
 				return;

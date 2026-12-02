@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "V lobby turnaja nie je žiadny prihlásený.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "V lobby turnaja nie je dosť prihlásených ({0} z {1} potrebných).",
     "Absents du lobby au départ (abandon) : {0}.": "Na začiatku neboli v lobby (odstúpili): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Na začiatku odstránené neúplné tímy: {0}. Na začiatku neboli v lobby (odstúpili): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Na začiatku odstránené neúplné tímy: {0}. Na začiatku neboli v lobby (odstúpili): {1}.",
+    "Retour au menu": "Späť do ponuky",
+    "Retour au lobby du tournoi": "Späť do lobby turnaja",
+    "Retour au lobby du tournoi ({0})": "Späť do lobby turnaja ({0})",
+    "Échap pour quitter": "Esc na odchod",
+    "Ton personnage : {0}": "Tvoja postava: {0}",
+    "Changer de personnage": "Zmeniť postavu",
+    "Je ne suis plus prêt": "Už nie som pripravený",
+    "Retire « Je suis présent » pour changer de personnage.": "Zruš « Som prítomný », ak chceš zmeniť postavu.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Tvoja hra sa spúšťa: postavu môžeš zmeniť po návrate do lobby."
 }

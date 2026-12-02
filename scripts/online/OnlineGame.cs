@@ -146,6 +146,8 @@ namespace Openesport.Online
 			Client.RosterChanged += RebuildRoster;
 			Client.Disconnected += reason => { _disconnectReason = reason; _hud.SetStatus(I18n.T("Déconnecté : {0}", I18n.T(reason)), 0f); };
 			_hud.OnLeave = LeaveToMenu;
+			// partie de tournoi : la fin ramène au lobby du tournoi (TournamentWatcher)
+			if (Openesport.Menus.TournamentWatcher.ReturnToLobby != 0) _hud.SetLeaveText(I18n.T("Retour au lobby du tournoi"));
 			Client.ErrorLog = e => GD.PrintErr("[OnlineGame] erreur de traitement d'un paquet : " + e);
 			// reprise de partie : retenue tant qu'on y joue (voir MatchSettings.TryResume)
 			Client.Joined += () => { if (!Spectating) MatchSettings.RememberMatch(host, port); _resumeClock = 0f; };
@@ -786,6 +788,13 @@ namespace Openesport.Online
 				if (!_overlayOn || _overlayText != failText) { _overlayOn = true; _overlayText = failText; _hud.SetLoading(true, failText); }
 				return;
 			}
+			// coupé du serveur avant la fin (serveur arrêté, connexion perdue) : l'écran de chargement le cachait, on le dit
+			if (Client != null && Client.State == NetState.Disconnected && _disconnectReason != null && !_hud.EndShown)
+			{
+				string lostText = I18n.T("Déconnecté : {0}", I18n.T(_disconnectReason)) + "   —   " + I18n.T("Échap pour quitter");
+				if (!_overlayOn || _overlayText != lostText) { _overlayOn = true; _overlayText = lostText; _hud.SetLoading(true, lostText); }
+				return;
+			}
 			if (Client == null || Client.State != NetState.Playing || !_hasView) return;
 			float alpha = (float)Engine.GetPhysicsInterpolationFraction();
 			if (Spectating) { SpectatorFrame(alpha, (float)delta); return; }
@@ -933,6 +942,9 @@ namespace Openesport.Online
 
 		private bool _loading = true;
 		private double _joinedAt = -1;
+		/// <summary>Fin d'une partie de tournoi (heure locale) ; retour automatique au lobby après <see cref="TournamentReturnSeconds"/>.</summary>
+		private double _overAt = -1;
+		private const float TournamentReturnSeconds = 15f;
 		private Vec3 _flightFrom, _flightTo;
 		private bool _flightKnown, _planeFaced;
 		private RemotePlayer _selfBody;
@@ -1014,6 +1026,15 @@ namespace Openesport.Online
 				_hud.ShowEnd(true, m.Placement > 0 ? I18n.T("ÉLIMINÉ — #{0}", m.Placement) : I18n.T("ÉLIMINÉ"), detail + (m.Placement > 0 ? "" : "\n" + I18n.T("Ton équipe est toujours en jeu.")), new Color(1f, 0.4f, 0.35f));
 			else if (_disconnectReason != null) _hud.ShowEnd(true, I18n.T("PARTIE TERMINÉE"), I18n.T(_disconnectReason), Colors.White);
 			else _hud.ShowEnd(false);
+			// partie de tournoi finie : retour au lobby au bout de quelques secondes (la partie suivante peut déjà attendre ce joueur)
+			if (royale && m.Phase == MatchPhase.Over && Openesport.Menus.TournamentWatcher.ReturnToLobby != 0)
+			{
+				if (_overAt < 0) _overAt = now;
+				int left = Mathf.CeilToInt(TournamentReturnSeconds - (float)(now - _overAt));
+				_hud.SetLeaveText(I18n.T("Retour au lobby du tournoi ({0})", Mathf.Max(0, left)));
+				if (left <= 0) { _overAt = double.MaxValue; LeaveToMenu(); return; }
+			}
+			else _overAt = -1;
 
 			// vue : arme rangée dans l'avion, en chute et à terre ; caméra à la troisième personne en chute
 			_weapons.Visible = !(plane || dive || down);

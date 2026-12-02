@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Nessun iscritto è nella lobby del torneo.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Iscritti insufficienti nella lobby del torneo ({0} su {1} richiesti).",
     "Absents du lobby au départ (abandon) : {0}.": "Assenti dalla lobby alla partenza (ritirati): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} squadra/e incompleta/e rimossa/e alla partenza. Assenti dalla lobby alla partenza (ritirati): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} squadra/e incompleta/e rimossa/e alla partenza. Assenti dalla lobby alla partenza (ritirati): {1}.",
+    "Retour au menu": "Torna al menu",
+    "Retour au lobby du tournoi": "Torna alla lobby del torneo",
+    "Retour au lobby du tournoi ({0})": "Torna alla lobby del torneo ({0})",
+    "Échap pour quitter": "Esc per uscire",
+    "Ton personnage : {0}": "Il tuo personaggio: {0}",
+    "Changer de personnage": "Cambia personaggio",
+    "Je ne suis plus prêt": "Non sono più pronto",
+    "Retire « Je suis présent » pour changer de personnage.": "Togli « Sono presente » per cambiare personaggio.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "La tua partita sta per iniziare: potrai cambiare personaggio al ritorno nella lobby."
 }

@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Turnīra priekštelpā nav neviena reģistrētā.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Turnīra priekštelpā nav pietiekami daudz reģistrēto ({0} no {1} nepieciešamajiem).",
     "Absents du lobby au départ (abandon) : {0}.": "Sākumā nebija priekštelpā (izstājušies): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Sākumā izņemtas nepilnīgas komandas: {0}. Sākumā nebija priekštelpā (izstājušies): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Sākumā izņemtas nepilnīgas komandas: {0}. Sākumā nebija priekštelpā (izstājušies): {1}.",
+    "Retour au menu": "Atpakaļ uz izvēlni",
+    "Retour au lobby du tournoi": "Atpakaļ uz turnīra priekštelpu",
+    "Retour au lobby du tournoi ({0})": "Atpakaļ uz turnīra priekštelpu ({0})",
+    "Échap pour quitter": "Esc, lai izietu",
+    "Ton personnage : {0}": "Tavs tēls: {0}",
+    "Changer de personnage": "Mainīt tēlu",
+    "Je ne suis plus prêt": "Es vairs neesmu gatavs",
+    "Retire « Je suis présent » pour changer de personnage.": "Noņem « Esmu klāt », lai mainītu tēlu.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Tava spēle sākas: tēlu varēsi mainīt, kad atgriezīsies priekštelpā."
 }

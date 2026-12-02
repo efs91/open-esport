@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Няма нито един записан в лобито на турнира.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Няма достатъчно записани в лобито на турнира ({0} от {1} необходими).",
     "Absents du lobby au départ (abandon) : {0}.": "Отсъстващи от лобито при старта (отказали се): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Премахнати непълни отбори при старта: {0}. Отсъстващи от лобито при старта (отказали се): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Премахнати непълни отбори при старта: {0}. Отсъстващи от лобито при старта (отказали се): {1}.",
+    "Retour au menu": "Обратно в менюто",
+    "Retour au lobby du tournoi": "Обратно в лобито на турнира",
+    "Retour au lobby du tournoi ({0})": "Обратно в лобито на турнира ({0})",
+    "Échap pour quitter": "Esc за изход",
+    "Ton personnage : {0}": "Твоят герой: {0}",
+    "Changer de personnage": "Смени героя",
+    "Je ne suis plus prêt": "Вече не съм готов",
+    "Retire « Je suis présent » pour changer de personnage.": "Махни « Тук съм », за да смениш героя.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Играта ти започва: можеш да смениш героя, когато се върнеш в лобито."
 }

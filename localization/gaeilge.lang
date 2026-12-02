@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Níl aon duine cláraithe i stocaireacht an chomórtais.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Níl go leor daoine cláraithe i stocaireacht an chomórtais ({0} as {1} a theastaíonn).",
     "Absents du lobby au départ (abandon) : {0}.": "Ní raibh siad sa stocaireacht ag an tús (tarraingthe siar): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Baineadh {0} foireann neamhiomlán ag an tús. Ní raibh siad sa stocaireacht ag an tús (tarraingthe siar): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Baineadh {0} foireann neamhiomlán ag an tús. Ní raibh siad sa stocaireacht ag an tús (tarraingthe siar): {1}.",
+    "Retour au menu": "Ar ais chuig an roghchlár",
+    "Retour au lobby du tournoi": "Ar ais chuig stocaireacht an chomórtais",
+    "Retour au lobby du tournoi ({0})": "Ar ais chuig stocaireacht an chomórtais ({0})",
+    "Échap pour quitter": "Esc chun imeacht",
+    "Ton personnage : {0}": "Do charachtar: {0}",
+    "Changer de personnage": "Athraigh carachtar",
+    "Je ne suis plus prêt": "Nílim réidh a thuilleadh",
+    "Retire « Je suis présent » pour changer de personnage.": "Bain « Táim i láthair » chun carachtar a athrú.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Tá do chluiche ag tosú: is féidir leat carachtar a athrú nuair a fhillfidh tú ar an stocaireacht."
 }

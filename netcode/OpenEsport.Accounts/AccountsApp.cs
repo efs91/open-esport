@@ -281,6 +281,7 @@ namespace OpenEsport.Accounts
 					"leave" => await tournaments.Leave(id, me),
 					"start" => await tournaments.Start(id, me),
 					"checkin" => tournaments.CheckIn(id, me),
+					"uncheckin" => tournaments.UncheckIn(id, me),
 					"opencheckin" => tournaments.OpenCheckIn(id, me),
 					"openlobby" => tournaments.OpenLobby(id, me),
 					"cancel" => await tournaments.Cancel(id, me),

@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Kein Angemeldeter ist in der Turnier-Lobby.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Nicht genug Angemeldete in der Turnier-Lobby ({0} von {1} erforderlich).",
     "Absents du lobby au départ (abandon) : {0}.": "Beim Start nicht in der Lobby (ausgeschieden): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} unvollständige(s) Team(s) beim Start entfernt. Beim Start nicht in der Lobby (ausgeschieden): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} unvollständige(s) Team(s) beim Start entfernt. Beim Start nicht in der Lobby (ausgeschieden): {1}.",
+    "Retour au menu": "Zurück zum Menü",
+    "Retour au lobby du tournoi": "Zurück zur Turnier-Lobby",
+    "Retour au lobby du tournoi ({0})": "Zurück zur Turnier-Lobby ({0})",
+    "Échap pour quitter": "Esc zum Verlassen",
+    "Ton personnage : {0}": "Deine Figur: {0}",
+    "Changer de personnage": "Figur wechseln",
+    "Je ne suis plus prêt": "Ich bin nicht mehr bereit",
+    "Retire « Je suis présent » pour changer de personnage.": "Nimm « Ich bin da » zurück, um die Figur zu wechseln.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Dein Spiel startet: Du kannst die Figur wechseln, wenn du zurück in der Lobby bist."
 }

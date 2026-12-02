@@ -18,6 +18,10 @@ namespace Openesport.Online
 		private ColorRect _zoneVignette;
 		private ProgressBar _reviveBar;
 		private Control _endPanel;
+		private Button _leave;
+		/// <summary>Texte du bouton de l'écran de fin (« Retour au lobby du tournoi » pour une partie de tournoi).</summary>
+		public void SetLeaveText(string text) => _leave.Text = text;
+		public bool EndShown => _endPanel.Visible;
 		private Label _endTitle, _endDetail;
 		private ColorRect _downVignette;
 		/// <summary>Appelé par le bouton « Retour au menu » de l'écran de fin de partie.</summary>
@@ -142,9 +146,9 @@ namespace Openesport.Online
 			_endDetail = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
 			_endDetail.AddThemeFontSizeOverride("font_size", 24);
 			endBox.AddChild(_endDetail);
-			var leave = new Button { Text = "Retour au menu", CustomMinimumSize = new Vector2(0, 50) };
-			leave.Pressed += () => OnLeave?.Invoke();
-			endBox.AddChild(leave);
+			_leave = new Button { Text = I18n.T("Retour au menu"), CustomMinimumSize = new Vector2(0, 50) };
+			_leave.Pressed += () => OnLeave?.Invoke();
+			endBox.AddChild(_leave);
 
 			_fullMap = new FullMap { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
 			_fullMap.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);

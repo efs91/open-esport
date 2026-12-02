@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Er is geen ingeschrevene in de toernooilobby.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Niet genoeg ingeschrevenen in de toernooilobby ({0} van de {1} vereist).",
     "Absents du lobby au départ (abandon) : {0}.": "Niet in de lobby bij de start (opgegeven): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} onvolledig(e) team(s) verwijderd bij de start. Niet in de lobby bij de start (opgegeven): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} onvolledig(e) team(s) verwijderd bij de start. Niet in de lobby bij de start (opgegeven): {1}.",
+    "Retour au menu": "Terug naar het menu",
+    "Retour au lobby du tournoi": "Terug naar de toernooilobby",
+    "Retour au lobby du tournoi ({0})": "Terug naar de toernooilobby ({0})",
+    "Échap pour quitter": "Esc om te verlaten",
+    "Ton personnage : {0}": "Je personage: {0}",
+    "Changer de personnage": "Personage wisselen",
+    "Je ne suis plus prêt": "Ik ben niet meer klaar",
+    "Retire « Je suis présent » pour changer de personnage.": "Haal « Ik ben er » weg om van personage te wisselen.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Je spel start: je kunt van personage wisselen als je terug bent in de lobby."
 }

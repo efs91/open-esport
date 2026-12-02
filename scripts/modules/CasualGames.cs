@@ -52,6 +52,13 @@ namespace Openesport.Modules
 				var root = ((SceneTree)Engine.GetMainLoop()).Root;
 				foreach (var name in new[] { "ModeScreen", "CharacterPanel", "PartyCharacterPanel", "LoadoutScreen", "MatchmakingScreen" }) root.GetNodeOrNull(name)?.QueueFree();
 				if (OpenEsport.Core.Modes.TryParse(mode, out var m)) { Openesport.Online.MatchSettings.Mode = m; Openesport.Online.MatchSettings.TeamSize = teamSize; }
+				// partie de tournoi (jouée ou regardée) : le personnage a été choisi dans le lobby du tournoi, on y va directement
+				if (Openesport.Menus.TournamentWatcher.ReturnToLobby != 0)
+				{
+					Openesport.Online.MatchSettings.AssignedHost = host; Openesport.Online.MatchSettings.AssignedPort = port;
+					StartGame("start_online_game");
+					return;
+				}
 				var panel = new Openesport.Menus.CharacterPanel { Name = "PartyCharacterPanel" };
 				panel.OnPlay = () =>
 				{

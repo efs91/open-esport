@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Turnyro laukiamajame nėra nė vieno užsiregistravusio.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Turnyro laukiamajame per mažai užsiregistravusių ({0} iš {1} reikalingų).",
     "Absents du lobby au départ (abandon) : {0}.": "Pradžioje nebuvo laukiamajame (pasitraukė): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Pradžioje pašalinta nepilnų komandų: {0}. Pradžioje nebuvo laukiamajame (pasitraukė): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Pradžioje pašalinta nepilnų komandų: {0}. Pradžioje nebuvo laukiamajame (pasitraukė): {1}.",
+    "Retour au menu": "Atgal į meniu",
+    "Retour au lobby du tournoi": "Atgal į turnyro laukiamąjį",
+    "Retour au lobby du tournoi ({0})": "Atgal į turnyro laukiamąjį ({0})",
+    "Échap pour quitter": "Esc – išeiti",
+    "Ton personnage : {0}": "Tavo veikėjas: {0}",
+    "Changer de personnage": "Keisti veikėją",
+    "Je ne suis plus prêt": "Aš jau nebepasiruošęs",
+    "Retire « Je suis présent » pour changer de personnage.": "Atšauk « Aš čia », kad pakeistum veikėją.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Tavo žaidimas prasideda: veikėją galėsi pakeisti grįžęs į laukiamąjį."
 }

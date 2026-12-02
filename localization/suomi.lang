@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Turnauksen aulassa ei ole yhtään ilmoittautunutta.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Turnauksen aulassa ei ole tarpeeksi ilmoittautuneita ({0}/{1} vaaditaan).",
     "Absents du lobby au départ (abandon) : {0}.": "Eivät olleet aulassa alussa (luovutus): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Alussa poistettiin vajaita joukkueita: {0}. Eivät olleet aulassa alussa (luovutus): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Alussa poistettiin vajaita joukkueita: {0}. Eivät olleet aulassa alussa (luovutus): {1}.",
+    "Retour au menu": "Takaisin valikkoon",
+    "Retour au lobby du tournoi": "Takaisin turnauksen aulaan",
+    "Retour au lobby du tournoi ({0})": "Takaisin turnauksen aulaan ({0})",
+    "Échap pour quitter": "Esc poistuu",
+    "Ton personnage : {0}": "Hahmosi: {0}",
+    "Changer de personnage": "Vaihda hahmoa",
+    "Je ne suis plus prêt": "En ole enää valmis",
+    "Retire « Je suis présent » pour changer de personnage.": "Poista « Olen paikalla » vaihtaaksesi hahmoa.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Pelisi alkaa: voit vaihtaa hahmoa palattuasi aulaan."
 }

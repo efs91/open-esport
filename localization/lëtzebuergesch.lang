@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Keen Ugemellten ass an der Lobby vum Tournoi.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Net genuch Ugemellt an der Lobby vum Tournoi ({0} vun {1} gefuerdert).",
     "Absents du lobby au départ (abandon) : {0}.": "Beim Start net an der Lobby (opginn): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} onvollstänneg Equipe(n) beim Start ewechgeholl. Beim Start net an der Lobby (opginn): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} onvollstänneg Equipe(n) beim Start ewechgeholl. Beim Start net an der Lobby (opginn): {1}.",
+    "Retour au menu": "Zréck an de Menü",
+    "Retour au lobby du tournoi": "Zréck an d'Lobby vum Tournoi",
+    "Retour au lobby du tournoi ({0})": "Zréck an d'Lobby vum Tournoi ({0})",
+    "Échap pour quitter": "Esc fir eraus ze goen",
+    "Ton personnage : {0}": "Däi Personnage: {0}",
+    "Changer de personnage": "Personnage wiesselen",
+    "Je ne suis plus prêt": "Ech sinn net méi prett",
+    "Retire « Je suis présent » pour changer de personnage.": "Huel « Ech sinn do » zréck, fir de Personnage ze wiesselen.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Däi Spill fänkt un: du kanns de Personnage wiesselen, wann s du zréck an der Lobby bass."
 }

@@ -198,7 +198,7 @@ namespace OpenEsport.Accounts
 		public void RemoveTournamentPlayer(long id, long account) => Run(c => { Exec(c, "DELETE FROM tournament_players WHERE tid = @i AND account = @a", ("@i", id), ("@a", account)); return 0; });
 
 		/// <summary>Présence confirmée pour toute l'équipe (même référence).</summary>
-		public void CheckInTournament(long id, int reference) => Run(c => { Exec(c, "UPDATE tournament_players SET checked_in = 1 WHERE tid = @i AND ref = @r", ("@i", id), ("@r", reference)); return 0; });
+		public void CheckInTournament(long id, int reference, bool present = true) => Run(c => { Exec(c, "UPDATE tournament_players SET checked_in = @v WHERE tid = @i AND ref = @r", ("@v", present ? 1 : 0), ("@i", id), ("@r", reference)); return 0; });
 
 		/// <summary>Tournois auxquels le compte est inscrit (non terminés).</summary>
 		public List<long> TournamentsOf(long account) => Run(c => Query(c, "SELECT p.tid FROM tournament_players p JOIN tournaments t ON t.id = p.tid WHERE p.account = @a AND t.state NOT IN ('done', 'cancelled')", r => r.GetInt64(0), ("@a", account)));

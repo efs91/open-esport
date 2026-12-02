@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Niciun înscris nu e în lobby-ul turneului.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Prea puțini înscriși în lobby-ul turneului ({0} din {1} necesari).",
     "Absents du lobby au départ (abandon) : {0}.": "Absenți din lobby la start (retrași): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} echipă(e) incompletă(e) eliminată(e) la start. Absenți din lobby la start (retrași): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} echipă(e) incompletă(e) eliminată(e) la start. Absenți din lobby la start (retrași): {1}.",
+    "Retour au menu": "Înapoi la meniu",
+    "Retour au lobby du tournoi": "Înapoi la lobby-ul turneului",
+    "Retour au lobby du tournoi ({0})": "Înapoi la lobby-ul turneului ({0})",
+    "Échap pour quitter": "Esc pentru a ieși",
+    "Ton personnage : {0}": "Personajul tău: {0}",
+    "Changer de personnage": "Schimbă personajul",
+    "Je ne suis plus prêt": "Nu mai sunt pregătit",
+    "Retire « Je suis présent » pour changer de personnage.": "Retrage « Sunt prezent » ca să schimbi personajul.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Partida ta pornește: poți schimba personajul când revii în lobby."
 }

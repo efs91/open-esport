@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "W poczekalni turnieju nie ma żadnego zapisanego.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Za mało zapisanych w poczekalni turnieju ({0} z {1} wymaganych).",
     "Absents du lobby au départ (abandon) : {0}.": "Nieobecni w poczekalni na starcie (wycofani): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Usunięte na starcie niepełne drużyny: {0}. Nieobecni w poczekalni na starcie (wycofani): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Usunięte na starcie niepełne drużyny: {0}. Nieobecni w poczekalni na starcie (wycofani): {1}.",
+    "Retour au menu": "Powrót do menu",
+    "Retour au lobby du tournoi": "Powrót do poczekalni turnieju",
+    "Retour au lobby du tournoi ({0})": "Powrót do poczekalni turnieju ({0})",
+    "Échap pour quitter": "Esc, aby wyjść",
+    "Ton personnage : {0}": "Twoja postać: {0}",
+    "Changer de personnage": "Zmień postać",
+    "Je ne suis plus prêt": "Już nie jestem gotowy",
+    "Retire « Je suis présent » pour changer de personnage.": "Wycofaj « Jestem obecny », aby zmienić postać.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Twoja gra się zaczyna: postać zmienisz po powrocie do poczekalni."
 }

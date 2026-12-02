@@ -1180,5 +1180,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "No registered player is in the tournament lobby.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Not enough registered players in the tournament lobby ({0} of {1} required).",
     "Absents du lobby au départ (abandon) : {0}.": "Not in the lobby at the start (withdrawn): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} incomplete team(s) removed at the start. Not in the lobby at the start (withdrawn): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} incomplete team(s) removed at the start. Not in the lobby at the start (withdrawn): {1}.",
+    "Retour au menu": "Back to menu",
+    "Retour au lobby du tournoi": "Back to the tournament lobby",
+    "Retour au lobby du tournoi ({0})": "Back to the tournament lobby ({0})",
+    "Échap pour quitter": "Esc to leave",
+    "Ton personnage : {0}": "Your character: {0}",
+    "Changer de personnage": "Change character",
+    "Je ne suis plus prêt": "I'm not ready anymore",
+    "Retire « Je suis présent » pour changer de personnage.": "Remove “I'm here” to change character.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Your game is starting: you can change character when you're back in the lobby."
 }

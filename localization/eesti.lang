@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Turniiri fuajees pole ühtegi registreerunut.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Turniiri fuajees pole piisavalt registreerunuid ({0}, vaja {1}).",
     "Absents du lobby au départ (abandon) : {0}.": "Alguses fuajeest puudu (loobunud): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Alguses eemaldati {0} poolikut meeskonda. Alguses fuajeest puudu (loobunud): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Alguses eemaldati {0} poolikut meeskonda. Alguses fuajeest puudu (loobunud): {1}.",
+    "Retour au menu": "Tagasi menüüsse",
+    "Retour au lobby du tournoi": "Tagasi turniiri fuajeesse",
+    "Retour au lobby du tournoi ({0})": "Tagasi turniiri fuajeesse ({0})",
+    "Échap pour quitter": "Esc lahkumiseks",
+    "Ton personnage : {0}": "Sinu tegelane: {0}",
+    "Changer de personnage": "Vaheta tegelast",
+    "Je ne suis plus prêt": "Ma pole enam valmis",
+    "Retire « Je suis présent » pour changer de personnage.": "Tühista « Olen kohal », et tegelast vahetada.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Sinu mäng algab: tegelast saad vahetada, kui oled fuajeesse tagasi jõudnud."
 }

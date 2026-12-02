@@ -334,6 +334,18 @@ namespace OpenEsport.Accounts
 			return TournamentResult.Ok(t.Id);
 		}
 
+		/// <summary>Retire son « je suis présent » avant le départ (pour changer de personnage, par exemple) ; sans nouveau check-in, l'équipe sera retirée au départ.</summary>
+		public TournamentResult UncheckIn(long tournament, long account)
+		{
+			var t = _store.Tournament(tournament);
+			if (t == null) return TournamentResult.Fail("Tournoi introuvable.");
+			if (t.State != "open") return TournamentResult.Fail("Le tournoi a commencé.");
+			var mine = _store.TournamentEntries(t.Id).FirstOrDefault(p => p.Account == account);
+			if (mine.Account == 0) return TournamentResult.Fail("Tu n'es pas inscrit à ce tournoi.");
+			_store.CheckInTournament(t.Id, mine.Reference, present: false);
+			return TournamentResult.Ok(t.Id);
+		}
+
 		// ------------------------------------------------------------------ départ, annulation
 
 		/// <summary>L'organisateur annule son tournoi (avant la fin) ; la compétition ManageComp est supprimée.</summary>

@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "L-ebda reġistrat mhu fil-lobby tat-tournament.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "M'hemmx biżżejjed reġistrati fil-lobby tat-tournament ({0} minn {1} meħtieġa).",
     "Absents du lobby au départ (abandon) : {0}.": "Mhux fil-lobby fil-bidu (irtiraw): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} tim(ijiet) mhux kompluti tneħħew fil-bidu. Mhux fil-lobby fil-bidu (irtiraw): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} tim(ijiet) mhux kompluti tneħħew fil-bidu. Mhux fil-lobby fil-bidu (irtiraw): {1}.",
+    "Retour au menu": "Lura għall-menu",
+    "Retour au lobby du tournoi": "Lura għal-lobby tat-tournament",
+    "Retour au lobby du tournoi ({0})": "Lura għal-lobby tat-tournament ({0})",
+    "Échap pour quitter": "Esc biex toħroġ",
+    "Ton personnage : {0}": "Il-karattru tiegħek: {0}",
+    "Changer de personnage": "Ibdel il-karattru",
+    "Je ne suis plus prêt": "M'għadnix lest",
+    "Retire « Je suis présent » pour changer de personnage.": "Neħħi « Jien preżenti » biex tibdel il-karattru.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Il-logħba tiegħek qed tibda: tista' tibdel il-karattru meta terġa' lura fil-lobby."
 }

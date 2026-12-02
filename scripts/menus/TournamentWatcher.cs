@@ -76,12 +76,22 @@ namespace Openesport.Menus
 			Error = error;
 		}
 
-		private static bool InGame => OnlineGame.Instance != null && GodotObject.IsInstanceValid(OnlineGame.Instance);
+		public static bool InGame => OnlineGame.Instance != null && GodotObject.IsInstanceValid(OnlineGame.Instance);
+
+		/// <summary>Entre le lobby et la partie (recherche du serveur, choix du personnage) : ni retour au lobby, ni nouvelle partie.</summary>
+		private bool Launching
+		{
+			get
+			{
+				var root = GetTree().Root;
+				return root.GetNodeOrNull("MatchmakingScreen") != null || root.GetNodeOrNull("PartyCharacterPanel") != null;
+			}
+		}
 
 		/// <summary>La partie de tournoi est finie (ou on l'a quittée) : retour au lobby du tournoi.</summary>
 		private void CheckReturn()
 		{
-			if (ReturnToLobby == 0 || InGame || GetTree().Root.GetNodeOrNull("MatchmakingScreen") != null) return;
+			if (ReturnToLobby == 0 || InGame || Launching) return;
 			long id = ReturnToLobby;
 			ReturnToLobby = 0;
 			if (AccountClient.LoggedIn) TournamentLobbyScreen.Open(this, id);
@@ -105,7 +115,7 @@ namespace Openesport.Menus
 				HideBanner();
 				if (next.State == "open" && now < next.LobbyAt) return;
 				Handled(next.Id);
-				if (TournamentLobbyScreen.OpenId != next.Id && GetTree().Root.GetNodeOrNull("MatchmakingScreen") == null) TournamentLobbyScreen.Open(this, next.Id);
+				if (TournamentLobbyScreen.OpenId != next.Id && !Launching) TournamentLobbyScreen.Open(this, next.Id);
 				return;
 			}
 			// déjà dans une partie (ou en observateur) de ce tournoi : on reviendra au lobby à la fin

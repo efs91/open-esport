@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Κανένας εγγεγραμμένος δεν είναι στο λόμπι του τουρνουά.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Δεν υπάρχουν αρκετοί εγγεγραμμένοι στο λόμπι του τουρνουά ({0} από {1} απαιτούμενους).",
     "Absents du lobby au départ (abandon) : {0}.": "Απόντες από το λόμπι στην έναρξη (αποχώρηση): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Αφαιρέθηκαν {0} ελλιπείς ομάδες στην έναρξη. Απόντες από το λόμπι στην έναρξη (αποχώρηση): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Αφαιρέθηκαν {0} ελλιπείς ομάδες στην έναρξη. Απόντες από το λόμπι στην έναρξη (αποχώρηση): {1}.",
+    "Retour au menu": "Επιστροφή στο μενού",
+    "Retour au lobby du tournoi": "Επιστροφή στο λόμπι του τουρνουά",
+    "Retour au lobby du tournoi ({0})": "Επιστροφή στο λόμπι του τουρνουά ({0})",
+    "Échap pour quitter": "Esc για έξοδο",
+    "Ton personnage : {0}": "Ο χαρακτήρας σου: {0}",
+    "Changer de personnage": "Αλλαγή χαρακτήρα",
+    "Je ne suis plus prêt": "Δεν είμαι πια έτοιμος",
+    "Retire « Je suis présent » pour changer de personnage.": "Αφαίρεσε το « Είμαι παρών » για να αλλάξεις χαρακτήρα.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Το παιχνίδι σου ξεκινά: θα αλλάξεις χαρακτήρα όταν επιστρέψεις στο λόμπι."
 }

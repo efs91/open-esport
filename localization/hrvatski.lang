@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Nijedan prijavljeni nije u predvorju turnira.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Nema dovoljno prijavljenih u predvorju turnira ({0} od {1} potrebnih).",
     "Absents du lobby au départ (abandon) : {0}.": "Nisu bili u predvorju na početku (odustali): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Na početku uklonjeno nepotpunih timova: {0}. Nisu bili u predvorju na početku (odustali): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Na početku uklonjeno nepotpunih timova: {0}. Nisu bili u predvorju na početku (odustali): {1}.",
+    "Retour au menu": "Natrag u izbornik",
+    "Retour au lobby du tournoi": "Natrag u predvorje turnira",
+    "Retour au lobby du tournoi ({0})": "Natrag u predvorje turnira ({0})",
+    "Échap pour quitter": "Esc za izlaz",
+    "Ton personnage : {0}": "Tvoj lik: {0}",
+    "Changer de personnage": "Promijeni lika",
+    "Je ne suis plus prêt": "Više nisam spreman",
+    "Retire « Je suis présent » pour changer de personnage.": "Ukloni « Prisutan sam » da promijeniš lika.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Tvoja igra počinje: lika možeš promijeniti kad se vratiš u predvorje."
 }

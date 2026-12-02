@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Ingen tilmeldte er i turneringens lobby.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Ikke nok tilmeldte i turneringens lobby ({0} af {1} krævet).",
     "Absents du lobby au départ (abandon) : {0}.": "Ikke i lobbyen ved start (udgået): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} ufuldstændige hold fjernet ved start. Ikke i lobbyen ved start (udgået): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "{0} ufuldstændige hold fjernet ved start. Ikke i lobbyen ved start (udgået): {1}.",
+    "Retour au menu": "Tilbage til menuen",
+    "Retour au lobby du tournoi": "Tilbage til turneringens lobby",
+    "Retour au lobby du tournoi ({0})": "Tilbage til turneringens lobby ({0})",
+    "Échap pour quitter": "Esc for at forlade",
+    "Ton personnage : {0}": "Din figur: {0}",
+    "Changer de personnage": "Skift figur",
+    "Je ne suis plus prêt": "Jeg er ikke klar længere",
+    "Retire « Je suis présent » pour changer de personnage.": "Fjern « Jeg er her » for at skifte figur.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "Dit spil starter: du kan skifte figur, når du er tilbage i lobbyen."
 }

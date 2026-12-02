@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "Egy nevező sincs a verseny várójában.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "Nincs elég nevező a verseny várójában ({0} a szükséges {1}-ből).",
     "Absents du lobby au départ (abandon) : {0}.": "Induláskor nem voltak a váróban (feladták): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Induláskor eltávolított hiányos csapatok: {0}. Induláskor nem voltak a váróban (feladták): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "Induláskor eltávolított hiányos csapatok: {0}. Induláskor nem voltak a váróban (feladták): {1}.",
+    "Retour au menu": "Vissza a menübe",
+    "Retour au lobby du tournoi": "Vissza a verseny várójába",
+    "Retour au lobby du tournoi ({0})": "Vissza a verseny várójába ({0})",
+    "Échap pour quitter": "Esc: kilépés",
+    "Ton personnage : {0}": "A karaktered: {0}",
+    "Changer de personnage": "Karakter cseréje",
+    "Je ne suis plus prêt": "Már nem vagyok kész",
+    "Retire « Je suis présent » pour changer de personnage.": "Vond vissza a « Itt vagyok » jelzést a karaktercseréhez.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "A játékod indul: a karakteredet a váróba visszatérve cserélheted."
 }

@@ -157,6 +157,7 @@ namespace Openesport.Menus
 
 		public override void _Input(InputEvent e)
 		{
+			if (GetTree().Root.GetNodeOrNull(CharacterNode) != null) return;          // Échap ferme le choix du personnage, pas le lobby
 			if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && !_chatField.HasFocus()) { Close(); GetViewport().SetInputAsHandled(); }
 		}
 
@@ -241,7 +242,7 @@ namespace Openesport.Menus
 			var g = d?.Summary;
 			if (g == null) return;
 			string sig = JsonSerializer.Serialize(d) + JsonSerializer.Serialize(_lobby.Live) + string.Join(",", _lobby.Present) + _lobby.CanChat + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 20)
-				+ (_mine == null ? "-" : _mine.Tag + _mine.Ready);
+				+ (_mine == null ? "-" : _mine.Tag + _mine.Ready) + "|" + CharacterLibrary.SelectedIndex + (CharacterLibrary.All.Count > 0 ? CharacterLibrary.Selected.Name : "");
 			_chatField.PlaceholderText = _lobby.CanChat ? I18n.T("Écrire un message…") : I18n.T("Réservé aux inscrits et aux observateurs");
 			_send.Disabled = !_lobby.CanChat;
 			_chatField.Editable = _lobby.CanChat;
@@ -299,10 +300,11 @@ namespace Openesport.Menus
 		/// </summary>
 		private bool AutoLaunch()
 		{
-			if (_mine == null || !_mine.Ready) return false;
+			if (_mine == null || !_mine.Ready || TournamentWatcher.InGame) return false;
 			double now = Time.GetTicksMsec() / 1000.0;
 			if (Launched.TryGetValue(_mine.Tag, out double at) && now - at < RelaunchSeconds) return false;
 			Launched[_mine.Tag] = now;
+			GetTree().Root.GetNodeOrNull(CharacterNode)?.QueueFree();          // personnage en cours de choix : celui déjà choisi part en partie
 			TournamentsScreen.PlayTournament(this, Id, _mine);
 			return true;
 		}
@@ -319,7 +321,9 @@ namespace Openesport.Menus
 				if (g.Joined) box.AddChild(Text(g.CheckInOpen ? (g.CheckedIn ? I18n.T("Présence confirmée : rendez-vous au départ.") : I18n.T("Le check-in est ouvert : confirme ta présence avant le départ."))
 					: I18n.T("Tu es inscrit. Le tournoi commence {0}.", TournamentsScreen.Countdown(g.StartAt))));
 				else if (g.IsObserver) box.AddChild(Text(I18n.T("Tu es observateur : tu pourras regarder les parties en cours depuis ce lobby.")));
+				if (g.Joined) box.AddChild(CharacterRow(g.CheckInOpen && g.CheckedIn, I18n.T("Retire « Je suis présent » pour changer de personnage.")));
 				if (g.Joined && g.CheckInOpen && !g.CheckedIn) box.AddChild(Big(I18n.T("✔ Je suis présent"), () => Act(SocialClient.TournamentActionAsync(id, "checkin"))));
+				if (g.Joined && g.CheckInOpen && g.CheckedIn) box.AddChild(Small(I18n.T("Je ne suis plus prêt"), () => Act(SocialClient.TournamentActionAsync(id, "uncheckin"))));
 				if (g.IsOwner) box.AddChild(CallButton(g));
 				if (g.IsOwner && !g.CheckInOpen) box.AddChild(Small(I18n.T("Ouvrir le check-in maintenant"), () => Act(SocialClient.TournamentActionAsync(id, "opencheckin"))));
 				if (g.Joined) box.AddChild(TournamentFlow.Line(I18n.T("Reste dans ce lobby : au départ, ta partie se lance toute seule. Un inscrit absent du lobby au départ compte comme abandon."), 13, MenuStyle.Muted));
@@ -331,13 +335,45 @@ namespace Openesport.Menus
 			}
 			else if (g.State == "running")
 			{
-				if (g.Joined) box.AddChild(Text(MineText(g)));
+				if (g.Joined)
+				{
+					box.AddChild(Text(MineText(g)));
+					box.AddChild(CharacterRow(_mine != null && _mine.Ready, I18n.T("Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.")));
+				}
 				if (g.IsObserver) box.AddChild(Text(I18n.T("Observateur : clique sur « Regarder » à côté d'une partie en cours.")));
 				if (g.IsOwner) box.AddChild(CallButton(g));
 			}
 			else box.AddChild(Text(TournamentsScreen.StateLabel(g)));
 			if (!string.IsNullOrWhiteSpace(g.Note)) box.AddChild(TournamentFlow.Line(I18n.Server(g.Note), 14, new Color(1f, 0.75f, 0.4f)));
 			_left.AddChild(box);
+		}
+
+		private const string CharacterNode = "CharacterPanel";
+
+		/// <summary>
+		/// Mon personnage pour les parties du tournoi (plus de choix au lancement de chaque partie) : on le change depuis le lobby, sauf une fois
+		/// « présent » avant le départ (<paramref name="locked"/>) ou quand la partie se lance.
+		/// </summary>
+		private Control CharacterRow(bool locked, string lockedHint)
+		{
+			var box = new VBoxContainer();
+			box.AddThemeConstantOverride("separation", 4);
+			string name = CharacterLibrary.All.Count > 0 ? CharacterLibrary.Selected.Name : "";
+			box.AddChild(TournamentFlow.Line(I18n.T("Ton personnage : {0}", name), 15, MenuStyle.Cyan));
+			var change = Small(I18n.T("Changer de personnage"), OpenCharacters);
+			change.Disabled = locked;
+			box.AddChild(change);
+			if (locked) box.AddChild(TournamentFlow.Line(lockedHint, 13, MenuStyle.Muted));
+			return box;
+		}
+
+		private void OpenCharacters()
+		{
+			var root = GetTree().Root;
+			if (root.GetNodeOrNull(CharacterNode) != null) return;
+			var panel = new CharacterPanel { Name = CharacterNode };
+			panel.TreeExited += () => { if (IsInstanceValid(this)) { _signature = ""; Input.MouseMode = Input.MouseModeEnum.Visible; Rebuild(); } };
+			root.AddChild(panel);
 		}
 
 		/// <summary>Où en est ma prochaine partie : elle se lance, elle attend mon adversaire, ou je n'ai plus rien à jouer dans l'étape.</summary>

@@ -1177,5 +1177,14 @@
     "Aucun inscrit dans le lobby du tournoi.": "لا يوجد أي مسجّل في ردهة البطولة.",
     "Pas assez d'inscrits dans le lobby du tournoi ({0} sur {1} demandés).": "عدد المسجّلين في ردهة البطولة غير كافٍ ({0} من {1} مطلوبين).",
     "Absents du lobby au départ (abandon) : {0}.": "غائبون عن الردهة عند البدء (انسحاب): {0}.",
-    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "أُزيلت فرق ناقصة عند البدء: {0}. غائبون عن الردهة عند البدء (انسحاب): {1}."
+    "{0} équipe(s) incomplète(s) retirée(s) au départ. Absents du lobby au départ (abandon) : {1}.": "أُزيلت فرق ناقصة عند البدء: {0}. غائبون عن الردهة عند البدء (انسحاب): {1}.",
+    "Retour au menu": "العودة إلى القائمة",
+    "Retour au lobby du tournoi": "العودة إلى ردهة البطولة",
+    "Retour au lobby du tournoi ({0})": "العودة إلى ردهة البطولة ({0})",
+    "Échap pour quitter": "Esc للخروج",
+    "Ton personnage : {0}": "شخصيتك: {0}",
+    "Changer de personnage": "تغيير الشخصية",
+    "Je ne suis plus prêt": "لم أعد جاهزًا",
+    "Retire « Je suis présent » pour changer de personnage.": "أزل « أنا حاضر » لتغيير الشخصية.",
+    "Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.": "مباراتك تبدأ: يمكنك تغيير الشخصية عند عودتك إلى الردهة."
 }

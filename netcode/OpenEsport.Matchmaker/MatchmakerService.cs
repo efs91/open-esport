@@ -239,10 +239,32 @@ namespace OpenEsport.Matchmaker
 				{
 					using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Post, AccountsUrl.TrimEnd('/') + "/internal/tournament-live") { Content = new System.Net.Http.StringContent(json, Encoding.UTF8, "application/json") };
 					req.Headers.Add("X-Server-Key", AccountsKey);
-					using var _ = await Http.SendAsync(req);
+					using var res = await Http.SendAsync(req);
+					if (res.IsSuccessStatusCode) StopHalted(await res.Content.ReadAsStringAsync());
 				}
 				catch (Exception) { }
 			});
+		}
+
+		/// <summary>Le service de comptes répond par les tournois dont l'organisateur a arrêté l'étape : leurs serveurs sont coupés (les joueurs reviennent au lobby).</summary>
+		public void StopHalted(string body)
+		{
+			List<long> halted;
+			try
+			{
+				var doc = System.Text.Json.JsonDocument.Parse(body).RootElement;
+				if (!doc.TryGetProperty("stop", out var stop) || stop.ValueKind != System.Text.Json.JsonValueKind.Array) return;
+				halted = stop.EnumerateArray().Select(x => x.GetInt64()).ToList();
+			}
+			catch (Exception) { return; }
+			if (halted.Count == 0) return;
+			List<string> names;
+			lock (_servers) names = _servers.Where(s => s.Spec.Tournament > 0 && halted.Contains(s.Spec.Tournament)).Select(s => s.Spec.Name).ToList();
+			foreach (var name in names)
+			{
+				Log($"Étape de tournoi arrêtée par l'organisateur : arrêt de {name}");
+				StopServer(name);
+			}
 		}
 
 		/// <summary>Statistiques d'utilisation (JSON) demandées au service de comptes pour le tableau de bord ; null s'il ne répond pas.</summary>

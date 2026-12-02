@@ -270,7 +270,7 @@ namespace OpenEsport.Server
 		{
 			var m = new MatchStatus
 			{
-				Phase = Phase, Lobby = (byte)Math.Min(255, _humans.Count), Needed = (byte)Math.Min(255, _opt.MinPlayers),
+				Phase = Phase, Lobby = (byte)Math.Min(255, _humans.Count), Needed = (byte)Math.Min(255, _tournamentAllowed != null && _tournamentAllowed.Count > 0 ? _tournamentAllowed.Count : _opt.MinPlayers),      // tournoi : les inscrits attendus
 				Countdown = (byte)(_countdown > 0f ? Math.Min(255, (int)Math.Ceiling(_countdown)) : 0),
 				PlayersAlive = (ushort)PlayersAliveCount(), TeamsAlive = (byte)Math.Min(255, TeamsAliveCount()), TeamSize = (byte)_m.TeamSize,
 				Kills = (ushort)Math.Min(65535, p.Kills), Damage = (ushort)Math.Min(65535f, p.DamageDealt),

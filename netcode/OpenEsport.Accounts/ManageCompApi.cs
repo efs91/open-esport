@@ -447,6 +447,22 @@ namespace OpenEsport.Accounts
 			await One(m.RefB, scoreB, !aWins);
 		}
 
+		/// <summary>Efface la place d'un joueur dans une manche d'un lobby (étape recommencée).</summary>
+		public async Task ClearFinish(string contest, int stage, int lobbyIndex, int race, int reference)
+			=> await Send(HttpMethod.Post, $"/api/contests/{contest}/stages/{stage}", new { action = "finish", lobby = lobbyIndex, race, player = reference, value = "" });
+
+		/// <summary>Efface le score d'un match (étape recommencée) : il redevient à jouer.</summary>
+		public async Task ClearMatch(string contest, DuelMatch m)
+		{
+			foreach (int reference in new[] { m.RefA, m.RefB })
+			{
+				object body = m.Kind == "pool"
+					? new { action = "score", pool = m.Pool, match = m.Match, fencer = reference, value = "" }
+					: (object)new { action = "score", set = m.Set, node = m.Node, fencer = reference, value = "" };
+				await Send(HttpMethod.Post, $"/api/contests/{contest}/stages/{m.Stage}", body);
+			}
+		}
+
 		/// <summary>Abandon d'un participant dans une poule (ses matchs restants sont perdus) ou dans un match de tableau (son adversaire passe).</summary>
 		public async Task Abandon(string contest, DuelMatch m, int reference)
 		{

@@ -181,6 +181,9 @@ namespace Openesport.Online
 		/// <summary>Légende de la grande carte : symboles du dessin de <paramref name="map"/> (nom du fichier) et, en battle royale, avion et zone.</summary>
 		public void SetLegend(string map, bool royale) => _fullMap.SetLegend(map, royale);
 
+		/// <summary>Partie de tournoi : infos affichées sur l'écran de chargement et la salle d'attente (tournoi, étape, adversaires).</summary>
+		public void SetTournamentInfo(List<string> lines) { _fullMap.Info = lines ?? new List<string>(); _fullMap.QueueRedraw(); }
+
 		/// <summary>Véhicules (mode Contrôle) sur la minimap et la grande carte.</summary>
 		public void SetVehicles(List<VehicleMark> vehicles) { _radar.SetVehicles(vehicles); if (_fullMap.Visible) _fullMap.SetVehicles(vehicles); }
 
@@ -713,6 +716,40 @@ namespace Openesport.Online
 			DrawLegend(origin, side, vp);
 		}
 
+		/// <summary>Partie de tournoi : le tournoi, l'étape, l'adversaire ou les adversaires (première ligne : le titre).</summary>
+		public List<string> Info = new();
+
+		/// <summary>Cadre des infos du tournoi (lignes coupées à la largeur) ; retourne sa hauteur.</summary>
+		private float DrawInfo(Vector2 pos, float w, int fs, bool outside)
+		{
+			var font = ThemeDB.FallbackFont;
+			float row = fs + 8f, textW = w - 20f;
+			var lines = new List<(string text, bool head)>();
+			for (int i = 0; i < Info.Count; i++)
+			{
+				string current = "";
+				foreach (var word in (Info[i] ?? "").Split(' '))
+				{
+					string next = current.Length == 0 ? word : current + " " + word;
+					if (current.Length > 0 && font.GetStringSize(next, HorizontalAlignment.Left, -1, fs).X > textW) { lines.Add((current, i == 0)); current = word; }
+					else current = next;
+				}
+				if (current.Length > 0) lines.Add((current, i == 0));
+			}
+			float h = (lines.Count + 1) * row + 12f;
+			DrawRect(new Rect2(pos, new Vector2(w, h)), new Color(0.02f, 0.03f, 0.05f, outside ? 0.7f : 0.85f));
+			DrawRect(new Rect2(pos, new Vector2(w, h)), new Color(1f, 0.85f, 0.35f, 0.6f), false, 1.5f);
+			float y = pos.Y + 6f;
+			DrawString(font, new Vector2(pos.X + 10f, y + fs), I18n.T("TOURNOI"), HorizontalAlignment.Left, textW, fs + 1, new Color(1f, 0.93f, 0.55f));
+			y += row;
+			foreach (var (text, head) in lines)
+			{
+				DrawString(font, new Vector2(pos.X + 10f, y + fs), text, HorizontalAlignment.Left, textW, fs, head ? new Color(0.55f, 0.85f, 1f) : Colors.White);
+				y += row;
+			}
+			return h;
+		}
+
 		/// <summary>Légende à droite de la carte (ou par-dessus son coin haut droit si l'écran est trop étroit).</summary>
 		private void DrawLegend(Vector2 origin, float side, Vector2 vp)
 		{
@@ -725,6 +762,7 @@ namespace Openesport.Online
 			float w = outside ? Mathf.Min(room, 440f) : Mathf.Min(300f, side * 0.45f);
 			float h = (_legend.Count + _common.Count + 1 + (_legend.Count > 0 ? 0.35f : 0f)) * row + 16f;
 			var pos = outside ? new Vector2(origin.X + side + 16f, origin.Y) : new Vector2(origin.X + side - w - 8f, origin.Y + 8f);
+			if (Loading && Info.Count > 0) pos.Y += DrawInfo(pos, w, fs, outside) + 10f;      // partie de tournoi : où on en est et contre qui, au-dessus de la légende
 			DrawRect(new Rect2(pos, new Vector2(w, h)), new Color(0.02f, 0.03f, 0.05f, outside ? 0.7f : 0.85f));
 			DrawRect(new Rect2(pos, new Vector2(w, h)), new Color(1, 1, 1, 0.35f), false, 1.5f);
 			float y = pos.Y + 8f;

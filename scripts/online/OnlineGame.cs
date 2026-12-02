@@ -147,7 +147,12 @@ namespace Openesport.Online
 			Client.Disconnected += reason => { _disconnectReason = reason; _hud.SetStatus(I18n.T("Déconnecté : {0}", I18n.T(reason)), 0f); };
 			_hud.OnLeave = LeaveToMenu;
 			// partie de tournoi : la fin ramène au lobby du tournoi (TournamentWatcher)
-			if (Openesport.Menus.TournamentWatcher.ReturnToLobby != 0) _hud.SetLeaveText(I18n.T("Retour au lobby du tournoi"));
+			if (Openesport.Menus.TournamentWatcher.ReturnToLobby != 0)
+			{
+				_hud.SetLeaveText(I18n.T("Retour au lobby du tournoi"));
+				_hud.SetTournamentInfo(MatchSettings.TournamentInfo);
+			}
+			MatchSettings.TournamentInfo = null;
 			Client.ErrorLog = e => GD.PrintErr("[OnlineGame] erreur de traitement d'un paquet : " + e);
 			// reprise de partie : retenue tant qu'on y joue (voir MatchSettings.TryResume)
 			Client.Joined += () => { if (!Spectating) MatchSettings.RememberMatch(host, port); _resumeClock = 0f; };
@@ -960,7 +965,7 @@ namespace Openesport.Online
 			var st = Client.Predicted;
 			var m = Client.Match;
 			bool royale = Client.MatchKnown;
-			_hud.SetLegend(_mapName, royale);
+			_hud.SetLegend(_mapName, royale && !Client.ModeKnown);      // avion et zone : battle royale seulement
 			bool plane = st.Stance == Stance.Plane, dive = st.Stance == Stance.Diving, down = st.Stance == Stance.Downed;
 			double now = Time.GetTicksMsec() / 1000.0;
 			if (_joinedAt < 0) _joinedAt = now;

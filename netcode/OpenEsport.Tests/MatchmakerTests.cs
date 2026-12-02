@@ -146,6 +146,24 @@ namespace OpenEsport.Tests
 		}
 
 		[Fact]
+		public void Stage_Halted_By_The_Organiser_Stops_Only_That_Tournament_Servers()
+		{
+			var (svc, launcher, cts, mm) = Start();
+			try
+			{
+				string v = Protocol.Version.ToString();
+				Assert.StartsWith("MM!WAIT", svc.HandleRequest($"MM?|{v}|1|tdm|1|TD5:p0m0"));
+				Assert.StartsWith("MM!WAIT", svc.HandleRequest($"MM?|{v}|1|tdm|1|TD6:p0m0"));
+				Assert.Equal(2, launcher.Launched.Count);
+				svc.StopHalted("{\"ok\":true,\"stop\":[5]}");                       // réponse du service de comptes : l'étape du tournoi 5 est arrêtée
+				Assert.Equal(new[] { launcher.Launched[0].Name }, launcher.Stopped);
+				svc.StopHalted("{\"ok\":true}");                                    // ancien service : rien à arrêter
+				Assert.Single(launcher.Stopped);
+			}
+			finally { cts.Cancel(); svc.StopAll(); }
+		}
+
+		[Fact]
 		public void Each_Mode_Gets_Its_Own_Named_Server_With_Its_Own_Team_Size_And_Player_Count()
 		{
 			var (svc, launcher, cts, mm) = Start();

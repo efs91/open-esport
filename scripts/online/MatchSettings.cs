@@ -189,6 +189,8 @@ namespace Openesport.Online
 		/// <summary>Serveur attribué par le matchmaking pour la partie qui va démarrer.</summary>
 		/// <summary>Prochaine partie rejointe en observateur de ce tournoi (0 : on joue). Remis à zéro au lancement de la partie.</summary>
 		public static long SpectateTournament;
+		/// <summary>Partie de tournoi à lancer : le tournoi, l'étape, les adversaires (affichés en salle d'attente) ; lues une fois par la partie.</summary>
+		public static System.Collections.Generic.List<string> TournamentInfo;
 		public static string AssignedHost;
 		public static int AssignedPort;
 	}

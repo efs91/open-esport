@@ -27,7 +27,7 @@ namespace OpenEsport.Tests
 		private (TournamentService svc, AccountStore store, long owner, long a, long b, long watcher) Setup()
 		{
 			var store = new AccountStore(_db);
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(new FakeManageComp { Races = 2 }), "http://fake", "clef-test")) { AbsentAbandon = false };
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(new FakeManageComp { Races = 2 }), "http://fake", "clef-test")) { AbsentAbandon = false, OrganizerValidates = false };
 			long Make(string l) => store.CreateAccount(l, new byte[] { 1 }, new byte[] { 1 }, 1);
 			return (svc, store, Make("orga"), Make("alice"), Make("bob"), Make("arbitre"));
 		}

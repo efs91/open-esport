@@ -242,6 +242,11 @@ Carte « Relais » du Deathmatch : `python tools/map/gen_relais_map.py` (premier
      **Plus de bouton « Jouer »** : le lobby du tournoi lit `/api/tournaments/{id}/me` toutes les 3 s et lance seul la partie quand `ready` est vrai. Un match n'est prêt que si ses
      deux camps sont libres : d'abord les matchs en cours (rapportés par le matchmaking) ou envoyés depuis moins de 150 s, puis, dans l'ordre de ManageComp, chaque match dont
      aucun joueur n'est déjà pris. Les autres attendent (« contre X, dès que vous êtes libres tous les deux »). Une partie finie mais pas encore saisie n'est pas relancée.
+     **Validation des étapes** : une étape jouée en entier attend l'organisateur (`awaiting`) ; il la valide (`/nextstage` : étape suivante ou fin du tournoi)
+     ou l'arrête en cours de route (`/stopstage` : `halted`, plus aucun résultat accepté ni partie envoyée ; la réponse à `/internal/tournament-live`
+     donne au matchmaking les tournois arrêtés (`stop`), il coupe leurs serveurs, et le jeu ramène les joueurs au lobby), puis la reprend
+     (`/resumestage` : ce qui n'était pas saisi se rejoue) ou la recommence (`/restartstage`, refusé tant qu'une de ses parties se joue, sauf étape arrêtée) : places et scores effacés dans ManageComp (`finish` et `score` vides,
+     derniers tours du tableau d'abord), résultats et parties oubliés dans le jeu ; les abandons au départ et les équipes exemptées restent.
   4. **Séries de manches** : lancement automatique → matchmaking (`MM?…|taille|mode|…|T<tournoi>:<manche>:<lobby>`, la manche a un numéro global)
      → serveur réservé au lobby (`--mode --tournament --race --lobby`), complété par des bots en Battle Royale et avec des équipes tirées au sort (`bots`), sinon entre inscrits. Le serveur lit la partie (`/internal/tournament/{id}/lobby/{n}` : comptes, mode, taille
      des équipes, score à atteindre, et les équipes : `groups` en battle royale — équipe inscrite ou tirée au sort —, `sides` dans les modes à deux équipes) ; si le mode ne correspond pas,

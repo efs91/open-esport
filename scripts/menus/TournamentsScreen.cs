@@ -269,7 +269,17 @@ namespace Openesport.Menus
 					if (!g.CheckInOpen) actions.AddChild(Action(I18n.T("Ouvrir le check-in maintenant"), () => Confirm(I18n.T("Ouvrir le check-in maintenant ? Les inscrits devront confirmer leur présence, sinon ils seront retirés au départ."), () => Act(SocialClient.TournamentActionAsync(id, "opencheckin")))));
 					actions.AddChild(Action(I18n.T("Lancer maintenant"), () => Confirm(I18n.T("Lancer le tournoi maintenant ? Les inscriptions seront closes, les inscrits absents du lobby comptent comme abandon."), () => Act(SocialClient.TournamentActionAsync(id, "start")))));
 				}
-				if (g.IsOwner && g.State == "running") actions.AddChild(Action(I18n.T("Rappeler les inscrits au lobby"), () => Act(SocialClient.TournamentActionAsync(id, "openlobby"))));
+				if (g.IsOwner && g.State == "running")
+				{
+					if (g.Awaiting) actions.AddChild(Action(g.Phase + 1 >= g.Phases ? I18n.T("✔ Valider l'étape et terminer le tournoi") : I18n.T("✔ Valider l'étape et passer à la suivante"),
+						() => Confirm(I18n.T("Valider l'étape jouée et passer à la suite ?"), () => Act(SocialClient.TournamentActionAsync(id, "nextstage"))), true));
+					if (g.Halted) actions.AddChild(Action(I18n.T("▶ Reprendre l'étape"), () => Act(SocialClient.TournamentActionAsync(id, "resumestage")), true));
+					else actions.AddChild(Action(I18n.T("■ Arrêter l'étape (tout le monde revient au lobby)"), () => Confirm(I18n.T("Arrêter l'étape en cours ? Les parties en cours sont coupées et tous les joueurs reviennent au lobby ; leurs résultats ne comptent pas."),
+						() => Act(SocialClient.TournamentActionAsync(id, "stopstage")))));
+					actions.AddChild(Action(I18n.T("Recommencer l'étape"), () => Confirm(I18n.T("Recommencer l'étape en cours ? Tous ses résultats seront effacés et toutes ses parties rejouées (les abandons au départ restent)."),
+						() => Act(SocialClient.TournamentActionAsync(id, "restartstage")))));
+					actions.AddChild(Action(I18n.T("Rappeler les inscrits au lobby"), () => Act(SocialClient.TournamentActionAsync(id, "openlobby"))));
+				}
 				if (g.IsOwner && (g.State == "open" || g.State == "running"))
 					actions.AddChild(Action(I18n.T("Annuler le tournoi"), () => Confirm(I18n.T("Annuler définitivement ce tournoi ?"), () => Act(SocialClient.TournamentActionAsync(id, "cancel")))));
 			}
@@ -418,9 +428,20 @@ namespace Openesport.Menus
 		/// Lance la partie de sa manche ou de son match (le lobby du tournoi le fait seul quand elle est prête) : le matchmaking réunit les joueurs
 		/// sur un serveur réservé ; la partie finie, on revient au lobby.
 		/// </summary>
-		public static void PlayTournament(Node from, long id, SocialClient.TournamentGameDto game)
+		public static void PlayTournament(Node from, long id, SocialClient.TournamentGameDto game, GameTournamentDto summary = null)
 		{
 			if (!GodotObject.IsInstanceValid(from) || game == null) return;
+			// en salle d'attente : le tournoi, l'étape, l'adversaire (ou les adversaires du lobby)
+			summary ??= SocialClient.Tournaments.Games.FirstOrDefault(x => x.Id == id);
+			var info = new List<string>();
+			if (summary != null)
+			{
+				info.Add(summary.Division > 0 ? summary.Title + "  ·  " + I18n.T("Division {0}", summary.Division) : summary.Title);
+				info.Add(TournamentLobbyScreen.StatusLine(summary));
+			}
+			if (game.Duel && !string.IsNullOrEmpty(game.Opponent)) info.Add(I18n.T("Ton adversaire : {0}", game.Opponent));
+			else if (game.Players.Count > 0) info.Add(I18n.T("Adversaires ({0}) : {1}", game.Players.Count, string.Join(", ", game.Players)));
+			MatchSettings.TournamentInfo = info;
 			from.GetTree().Root.GetNodeOrNull("TournamentsScreen")?.QueueFree();
 			from.GetTree().Root.GetNodeOrNull(TournamentLobbyScreen.NodeName)?.QueueFree();
 			TournamentWatcher.ReturnToLobby = id;

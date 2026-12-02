@@ -100,7 +100,7 @@ namespace OpenEsport.Tests
 			for (int guard = 0; guard < 400; guard++)
 			{
 				var t = store.Tournament(id);
-				if (t.State != "running") return games;
+				if (t.State != "running" || t.Awaiting) return games;
 				var phase = TournamentService.ConfigOf(t).Phases[t.Phase];
 				if (phase.IsLobby)
 				{
@@ -145,7 +145,7 @@ namespace OpenEsport.Tests
 		private async Task<(TournamentService svc, AccountStore store, long id)> Launch(TournamentConfig cfg, int entries)
 		{
 			var store = new AccountStore(_db);
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key)) { AbsentAbandon = false };
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key)) { AbsentAbandon = false, OrganizerValidates = false };
 			long Make(string l) => store.FindByLogin(l)?.Id ?? store.CreateAccount(l, new byte[] { 1 }, new byte[] { 1 }, 1);
 			cfg = cfg.Copy();
 			cfg.Title = "Essai"; cfg.StartMode = "manual"; cfg.StartAt = AccountStore.Now() + 3600;
@@ -206,7 +206,7 @@ namespace OpenEsport.Tests
 			};
 			// inscrits dans l'ordre inverse de l'alphabet : ManageComp les renumérote à la fin de l'appel
 			var store = new AccountStore(_db);
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key)) { AbsentAbandon = false };
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key)) { AbsentAbandon = false, OrganizerValidates = false };
 			cfg.Title = "Ordre"; cfg.StartMode = "manual"; cfg.StartAt = AccountStore.Now() + 3600;
 			string[] names = { "Aline", "Bruno", "Chloe", "Denis", "Elsa", "Fanny", "Gael", "Hugo", "Ines" };
 			var accounts = names.Select(n => store.CreateAccount(n, new byte[] { 1 }, new byte[] { 1 }, 1)).ToList();
@@ -253,6 +253,38 @@ namespace OpenEsport.Tests
 			Assert.Contains("-", flow[0].GetProperty("groups")[0].GetProperty("matches")[0].GetProperty("games")[0].GetString());
 		}
 
+		/// <summary>L'organisateur recommence une étape jouée (série, poules, tableau) : tout est effacé dans ManageComp, l'étape se rejoue, puis il la valide.</summary>
+		[Theory]
+		[InlineData("pools")]
+		[InlineData("table")]
+		[InlineData("lobby")]
+		public async Task Etape_recommencee_puis_validee(string kind)
+		{
+			if (string.IsNullOrEmpty(Url)) return;
+			var phase = kind == "lobby" ? new PhaseConfig { Kind = "lobby", Mode = "br", Races = 2, LobbySize = 20 } : new PhaseConfig { Kind = kind, Mode = "1v1", MaxScore = 3 };
+			var cfg = new TournamentConfig { TeamSize = 1, MinEntries = 2, MaxEntries = 50, Title = "Reprise", StartMode = "manual", StartAt = AccountStore.Now() + 3600, Phases = new List<PhaseConfig> { phase } };
+			var store = new AccountStore(_db);
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key)) { AbsentAbandon = false };
+			long orga = store.CreateAccount("orga", new byte[] { 1 }, new byte[] { 1 }, 1);
+			var r = await svc.Create(orga, cfg);
+			var players = new[] { "Aline", "Bruno", "Chloe", "Denis" }.Select(n => store.CreateAccount(n, new byte[] { 1 }, new byte[] { 1 }, 1)).ToList();
+			foreach (long p in players) Assert.Null((await svc.Join(r.Id, p)).Error);
+			Assert.Null((await svc.Start(r.Id, orga)).Error);
+			int first = await Play(svc, store, r.Id, logical: true);
+			Assert.True(store.Tournament(r.Id).Awaiting, kind + " : l'étape devrait attendre l'organisateur");
+			Assert.Null(await svc.MyRace(r.Id, players[0]));
+			Assert.Null((await svc.RestartStage(r.Id, orga)).Error);
+			Assert.False(store.Tournament(r.Id).Awaiting);
+			Assert.NotNull(await svc.MyRace(r.Id, players[1]));
+			int again = await Play(svc, store, r.Id, logical: true);
+			Assert.Equal(first, again);                                                // toute l'étape s'est rejouée
+			Assert.True(store.Tournament(r.Id).Awaiting);
+			Assert.Null((await svc.NextStage(r.Id, orga)).Error);
+			Assert.Equal("done", store.Tournament(r.Id).State);
+			var details = JsonDocument.Parse(JsonSerializer.Serialize(await svc.Details(r.Id, 0, _ => "x"))).RootElement;
+			Assert.Equal("Aline", details.GetProperty("standings")[0].GetProperty("name").GetString());
+		}
+
 		/// <summary>Un inscrit absent du lobby au départ abandonne (poules, tableau, série) : il n'a rien à jouer, le tournoi va au bout sans lui.</summary>
 		[Theory]
 		[InlineData("pools")]
@@ -264,7 +296,7 @@ namespace OpenEsport.Tests
 			var phase = kind == "lobby" ? new PhaseConfig { Kind = "lobby", Mode = "br", Races = 2, LobbySize = 20 } : new PhaseConfig { Kind = kind, Mode = "1v1", MaxScore = 3 };
 			var cfg = new TournamentConfig { TeamSize = 1, MinEntries = 2, MaxEntries = 50, Title = "Absent", StartMode = "manual", StartAt = AccountStore.Now() + 3600, Phases = new List<PhaseConfig> { phase } };
 			var store = new AccountStore(_db);
-			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key));
+			var svc = new TournamentService(store, new ManageCompApi(new HttpClient(), Url, Key)) { OrganizerValidates = false };
 			long orga = store.CreateAccount("orga", new byte[] { 1 }, new byte[] { 1 }, 1);
 			var r = await svc.Create(orga, cfg);
 			Assert.Null(r.Error);

@@ -85,6 +85,10 @@ namespace Openesport.Online
 		/// <summary>Moment où les inscrits sont emmenés au lobby (avant le départ, le service le donne ; sinon 3 min avant l'heure prévue).</summary>
 		public long LobbyAt => LobbyOpensAt > 0 ? LobbyOpensAt : StartAt > 0 ? StartAt - 180 : 0;
 		/// <summary>Le lobby est ouvert (heure atteinte ou ouverture par l'organisateur) et le tournoi pas encore lancé.</summary>
+		/// <summary>L'étape en cours est jouée : l'organisateur la valide ou la recommence.</summary>
+		public bool Awaiting { get; set; }
+		/// <summary>L'organisateur a arrêté l'étape : parties coupées, tout le monde au lobby.</summary>
+		public bool Halted { get; set; }
 		public bool LobbyOpen => State == "open" && LobbyAt > 0 && DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= LobbyAt;
 	}
 
@@ -408,6 +412,8 @@ namespace Openesport.Online
 		public sealed class TournamentGameDto
 		{
 			public string Tag, Mode, Opponent;
+			/// <summary>Série de manches : les adversaires du lobby.</summary>
+			public List<string> Players = new List<string>();
 			public int TeamSize = 1;
 			public bool Ready, Duel;
 		}
@@ -430,6 +436,7 @@ namespace Openesport.Online
 					Ready = !r.TryGetProperty("ready", out var rd) || rd.ValueKind != JsonValueKind.False,
 					Opponent = r.TryGetProperty("opponent", out var op) && op.ValueKind == JsonValueKind.String ? op.GetString() : null,
 				};
+				if (r.TryGetProperty("players", out var pl) && pl.ValueKind == JsonValueKind.Array) foreach (var x in pl.EnumerateArray()) g.Players.Add(x.GetString());
 				g.Tag = match ? $"D{r.GetProperty("tournament").GetInt64()}:{r.GetProperty("match").GetString()}"
 					: $"{r.GetProperty("tournament").GetInt64()}:{r.GetProperty("race").GetInt32()}:{r.GetProperty("lobby").GetInt32()}";
 				return (null, g);

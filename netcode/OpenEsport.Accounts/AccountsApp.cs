@@ -282,6 +282,10 @@ namespace OpenEsport.Accounts
 					"start" => await tournaments.Start(id, me),
 					"checkin" => tournaments.CheckIn(id, me),
 					"uncheckin" => tournaments.UncheckIn(id, me),
+					"nextstage" => await tournaments.NextStage(id, me),
+					"restartstage" => await tournaments.RestartStage(id, me),
+					"stopstage" => await tournaments.StopStage(id, me),
+					"resumestage" => await tournaments.ResumeStage(id, me),
 					"opencheckin" => tournaments.OpenCheckIn(id, me),
 					"openlobby" => tournaments.OpenLobby(id, me),
 					"cancel" => await tournaments.Cancel(id, me),
@@ -517,7 +521,8 @@ namespace OpenEsport.Accounts
 				try { report = await ctx.Request.ReadFromJsonAsync<LiveReport>(); }
 				catch (System.Text.Json.JsonException) { return Error(400, "Rapport invalide."); }
 				tournaments.Room.ReportLive(report?.Games);
-				return Results.Json(new { ok = true });
+				// étapes arrêtées par l'organisateur : le matchmaking coupe les serveurs de ces tournois
+				return Results.Json(new { ok = true, stop = store.HaltedTournaments() });
 			});
 			// un serveur de partie de tournoi demande si ce compte peut regarder la partie (observateur ou organisateur)
 			app.MapGet("/internal/tournament/{id:long}/observer/{account:long}", (HttpContext ctx, long id, long account) =>

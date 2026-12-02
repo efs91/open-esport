@@ -105,6 +105,8 @@ namespace Openesport.Menus
 		{
 			if (!AccountClient.LoggedIn) { HideBanner(); return; }
 			long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+			// l'organisateur a arrêté l'étape : on quitte tout de suite la partie de ce tournoi (son serveur est coupé) pour son lobby
+			if (InGame && ReturnToLobby != 0 && SocialClient.Tournaments.Games.Any(g => g.Id == ReturnToLobby && g.Halted)) { GoNow(ReturnToLobby); return; }
 			var next = SocialClient.Tournaments.Games
 				.Where(g => g.Joined && !_released.Contains(g.Id) && Pending(g)
 					&& (g.State == "running" || g.State == "open" && g.LobbyAt > 0 && g.LobbyAt - now <= WarnSeconds))

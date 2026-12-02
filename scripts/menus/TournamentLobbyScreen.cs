@@ -268,10 +268,10 @@ namespace Openesport.Menus
 			if (_lobby.Observers.Count > 0) _present.AddChild(TournamentFlow.Line(I18n.T("Observateurs : {0}", string.Join(", ", _lobby.Observers)), 13, MenuStyle.Muted));
 		}
 
-		private static string StatusLine(GameTournamentDto g)
+		public static string StatusLine(GameTournamentDto g)
 		{
 			if (g.State == "running")
-				return (g.PhaseRaces > 0 ? I18n.T("En cours : {0} — manche {1}/{2}", TournamentsScreen.PhaseLabel(g), g.PhaseRace, g.PhaseRaces) : I18n.T("En cours : {0}", TournamentsScreen.PhaseLabel(g)))
+				return (g.Halted ? I18n.T("Étape arrêtée par l'organisateur") + "  ·  " : g.Awaiting ? I18n.T("Étape jouée, en attente de l'organisateur") + "  ·  " : "") + (g.PhaseRaces > 0 ? I18n.T("En cours : {0} — manche {1}/{2}", TournamentsScreen.PhaseLabel(g), g.PhaseRace, g.PhaseRaces) : I18n.T("En cours : {0}", TournamentsScreen.PhaseLabel(g)))
 					+ "  ·  " + TournamentsScreen.ModeLabel(g.PhaseMode) + (g.Phases > 1 ? "  ·  " + I18n.T("étape {0}/{1}", g.Phase + 1, g.Phases) : "");
 			if (g.State == "open")
 				return (g.StartMode == "manual" ? I18n.T("Départ lancé par l'organisateur (prévu {0})", TournamentsScreen.Countdown(g.StartAt)) : I18n.T("Départ {0}", TournamentsScreen.Countdown(g.StartAt)))
@@ -305,7 +305,7 @@ namespace Openesport.Menus
 			if (Launched.TryGetValue(_mine.Tag, out double at) && now - at < RelaunchSeconds) return false;
 			Launched[_mine.Tag] = now;
 			GetTree().Root.GetNodeOrNull(CharacterNode)?.QueueFree();          // personnage en cours de choix : celui déjà choisi part en partie
-			TournamentsScreen.PlayTournament(this, Id, _mine);
+			TournamentsScreen.PlayTournament(this, Id, _mine, _lobby?.Details?.Summary);
 			return true;
 		}
 
@@ -341,7 +341,28 @@ namespace Openesport.Menus
 					box.AddChild(CharacterRow(_mine != null && _mine.Ready, I18n.T("Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.")));
 				}
 				if (g.IsObserver) box.AddChild(Text(I18n.T("Observateur : clique sur « Regarder » à côté d'une partie en cours.")));
-				if (g.IsOwner) box.AddChild(CallButton(g));
+				if (g.IsOwner)
+				{
+					// l'organisateur valide chaque étape jouée (vérifie les résultats, puis passe à la suite) ou la recommence en cas de problème
+					if (g.Awaiting)
+					{
+						box.AddChild(TournamentFlow.Line(I18n.T("L'étape est jouée : vérifie les résultats, puis passe à la suite (ou recommence-la en cas de problème)."), 14, new Color("ffd166")));
+						bool last = g.Phase + 1 >= g.Phases;
+						box.AddChild(Big(last ? I18n.T("✔ Valider l'étape et terminer le tournoi") : I18n.T("✔ Valider l'étape et passer à la suivante"),
+							() => Confirm(last ? I18n.T("Valider cette étape et terminer le tournoi ? Le classement final sera établi.") : I18n.T("Valider cette étape et lancer la suivante ? Les qualifiés y seront envoyés."),
+								() => Act(SocialClient.TournamentActionAsync(id, "nextstage")))));
+					}
+					if (g.Halted)
+					{
+						box.AddChild(TournamentFlow.Line(I18n.T("Étape arrêtée : tout le monde est revenu au lobby. Reprends-la (ce qui n'était pas fini se rejoue) ou recommence-la."), 14, new Color("ffd166")));
+						box.AddChild(Big(I18n.T("▶ Reprendre l'étape"), () => Act(SocialClient.TournamentActionAsync(id, "resumestage"))));
+					}
+					else box.AddChild(Small(I18n.T("■ Arrêter l'étape (tout le monde revient au lobby)"), () => Confirm(I18n.T("Arrêter l'étape en cours ? Les parties en cours sont coupées et tous les joueurs reviennent au lobby ; leurs résultats ne comptent pas."),
+						() => Act(SocialClient.TournamentActionAsync(id, "stopstage")))));
+					box.AddChild(Small(I18n.T("Recommencer l'étape"), () => Confirm(I18n.T("Recommencer l'étape en cours ? Tous ses résultats seront effacés et toutes ses parties rejouées (les abandons au départ restent)."),
+						() => Act(SocialClient.TournamentActionAsync(id, "restartstage")))));
+					box.AddChild(CallButton(g));
+				}
 			}
 			else box.AddChild(Text(TournamentsScreen.StateLabel(g)));
 			if (!string.IsNullOrWhiteSpace(g.Note)) box.AddChild(TournamentFlow.Line(I18n.Server(g.Note), 14, new Color(1f, 0.75f, 0.4f)));
@@ -379,6 +400,8 @@ namespace Openesport.Menus
 		/// <summary>Où en est ma prochaine partie : elle se lance, elle attend mon adversaire, ou je n'ai plus rien à jouer dans l'étape.</summary>
 		private string MineText(GameTournamentDto g)
 		{
+			if (g.Halted) return I18n.T("L'organisateur a arrêté l'étape : attends qu'il la relance.");
+			if (g.Awaiting) return I18n.T("L'étape est jouée : l'organisateur vérifie les résultats avant de lancer la suite.");
 			if (!_mineKnown) return I18n.T("Recherche de ta prochaine partie…");
 			if (_mine == null)
 				return g.Duel ? I18n.T("Tu as joué tous tes matchs de cette étape : la suite se lance quand les autres matchs sont finis.")
@@ -534,6 +557,15 @@ namespace Openesport.Menus
 			_signature = "";
 			_poll = PollSeconds;
 			TournamentWatcher.RefreshNow();
+		}
+
+		private void Confirm(string text, Action yes)
+		{
+			var dialog = new ConfirmationDialog { DialogText = text, OkButtonText = I18n.T("Oui"), CancelButtonText = I18n.T("Non") };
+			dialog.Confirmed += () => { yes(); dialog.QueueFree(); };
+			dialog.Canceled += dialog.QueueFree;
+			AddChild(dialog);
+			dialog.PopupCentered(new Vector2I(520, 160));
 		}
 
 		private static Label Section(string text)

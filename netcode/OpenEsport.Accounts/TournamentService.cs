@@ -63,6 +63,12 @@ namespace OpenEsport.Accounts
 		/// </summary>
 		public bool AbsentAbandon { get; set; } = true;
 
+		/// <summary>
+		/// Une étape jouée en entier attend l'organisateur : il la valide (étape suivante, ou fin du tournoi) ou la recommence.
+		/// Désactivé par les tests qui jouent un tournoi d'un bout à l'autre.
+		/// </summary>
+		public bool OrganizerValidates { get; set; } = true;
+
 		/// <summary>Une opération à la fois sur un tournoi en cours : deux lobbys qui finissent ensemble ne font pas avancer la série deux fois.</summary>
 		private readonly ConcurrentDictionary<long, SemaphoreSlim> _gates = new ConcurrentDictionary<long, SemaphoreSlim>();
 
@@ -518,22 +524,7 @@ namespace OpenEsport.Accounts
 					int n = await _api.LobbyCompetitors(t.Contest, target);
 					if (n <= 0) n = Entries(t.Id);
 					await _api.ConfigureLobby(t.Contest, target, p, (n + p.LobbySize - 1) / p.LobbySize);
-					// deux équipes inscrites par lobby : une équipe seule dans le sien (nombre impair) est exemptée, elle gagne ses matchs
-					if (p.TwoSideLobby && !p.RandomTeams)
-					{
-						var data = await _api.StageData(t.Contest, target);
-						foreach (var l in data.GetProperty("lobbies").EnumerateArray())
-						{
-							var rows = l.GetProperty("rows").EnumerateArray().ToList();
-							if (rows.Count != 1) continue;
-							int lobby = l.GetProperty("index").GetInt32(), reference = rows[0].GetProperty("reference").GetInt32();
-							for (int race = 0; race < p.Races; race++)
-							{
-								await _api.SetFinish(t.Contest, target, lobby, race, reference, 1);
-								_store.SetRaceResult(t.Id, new RaceResult(raceBase + race, reference, lobby, 1, 0, ManageCompApi.RacePoints(p, 1, 0)));
-							}
-						}
-					}
+					await Exempt(t.Id, target, p, raceBase);
 					break;
 				case "divisions":
 				case "pool_supervisor": await _api.ConfigurePools(t.Contest, target, p); break;
@@ -544,6 +535,25 @@ namespace OpenEsport.Accounts
 					return;
 			}
 			_store.SetTournamentPhase(t.Id, phase, raceBase);
+		}
+
+		/// <summary>Deux équipes inscrites par lobby : une équipe seule dans le sien (nombre impair) est exemptée, elle gagne ses matchs.</summary>
+		private async Task Exempt(long tournament, int stage, PhaseConfig p, int raceBase)
+		{
+			if (!p.TwoSideLobby || p.RandomTeams) return;
+			var t = _store.Tournament(tournament);
+			var data = await _api.StageData(t.Contest, stage);
+			foreach (var l in data.GetProperty("lobbies").EnumerateArray())
+			{
+				var rows = l.GetProperty("rows").EnumerateArray().ToList();
+				if (rows.Count != 1) continue;
+				int lobby = l.GetProperty("index").GetInt32(), reference = rows[0].GetProperty("reference").GetInt32();
+				for (int race = 0; race < p.Races; race++)
+				{
+					await _api.SetFinish(t.Contest, stage, lobby, race, reference, 1);
+					_store.SetRaceResult(t.Id, new RaceResult(raceBase + race, reference, lobby, 1, 0, ManageCompApi.RacePoints(p, 1, 0)));
+				}
+			}
 		}
 
 		/// <summary>Séparation en divisions : ManageComp crée une compétition par division (sauf la première), le jeu un tournoi rattaché à chacune, avec ses inscrits.</summary>
@@ -607,6 +617,7 @@ namespace OpenEsport.Accounts
 			var t = _store.Tournament(tournament);
 			if (t == null) return TournamentResult.Fail("Tournoi introuvable.");
 			if (t.State != "running" || race != t.Race) return TournamentResult.Fail("Cette manche n'est pas en cours.");
+			if (t.Halted) return TournamentResult.Fail("L'étape est arrêtée par l'organisateur : résultat ignoré.");
 			var refs = _store.TournamentEntries(t.Id).ToDictionary(p => p.Account, p => p.Reference);
 			try
 			{
@@ -639,7 +650,7 @@ namespace OpenEsport.Accounts
 		/// Fait avancer le tournoi tant que c'est possible : manche suivante d'une série jouée dans tous ses lobbys, étape suivante quand celle en cours est
 		/// terminée, fin du tournoi. Les exemptés ont leurs places d'avance : plusieurs pas peuvent s'enchaîner.
 		/// </summary>
-		private async Task Settle(long tournament)
+		private async Task Settle(long tournament, bool validated = false)
 		{
 			for (int guard = 0; guard < 64; guard++)
 			{
@@ -654,13 +665,24 @@ namespace OpenEsport.Accounts
 					var current = await CurrentLobby(t);
 					if (current == null) return;
 					int local = t.Race - t.RaceBase;
-					var data = await _api.StageData(t.Contest, current.Value.stage);
-					if (!data.GetProperty("lobbies").EnumerateArray().All(l => l.GetProperty("rows").EnumerateArray().All(r => RaceFilled(r, local)))) return;
-					_store.SetTournamentState(t.Id, "running", ++race);
-					if (local + 1 < phase.Races) continue;
+					if (local < phase.Races)
+					{
+						var data = await _api.StageData(t.Contest, current.Value.stage);
+						if (!data.GetProperty("lobbies").EnumerateArray().All(l => l.GetProperty("rows").EnumerateArray().All(r => RaceFilled(r, local)))) return;
+						_store.SetTournamentState(t.Id, "running", ++race);
+						if (local + 1 < phase.Races) continue;
+					}
 				}
 				else if ((await _api.PendingMatches(t.Contest)).Count > 0) return;
-				// étape finie : la suivante (ou la fin)
+				// étape finie : l'organisateur la valide d'abord (une seule étape par validation)
+				if (OrganizerValidates && !validated)
+				{
+					if (!t.Awaiting) _store.SetTournamentAwaiting(t.Id, true);
+					return;
+				}
+				validated = false;
+				_store.SetTournamentAwaiting(t.Id, false);
+				// la suivante (ou la fin)
 				if (t.Phase + 1 >= cfg.Phases.Count)
 				{
 					if (await FinishContest(t) || phase.IsLobby) _store.SetTournamentState(t.Id, "done", race);
@@ -669,6 +691,114 @@ namespace OpenEsport.Accounts
 				await EnterNextPhase(t.Id, cfg, t.Phase + 1, race);
 			}
 		}
+
+		/// <summary>L'organisateur valide l'étape jouée en entier : étape suivante (ou fin du tournoi).</summary>
+		public Task<TournamentResult> NextStage(long tournament, long who) => Exclusive(tournament, async () =>
+		{
+			var t = _store.Tournament(tournament);
+			if (t == null) return TournamentResult.Fail("Tournoi introuvable.");
+			if (t.Owner != who) return TournamentResult.Fail("Seul l'organisateur valide les étapes.");
+			if (t.State != "running") return TournamentResult.Fail("Le tournoi n'est pas en cours.");
+			if (!t.Awaiting) return TournamentResult.Fail("L'étape en cours n'est pas finie.");
+			try { await Settle(t.Id, validated: true); }
+			catch (ManageCompException e) { return TournamentResult.Fail(e.Message); }
+			_dispatched.Clear();
+			return TournamentResult.Ok(t.Id);
+		});
+
+		/// <summary>
+		/// L'organisateur arrête l'étape en cours (un problème pendant les parties) : le matchmaking coupe les serveurs du tournoi, les joueurs reviennent
+		/// au lobby, aucun résultat n'est plus accepté. Il la reprend ensuite (les parties non saisies se rejouent) ou la recommence.
+		/// </summary>
+		public Task<TournamentResult> StopStage(long tournament, long who) => Exclusive(tournament, () =>
+		{
+			var t = _store.Tournament(tournament);
+			if (t == null) return Task.FromResult(TournamentResult.Fail("Tournoi introuvable."));
+			if (t.Owner != who) return Task.FromResult(TournamentResult.Fail("Seul l'organisateur arrête une étape."));
+			if (t.State != "running") return Task.FromResult(TournamentResult.Fail("Le tournoi n'est pas en cours."));
+			_store.SetTournamentHalted(t.Id, true);
+			_store.SetTournamentNote(t.Id, "Étape arrêtée par l'organisateur : retour au lobby.");
+			foreach (var k in _dispatched.Keys.Where(k => k.Item1 == t.Id).ToList()) _dispatched.TryRemove(k, out _);
+			return Task.FromResult(TournamentResult.Ok(t.Id));
+		});
+
+		/// <summary>L'organisateur reprend l'étape arrêtée : les résultats déjà saisis restent, ce qui n'était pas fini se rejoue.</summary>
+		public Task<TournamentResult> ResumeStage(long tournament, long who) => Exclusive(tournament, async () =>
+		{
+			var t = _store.Tournament(tournament);
+			if (t == null) return TournamentResult.Fail("Tournoi introuvable.");
+			if (t.Owner != who) return TournamentResult.Fail("Seul l'organisateur reprend une étape.");
+			if (t.State != "running") return TournamentResult.Fail("Le tournoi n'est pas en cours.");
+			if (!t.Halted) return TournamentResult.Fail("L'étape n'est pas arrêtée.");
+			if (Room.Live(t.Id).Any(g => g.Phase != 2)) return TournamentResult.Fail("Les serveurs de l'étape s'arrêtent : réessaie dans quelques secondes.");
+			_store.SetTournamentHalted(t.Id, false);
+			_store.SetTournamentNote(t.Id, "Étape reprise par l'organisateur.");
+			try { await Settle(t.Id); }
+			catch (ManageCompException e) { return TournamentResult.Fail(e.Message); }
+			return TournamentResult.Ok(t.Id);
+		});
+
+		/// <summary>
+		/// L'organisateur recommence l'étape en cours (un problème pendant les parties) : ses résultats sont effacés dans ManageComp et dans le jeu,
+		/// tout se rejoue. Les abandons au départ et les équipes exemptées restent. Refusé tant qu'une partie de l'étape se joue.
+		/// </summary>
+		public Task<TournamentResult> RestartStage(long tournament, long who) => Exclusive(tournament, async () =>
+		{
+			var t = _store.Tournament(tournament);
+			if (t == null) return TournamentResult.Fail("Tournoi introuvable.");
+			if (t.Owner != who) return TournamentResult.Fail("Seul l'organisateur recommence une étape.");
+			if (t.State != "running") return TournamentResult.Fail("Le tournoi n'est pas en cours.");
+			if (!t.Halted && Room.Live(t.Id).Any(g => g.Phase != 2)) return TournamentResult.Fail("Des parties de cette étape sont en cours : arrête d'abord l'étape.");
+			var cfg = ConfigOf(t);
+			var phase = PhaseOf(t, cfg);
+			if (phase == null) return TournamentResult.Fail("Pas d'étape en cours.");
+			try
+			{
+				if (phase.IsLobby)
+				{
+					var current = await CurrentLobby(t);
+					if (current == null) return TournamentResult.Fail("Pas de série de manches en cours.");
+					int stage = current.Value.stage;
+					var data = await _api.StageData(t.Contest, stage);
+					var withdrawn = new List<(int lobby, int reference)>();
+					foreach (var l in data.GetProperty("lobbies").EnumerateArray())
+					{
+						int lobby = l.GetProperty("index").GetInt32();
+						bool alone = l.GetProperty("rows").GetArrayLength() == 1;
+						foreach (var row in l.GetProperty("rows").EnumerateArray())
+						{
+							int reference = row.GetProperty("reference").GetInt32();
+							var finishes = row.GetProperty("finishes");
+							bool allA = Enumerable.Range(0, phase.Races).All(r => r < finishes.GetArrayLength() && finishes[r].ValueKind == JsonValueKind.String && finishes[r].GetString() == "A");
+							if (allA && !alone) withdrawn.Add((lobby, reference));            // absent au départ : il reste abandon
+							for (int race = 0; race < phase.Races; race++)
+								if (RaceFilled(row, race) && !(allA && !alone)) await _api.ClearFinish(t.Contest, stage, lobby, race, reference);
+						}
+					}
+					_store.ClearStageResults(t.Id, t.Phase, t.RaceBase);
+					foreach (var (lobby, reference) in withdrawn)
+						for (int race = 0; race < phase.Races; race++) _store.SetRaceResult(t.Id, new RaceResult(t.RaceBase + race, reference, lobby, 0, 0, phase.AbandonPoints));
+					await Exempt(t.Id, stage, phase, t.RaceBase);
+				}
+				else
+				{
+					var (kind, stage) = await _api.CurrentStage(t.Contest);
+					if (kind != "pool_supervisor" && kind != "table") return TournamentResult.Fail("Pas de poules ni de tableau en cours.");
+					// tableau : les derniers tours d'abord (un vainqueur effacé ne doit plus figurer au tour suivant)
+					foreach (var m in (await _api.Matches(t.Contest, stage, kind)).Where(m => m.Known && m.Played && !m.Dropped).OrderBy(m => m.RoundSize == 0 ? int.MaxValue : m.RoundSize))
+						await _api.ClearMatch(t.Contest, m);
+					_store.ClearStageResults(t.Id, t.Phase, int.MaxValue);
+				}
+				_store.SetTournamentPhase(t.Id, t.Phase, t.RaceBase);
+				_store.SetTournamentAwaiting(t.Id, false);
+				_store.SetTournamentHalted(t.Id, false);
+				_store.SetTournamentNote(t.Id, "Étape recommencée par l'organisateur.");
+				foreach (var k in _dispatched.Keys.Where(k => k.Item1 == t.Id).ToList()) _dispatched.TryRemove(k, out _);
+				_standings.TryRemove(t.Id, out _);
+				return TournamentResult.Ok(t.Id);
+			}
+			catch (ManageCompException e) { return TournamentResult.Fail(e.Message); }
+		});
 
 		/// <summary>Dernière étape jouée : « Tour suivant » jusqu'au classement général. Faux s'il n'est pas atteint.</summary>
 		private async Task<bool> FinishContest(TournamentRow t)
@@ -701,6 +831,7 @@ namespace OpenEsport.Accounts
 				if (current == null) return result;
 				var data = await _api.StageData(t.Contest, current.Value.stage);
 				int local = t.Race - t.RaceBase;
+				if (local >= current.Value.phase.Races) return result;          // série jouée : en attente de l'organisateur
 				foreach (var l in data.GetProperty("lobbies").EnumerateArray())
 				{
 					int index = l.GetProperty("index").GetInt32();
@@ -839,6 +970,7 @@ namespace OpenEsport.Accounts
 			var t = _store.Tournament(tournament);
 			if (t == null) return TournamentResult.Fail("Tournoi introuvable.");
 			if (t.State != "running") return TournamentResult.Fail("Le tournoi n'est pas en cours.");
+			if (t.Halted) return TournamentResult.Fail("L'étape est arrêtée par l'organisateur : résultat ignoré.");
 			var cfg = ConfigOf(t);
 			var phase = PhaseOf(t, cfg);
 			if (phase == null || !phase.IsMatches) return TournamentResult.Fail("La phase en cours se joue en série de manches, pas en matchs.");
@@ -902,6 +1034,7 @@ namespace OpenEsport.Accounts
 			var cfg = ConfigOf(t);
 			var phase = PhaseOf(t, cfg);
 			if (phase == null) return null;
+			if (t.Awaiting || t.Halted) return null;          // étape jouée ou arrêtée : on attend l'organisateur
 			int teamSize = phase.PlayTeamSize(cfg.TeamSize);
 			if (!phase.IsLobby)
 			{
@@ -926,7 +1059,11 @@ namespace OpenEsport.Accounts
 			var lobbies = await Lobbies(tournament);
 			if (!lobbies.TryGetValue(account, out int lobby)) return null;
 			bool over = Room.Live(t.Id).Any(g => string.IsNullOrEmpty(g.Match) && g.Race == t.Race && g.Lobby == lobby && g.Phase == 2);      // manche finie, pas encore saisie
-			return new { kind = "br", tournament = t.Id, race = t.Race, races = t.Races, lobby, teamSize, mode = phase.GameMode, ready = !over };
+			// les adversaires du lobby (sans son équipe), affichés dans la salle d'attente
+			var refOf = _store.TournamentEntries(t.Id).ToDictionary(e => e.Account, e => e.Reference);
+			int myRef = refOf.GetValueOrDefault(account);
+			var players = lobbies.Where(kv => kv.Value == lobby && kv.Key != account && (cfg.TeamSize <= 1 || refOf.GetValueOrDefault(kv.Key) != myRef)).Select(kv => Login(kv.Key)).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+			return new { kind = "br", tournament = t.Id, race = t.Race, races = t.Races, lobby, teamSize, mode = phase.GameMode, ready = !over, players };
 		}
 
 		// ------------------------------------------------------------------ affichage
@@ -965,7 +1102,7 @@ namespace OpenEsport.Accounts
 				joined = mine.Account != 0, checkedIn = mine.CheckedIn, myTeam, invitations,
 				phase = t.Phase, phases = cfg.Phases.Count, phaseName = phase == null ? "" : PhaseName(cfg, t.Phase), phaseMode = phase?.GameMode ?? "", phaseKind = phase?.Kind ?? "",
 				race = t.Race, races = t.Races, phaseRace = phase != null && phase.IsLobby ? Math.Min(localRace + 1, phase.Races) : 0, phaseRaces = phase != null && phase.IsLobby ? phase.Races : 0,
-				scoreLimit = phase?.MaxScore ?? t.ScoreLimit, lobbySize = phase?.LobbySize ?? t.LobbySize,
+				scoreLimit = phase?.MaxScore ?? t.ScoreLimit, lobbySize = phase?.LobbySize ?? t.LobbySize, awaiting = t.State == "running" && t.Awaiting, halted = t.State == "running" && t.Halted,
 			};
 		}
 

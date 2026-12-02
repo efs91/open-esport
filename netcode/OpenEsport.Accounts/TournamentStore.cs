@@ -17,6 +17,10 @@ namespace OpenEsport.Accounts
 		public long Parent;
 		/// <summary>Raison d'une annulation, ou autre remarque à afficher.</summary>
 		public string Note = "";
+		/// <summary>L'étape en cours est jouée en entier : l'organisateur la valide (étape suivante) ou la recommence.</summary>
+		public bool Awaiting;
+		/// <summary>L'organisateur a arrêté l'étape en cours : il la reprend ou la recommence.</summary>
+		public bool Halted;
 	}
 
 	/// <summary>
@@ -41,13 +45,13 @@ namespace OpenEsport.Accounts
 
 	public sealed partial class AccountStore
 	{
-		private const string TournamentColumns = "id, contest, title, mode, team_size, races, lobby_size, start_at, owner, state, race, score_limit, config, phase, race_base, note, parent, division";
+		private const string TournamentColumns = "id, contest, title, mode, team_size, races, lobby_size, start_at, owner, state, race, score_limit, config, phase, race_base, note, parent, division, awaiting, halted";
 
 		private static TournamentRow ReadTournament(Microsoft.Data.Sqlite.SqliteDataReader r) => new TournamentRow
 		{
 			Id = r.GetInt64(0), Contest = r.GetString(1), Title = r.GetString(2), Mode = r.GetString(3), TeamSize = r.GetInt32(4), Races = r.GetInt32(5),
 			LobbySize = r.GetInt32(6), StartAt = r.GetInt64(7), Owner = r.GetInt64(8), State = r.GetString(9), Race = r.GetInt32(10), ScoreLimit = r.GetInt32(11),
-			Config = r.GetString(12), Phase = r.GetInt32(13), RaceBase = r.GetInt32(14), Note = r.GetString(15), Parent = r.GetInt64(16), Division = r.GetInt32(17)
+			Config = r.GetString(12), Phase = r.GetInt32(13), RaceBase = r.GetInt32(14), Note = r.GetString(15), Parent = r.GetInt64(16), Division = r.GetInt32(17), Awaiting = r.GetInt32(18) != 0, Halted = r.GetInt32(19) != 0
 		};
 
 		public long CreateTournament(string contest, TournamentConfig cfg, long owner) => Run(c =>
@@ -151,6 +155,21 @@ namespace OpenEsport.Accounts
 
 		/// <summary>Passage à une phase : son numéro et le numéro global de sa première manche.</summary>
 		public void SetTournamentPhase(long id, int phase, int raceBase) => Run(c => { Exec(c, "UPDATE tournaments SET phase = @p, race_base = @b, race = @b WHERE id = @i", ("@p", phase), ("@b", raceBase), ("@i", id)); return 0; });
+
+		public void SetTournamentHalted(long id, bool halted) => Run(c => { Exec(c, "UPDATE tournaments SET halted = @h WHERE id = @i", ("@h", halted ? 1 : 0), ("@i", id)); return 0; });
+
+		/// <summary>Tournois dont l'étape est arrêtée : le matchmaking coupe leurs serveurs.</summary>
+		public List<long> HaltedTournaments() => Run(c => Query(c, "SELECT id FROM tournaments WHERE halted = 1 AND state = 'running'", r => r.GetInt64(0)));
+
+		public void SetTournamentAwaiting(long id, bool awaiting) => Run(c => { Exec(c, "UPDATE tournaments SET awaiting = @a WHERE id = @i", ("@a", awaiting ? 1 : 0), ("@i", id)); return 0; });
+
+		/// <summary>Étape recommencée : ses manches (à partir de <paramref name="fromRace"/>) et les parties de ses matchs sont oubliées.</summary>
+		public void ClearStageResults(long id, int phase, int fromRace) => Run(c =>
+		{
+			Exec(c, "DELETE FROM tournament_results WHERE tid = @i AND race >= @r", ("@i", id), ("@r", fromRace));
+			Exec(c, "DELETE FROM tournament_games WHERE tid = @i AND phase = @p", ("@i", id), ("@p", phase));
+			return 0;
+		});
 
 		public void SetTournamentNote(long id, string note) => Run(c => { Exec(c, "UPDATE tournaments SET note = @n WHERE id = @i", ("@n", note ?? ""), ("@i", id)); return 0; });
 

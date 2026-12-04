@@ -25,10 +25,11 @@ namespace OpenEsport.Matchmaker
 				"--exit-when-over",
 				"--stats", "3600",
 			};
+			if (s.Legends) a.Add("--legends");
 			a.Add("--fill-bots");        // partie de tournoi : le service de comptes dit au serveur si l'étape accepte des bots (et combien)
 			if (!string.IsNullOrEmpty(s.Zones)) { a.Add("--zones"); a.Add(s.Zones); }
 			if (s.Tournament > 0) { a.Add("--tournament"); a.Add(s.Tournament.ToString(CultureInfo.InvariantCulture)); a.Add("--race"); a.Add(s.TournamentRace.ToString(CultureInfo.InvariantCulture)); a.Add("--lobby"); a.Add(s.TournamentLobby.ToString(CultureInfo.InvariantCulture)); if (!string.IsNullOrEmpty(s.TournamentMatch)) { a.Add("--match"); a.Add(s.TournamentMatch); } }
-			if (!proceduralWorld) { a.Add("--world"); a.Add(worldDir.TrimEnd('/', (char)92) + "/" + Modes.Get(s.Mode).MapFile); }
+			if (!proceduralWorld) { a.Add("--world"); a.Add(worldDir.TrimEnd('/', (char)92) + "/" + Maps.Resolve(s.Map, s.Mode).File); }
 			return a;
 		}
 	}

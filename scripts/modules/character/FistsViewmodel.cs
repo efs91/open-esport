@@ -25,12 +25,31 @@ public partial class FistsViewmodel : Node3D
 	/// <summary>Soin en cours : les mains lèvent un flacon à la bouche (voir CharacterAnimator.SetUsing).</summary>
 	public void SetUsing(bool on, Openesport.Inventory.ItemDefinition def) => _animator?.SetUsing(on, def, true);
 
-	public override void _Ready()
+	private byte _legend;
+
+	/// <summary>Hauteur d'épaule du personnage du kit : les autres modèles sont décalés d'autant pour garder les mains au même endroit.</summary>
+	private const float KitShoulderHeight = 1.484f;
+
+	public override void _Ready() => Build();
+
+	/// <summary>Les bras d'une légende (0 = le personnage du joueur).</summary>
+	public void SetLegend(byte legend)
 	{
-		Position = Offset;
-		_animator = new CharacterAnimator { Name = "Body", Appearance = CharacterAppearance.Current };
+		if (legend == _legend) return;
+		_legend = legend;
+		if (IsInsideTree()) Build();
+	}
+
+	private void Build()
+	{
+		if (_animator != null) { RemoveChild(_animator); _animator.QueueFree(); }
+		_animator = new CharacterAnimator { Name = "Body", Appearance = CharacterAppearance.Current, Legend = _legend };
 		AddChild(_animator);
 		KeepOnlyArms(_animator);
+		var sk = _animator.Skeleton;
+		int shoulder = sk != null ? sk.FindBone("RightUpperArm") : -1;
+		float lift = _legend != 0 && shoulder >= 0 ? sk.GetBoneGlobalRest(shoulder).Origin.Y - KitShoulderHeight : 0f;
+		Position = Offset - new Vector3(0f, lift, 0f);
 	}
 
 	public override void _Process(double delta)

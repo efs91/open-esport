@@ -19,6 +19,19 @@ namespace OpenEsport.Core
 		Using = 128,
 	}
 
+	/// <summary>Capacité de légende visible sur un joueur (<see cref="EntityState.Fx"/>).</summary>
+	[Flags]
+	public enum LegendFx : byte
+	{
+		None = 0,
+		/// <summary>Dans le vide : presque invisible, intouchable.</summary>
+		Phase = 1,
+		/// <summary>Tiré par son grappin.</summary>
+		Grapple = 2,
+		/// <summary>Pose une faille (traînée violette).</summary>
+		Rift = 4,
+	}
+
 	/// <summary>
 	/// Quantification des positions pour le réseau. L'origine de la carte est communiquée à la connexion.
 	/// X et Z : 20 bits au 1/64 m (jusqu'à 16 km), Y : 16 bits au 1/64 m (1 km de dénivelé).
@@ -58,6 +71,7 @@ namespace OpenEsport.Core
 		public byte Weapon;    // 8 bits : identifiant de l'arme en main
 		public byte Team;      // 7 bits
 		public byte Gait;      // 5 bits : phase du pas (marche, course), pour que le client anime les jambes là où le serveur les juge
+		public byte Fx;        // 3 bits : capacité de légende visible (voir LegendFx)
 		// Butin : Weapon = identifiant de l'objet, Count = quantité
 		public ushort Count;
 
@@ -85,14 +99,14 @@ namespace OpenEsport.Core
 		{
 			return Id == o.Id && Kind == o.Kind && X == o.X && Z == o.Z && Y == o.Y && Yaw == o.Yaw && Pitch == o.Pitch
 				&& VelX == o.VelX && VelZ == o.VelZ && Flags == o.Flags && Health == o.Health && Shield == o.Shield && ShieldTier == o.ShieldTier && Zip == o.Zip && Weapon == o.Weapon
-				&& Team == o.Team && Gait == o.Gait && Count == o.Count;
+				&& Team == o.Team && Gait == o.Gait && Count == o.Count && Fx == o.Fx;
 		}
 
 		public override bool Equals(object obj) => obj is EntityState e && Equals(e);
 		public override int GetHashCode() => HashCode.Combine(Id, X, Z, Y, Yaw, Flags);
 
 		/// <summary>Taille maximale en octets d'une entité sur le réseau (pour respecter le budget d'un paquet).</summary>
-		public const int MaxBytesPlayer = 21;
+		public const int MaxBytesPlayer = 22;
 		public const int MaxBytesLoot = 11;
 
 		public void Write(BitWriter w)
@@ -116,6 +130,7 @@ namespace OpenEsport.Core
 				w.WriteBits(Weapon, 8);
 				w.WriteBits(Team, 7);
 				w.WriteBits(Gait, 5);
+				w.WriteBits(Fx, 3);
 			}
 			else
 			{
@@ -146,6 +161,7 @@ namespace OpenEsport.Core
 				e.Weapon = (byte)r.ReadBits(8);
 				e.Team = (byte)r.ReadBits(7);
 				e.Gait = (byte)r.ReadBits(5);
+				e.Fx = (byte)r.ReadBits(3);
 			}
 			else
 			{

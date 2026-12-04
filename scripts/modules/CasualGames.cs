@@ -16,7 +16,7 @@ namespace Openesport.Modules
 		private MenuManager _menuManager;
 		private SceneManager _sceneManager;
 		private GameManager _gameManager;
-		private string _mapPath = "res://scenes/maps/Frontiere01.tscn";
+		private string _mapPath = "res://scenes/maps/FrontiereV3.tscn";
 		private string configPath => "res://config/modules/casualgames.cfg";
 
 		public override string ModuleName => "casualgames";
@@ -59,12 +59,11 @@ namespace Openesport.Modules
 					StartGame("start_online_game");
 					return;
 				}
+				void Join() { Openesport.Online.MatchSettings.AssignedHost = host; Openesport.Online.MatchSettings.AssignedPort = port; StartGame("start_online_game"); }
+				// partie avec légendes : la légende se choisit dans la partie (phase de choix, une légende par équipe)
+				if (Openesport.Online.MatchSettings.Legends) { Join(); return; }
 				var panel = new Openesport.Menus.CharacterPanel { Name = "PartyCharacterPanel" };
-				panel.OnPlay = () =>
-				{
-					Openesport.Online.MatchSettings.AssignedHost = host; Openesport.Online.MatchSettings.AssignedPort = port;
-					StartGame("start_online_game");
-				};
+				panel.OnPlay = Join;
 				panel.Closed += () => _menuManager.Show();       // « Retour » : il ne rejoint pas, retour au menu
 				root.CallDeferred(Node.MethodName.AddChild, panel);
 			};
@@ -196,6 +195,8 @@ namespace Openesport.Modules
 				var modeScreen = new Openesport.Menus.ModeScreen { Name = "ModeScreen", OnBack = () => _menuManager.Show() };      // « Retour » : le menu principal
 				modeScreen.OnContinue = () =>
 				{
+					// avec légendes : pas de choix de personnage, la légende se choisit dans la partie (phase de choix, une légende par équipe)
+					if (Openesport.Online.MatchSettings.Legends) { FindOnlineGame(); return; }
 					var panel = new Openesport.Menus.CharacterPanel { Name = "CharacterPanel" };
 					// après le personnage, directement la partie : plus d'écran de classe (en partie, la touche C change de classe dans les modes qui en ont)
 					panel.OnPlay = FindOnlineGame;
@@ -260,7 +261,16 @@ namespace Openesport.Modules
 
 			try
 			{
-				if (online) _mapPath = OpenEsport.Core.Modes.Get(Openesport.Online.MatchSettings.Mode).MapScene;      // chaque mode a sa carte
+				if (online)
+				{
+					// la carte que fait tourner le serveur (rotation, étape de tournoi) : on la lui demande ; sans réponse, celle par défaut du mode
+					string mapHost = Openesport.Online.MatchSettings.AssignedHost ?? "127.0.0.1";
+					int mapPort = Openesport.Online.MatchSettings.AssignedHost != null ? Openesport.Online.MatchSettings.AssignedPort : 27015;
+					string served = OpenEsport.Core.ServerMapQuery.Ask(mapHost, mapPort);
+					var map = OpenEsport.Core.Maps.Resolve(served, Openesport.Online.MatchSettings.Mode);
+					_mapPath = map.Scene;
+					_logManager.Info($"[{ModuleName}] Carte du serveur {mapHost}:{mapPort} : {served ?? "pas de réponse"} -> {map.Label}");
+				}
 				foreach (var arg in OS.GetCmdlineUserArgs())
 					if (arg.StartsWith("--map=")) _mapPath = arg.Substring(6);       // carte à charger (sinon celle du mode)
 				if (string.IsNullOrEmpty(_mapPath))

@@ -108,7 +108,7 @@ namespace Openesport.EditorTools
 		private static string GroupKey(GameBalance.Entry e)
 		{
 			var p = e.Key.Split('.');
-			return p[0] == "weapon" && p.Length > 2 ? p[0] + "." + p[1] : p[0];
+			return (p[0] == "weapon" || p[0] == "legend") && p.Length > 2 ? p[0] + "." + p[1] : p[0];      // une rubrique par arme et par légende
 		}
 
 		private static string GroupTitle(string key)
@@ -116,7 +116,7 @@ namespace Openesport.EditorTools
 			var p = key.Split('.');
 			string head = p[0] switch
 			{
-				"movement" => "Déplacement", "slide" => "Glissade", "bullet" => "Balles", "hit" => "Zones touchées", "weapon" => "Armes",
+				"movement" => "Déplacement", "slide" => "Glissade", "legend" => "Légende", "bullet" => "Balles", "hit" => "Zones touchées", "weapon" => "Armes",
 				"tier" => "Niveaux d'équipement (blanc / bleu / violet / rouge)", "mode" => "Modes de jeu (Deathmatch, drapeau, contrôle…)", "sabotage" => "Sabotage (manches, argent, bombe)", "zone" => "Zone (dégâts hors zone)", "shield" => "Boucliers", "consumable" => "Soins", "loot" => "Butin", "bot" => "Bots",
 				_ => p[0]
 			};

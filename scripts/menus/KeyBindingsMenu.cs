@@ -41,6 +41,8 @@ namespace Openesport.Menus
 			(InputManager.Actions.PING, /*T*/"Ping : désigner un endroit à l'équipe (Maj : danger)"),
 			(InputManager.Actions.NEXT_GRENADE, /*T*/"Changer de grenade"),
 			(InputManager.Actions.DROP_BOMB, /*T*/"Lâcher la bombe (Sabotage)"),
+			(InputManager.Actions.TACTICAL, /*T*/"Légende : capacité tactique"),
+			(InputManager.Actions.ULTIMATE, /*T*/"Légende : capacité ultime"),
 		};
 
 		private readonly Dictionary<string, Button> _buttons = new();

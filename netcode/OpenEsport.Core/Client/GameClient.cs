@@ -108,6 +108,10 @@ namespace OpenEsport.Core
 		public InventoryState Inventory { get; private set; } = new InventoryState();
 		/// <summary>Grenades et zones de feu proches, telles que le serveur vient de les décrire (liste vide : plus rien).</summary>
 		public List<GrenadeInfo> Grenades { get; private set; } = new List<GrenadeInfo>();
+		/// <summary>Objets des légendes autour du joueur (failles, dômes, fumées…). Les failles et tyrolienne sont aussi ajoutées au monde, pour la prédiction.</summary>
+		public List<GadgetInfo> Gadgets { get; private set; } = new List<GadgetInfo>();
+		/// <summary>Légende choisie, envoyée à la connexion (le serveur l'ignore si la partie se joue sans légendes).</summary>
+		public byte Legend;
 		public List<RosterEntry> Roster { get; private set; } = new List<RosterEntry>();
 
 		/// <summary>Position à afficher pour le joueur local : prédiction + correction lissée.</summary>
@@ -135,6 +139,7 @@ namespace OpenEsport.Core
 		public event Action RosterChanged;
 		public event Action InventoryChanged;
 		public event Action GrenadesChanged;
+		public event Action GadgetsChanged;
 		public event Action<string> Disconnected;
 
 		public float RenderTick => _renderTick;
@@ -196,6 +201,21 @@ namespace OpenEsport.Core
 			_peer = _net.Connect(host, port, Protocol.ConnectionKey);
 		}
 
+		/// <summary>Failles et tyroliennes posées : le monde du client les connaît comme celui du serveur (la prédiction les emprunte sans à-coup).</summary>
+		private void ApplyGadgetsToWorld(List<GadgetInfo> list)
+		{
+			if (_world is not StaticWorld sw) return;
+			var rifts = new HashSet<ushort>();
+			var zips = new bool[StaticWorld.ExtraZipSlots];
+			foreach (var g in list)
+			{
+				if (g.Kind == GadgetKind.Rift) { rifts.Add(g.Id); sw.SetRift(g.Id, g.Pos, g.Pos2, g.Radius); }
+				else if (g.Kind == GadgetKind.Zipline && g.Aux < StaticWorld.ExtraZipSlots) { zips[g.Aux] = true; sw.SetExtraZip(g.Aux, g.Pos, g.Pos2); }
+			}
+			foreach (var id in new List<ushort>(sw.RiftIds)) if (!rifts.Contains(id)) sw.ClearRift(id);
+			for (int i = 0; i < zips.Length; i++) if (!zips[i] && sw.HasExtraZip(i)) sw.ClearExtraZip(i);
+		}
+
 		public void Disconnect()
 		{
 			_net.Stop();
@@ -212,7 +232,7 @@ namespace OpenEsport.Core
 			State = NetState.Joining;
 			_writer.Reset();
 			if (Spectating) Messages.WriteSpectate(_writer, _joinToken);
-			else Messages.WriteJoin(_writer, _joinName, _joinAppearance, _joinToken);
+			else Messages.WriteJoin(_writer, _joinName, _joinAppearance, _joinToken, Legend);
 			peer.Send(_writer.Buffer, 0, _writer.ByteLength, DeliveryMethod.ReliableOrdered);
 		}
 
@@ -268,6 +288,7 @@ namespace OpenEsport.Core
 					}
 					case MsgType.Roster: { var r = Messages.ReadRoster(_reader); if (!_reader.Overflow) { Roster = r; RosterChanged?.Invoke(); } break; }
 					case MsgType.Grenades: { var gl = Messages.ReadGrenades(_reader); if (!_reader.Overflow) { Grenades = gl; GrenadesChanged?.Invoke(); } break; }
+					case MsgType.Gadgets: { var gd = Messages.ReadGadgets(_reader); if (!_reader.Overflow) { Gadgets = gd; ApplyGadgetsToWorld(gd); GadgetsChanged?.Invoke(); } break; }
 					case MsgType.Inventory: { var inv = InventoryState.Read(_reader); if (!_reader.Overflow) { Inventory = inv; InventoryChanged?.Invoke(); } break; }
 				}
 			}

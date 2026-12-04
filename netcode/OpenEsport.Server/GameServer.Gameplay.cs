@@ -77,6 +77,7 @@ namespace OpenEsport.Server
 				}
 			}
 
+			SyncLegend(p);
 			for (int k = 0; k < toRun; k++)
 			{
 				p.TryDequeueInput(out var inp);
@@ -102,6 +103,7 @@ namespace OpenEsport.Server
 				p.Pitch = p.State.Stance == Stance.Diving ? PlayerMovement.DivePitch(PlayerMovement.DiveAmount(inp.Pitch, inp.Forward > 12)) : inp.Pitch;
 				p.LastButtons = inp.Buttons;
 				p.LastInput = inp;
+				AfterLegendStep(p);           // après LastInput : les capacités partent dans la direction visée à ce tick
 				bool pass = inp.Has(Buttons.PassLead);
 				if (pass && !p.PrevPass && (before == Stance.Plane || before == Stance.Diving) && LeaderOf(p.Team) == p) PassLead(p);
 				p.PrevPass = pass;
@@ -136,7 +138,8 @@ namespace OpenEsport.Server
 			if (reload && !p.PrevReload) { StartReload(p); p.UseId = 0; }
 			p.PrevReload = reload;
 
-			bool fire = inp.Has(Buttons.Fire);
+			if (!inp.Has(Buttons.Fire)) p.FireLock = false;
+			bool fire = inp.Has(Buttons.Fire) && !Phasing(p) && !LegendSim.Grappling(p.State) && !p.State.UltAiming && !p.FireLock;          // dans le vide ou accroché au grappin : on ne tire pas
 			if (fire && p.UseId != 0) p.UseId = 0;     // tirer ou frapper interrompt un soin
 			var weapon = p.Inventory.Active;
 			if (weapon != null)
@@ -271,6 +274,7 @@ namespace OpenEsport.Server
 			if (Modal && !_mode.CanDamage(attacker, victim)) return;     // invulnérabilité à la réapparition, phase d'achat
 			if (!victim.Alive) return;
 			if (victim.State.Stance == Stance.Plane) return;
+			if (Phasing(victim)) return;                                 // dans le vide : intouchable
 			// le bouclier absorbe d'abord ; ce qui dépasse touche la vie
 			float shieldBefore = victim.Shield;
 			float absorbed = MathF.Min(victim.Shield, damage);
@@ -372,8 +376,17 @@ namespace OpenEsport.Server
 		/// </summary>
 		public PlayerState NewFlight()
 		{
-			float cx = (_data.MinX + _data.MaxX) * 0.5f, cz = (_data.MinZ + _data.MaxZ) * 0.5f;
-			float hx = (_data.MaxX - _data.MinX) * 0.5f, hz = (_data.MaxZ - _data.MinZ) * 0.5f;
+			float x0 = _data.MinX, x1 = _data.MaxX, z0 = _data.MinZ, z1 = _data.MaxZ;
+			// carte avec des zones praticables (Frontière V3 : île entourée de mer) : l'avion ne survole que leur étendue, personne n'est éjecté au-dessus de la mer
+			bool first = true;
+			foreach (var a in _data.PointsOf(MapPointKind.PlayArea))
+			{
+				if (first) { x0 = x1 = a.Pos.X; z0 = z1 = a.Pos.Z; first = false; }
+				x0 = MathF.Min(x0, a.Pos.X - a.Radius); x1 = MathF.Max(x1, a.Pos.X + a.Radius);
+				z0 = MathF.Min(z0, a.Pos.Z - a.Radius); z1 = MathF.Max(z1, a.Pos.Z + a.Radius);
+			}
+			float cx = (x0 + x1) * 0.5f, cz = (z0 + z1) * 0.5f;
+			float hx = (x1 - x0) * 0.5f, hz = (z1 - z0) * 0.5f;
 			double ang = _rng.NextDouble() * Math.PI * 2.0;
 			float dx = (float)Math.Cos(ang), dz = (float)Math.Sin(ang);
 			float off = ((float)_rng.NextDouble() * 2f - 1f) * 0.45f * MathF.Min(hx, hz);
@@ -516,6 +529,7 @@ namespace OpenEsport.Server
 		/// <summary>Pose un objet au sol à proximité d'une position.</summary>
 		private void DropLootAround(LootItem item, Vec3 around)
 		{
+			if (Arena) return;      // Deathmatch et Team Deathmatch : seuls les emplacements fixes de la carte ont du butin (rien ne s'y ramasserait)
 			float x = around.X + (float)(_rng.NextDouble() * 2 - 1) * 1.5f;
 			float z = around.Z + (float)(_rng.NextDouble() * 2 - 1) * 1.5f;
 			AddLoot(item, new Vec3(x, LootGroundY(x, z, around.Y), z));
@@ -687,12 +701,31 @@ namespace OpenEsport.Server
 			SendInventory(p);
 		}
 
+		/// <summary>Capsule de ravitaillement (Solace) : de bonnes fournitures posées en cercle à l'endroit marqué.</summary>
+		private void SpawnSupplyChest(Vec3 at)
+		{
+			if (Arena) return;      // pas de butin au sol en arène
+			var items = new System.Collections.Generic.List<LootItem>
+			{
+				new LootItem { ItemId = ItemIds.Shield, Count = 1, Magazine = -1, Tier = 2 },
+				LootItem.Of(ItemIds.Backpack3), LootItem.Of(ItemIds.ShieldBig), LootItem.Of(ItemIds.ShieldBig),
+				LootItem.Of(ItemIds.HealBig), LootItem.Of(ItemIds.HealBig), LootItem.Of(ItemIds.BothBig),
+			};
+			for (int i = 0; i < items.Count; i++)
+			{
+				float a = i / (float)items.Count * MathF.PI * 2f;
+				float x = at.X + MathF.Cos(a) * 1.1f, z = at.Z + MathF.Sin(a) * 1.1f;
+				AddLoot(items[i], new Vec3(x, LootGroundY(x, z, at.Y + 0.3f), z));
+			}
+		}
+
 		private void HandleCommand(ServerPlayer p)
 		{
 			var type = (CommandType)_reader.ReadByte();
 			int arg = _reader.ReadByte();
 			if (_reader.Overflow) return;
 			if (type == CommandType.SelectClass || type == CommandType.Buy || type == CommandType.DuelPick) { HandleModeCommand(p, type, arg); return; }
+			if (type == CommandType.PickLegend) { PickLegend(p, (byte)arg); return; }
 			if (!p.Alive) return;
 			if (type == CommandType.BoardVehicle) { ToggleVehicle(p, arg); return; }
 			if (p.Ride != null) return;

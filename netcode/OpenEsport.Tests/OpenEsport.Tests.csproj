@@ -10,6 +10,8 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.*" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Géométrie visuelle du client, testée sans dépendre de Godot ni la charger côté serveur. -->
+    <Compile Include="..\..\scripts\online\ShotCollision.cs" Link="Client\ShotCollision.cs" />
     <ProjectReference Include="..\OpenEsport.Core\OpenEsport.Core.csproj" />
     <ProjectReference Include="..\OpenEsport.Server\OpenEsport.Server.csproj" />
     <ProjectReference Include="..\OpenEsport.Matchmaker\OpenEsport.Matchmaker.csproj" />

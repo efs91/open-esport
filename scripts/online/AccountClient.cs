@@ -202,17 +202,25 @@ namespace Openesport.Online
 		public static void PushCharacters(IReadOnlyList<SavedCharacter> characters, int selected)
 		{
 			if (Token == null) return;
-			var list = characters.Select(c => new { name = c.Name, appearance = Godot.Json.Stringify(c.Appearance.ToDict()) }).ToList();
-			_ = PushAsync(list, selected);
+			_ = PushAsync(characters.ToArray(), selected);
 		}
 
-		private static async Task PushAsync(object list, int selected)
+		/// <summary>Envoie la liste (avec l'identifiant de chaque personnage déjà enregistré) ; le compte renvoie les identifiants, gardés pour la prochaine fois.</summary>
+		private static async Task PushAsync(SavedCharacter[] characters, int selected)
 		{
 			await PushLock.WaitAsync();
 			try
 			{
+				// la liste est relue sous le verrou : un envoi précédent a pu donner leur identifiant aux nouveaux personnages
+				var list = characters.Select(c => new { id = c.Id, name = c.Name, appearance = Godot.Json.Stringify(c.Appearance.ToDict()) }).ToList();
 				var (code, body) = await SendAsync(HttpMethod.Put, "/api/characters", new { characters = list, selected });
-				if (code != 200) GD.PrintErr("[Compte] synchronisation des personnages impossible : " + ErrorOf(code, body));
+				if (code != 200) { GD.PrintErr("[Compte] synchronisation des personnages impossible : " + ErrorOf(code, body)); return; }
+				try
+				{
+					if (JsonDocument.Parse(body).RootElement.TryGetProperty("ids", out var ids) && ids.ValueKind == JsonValueKind.Array && ids.GetArrayLength() == characters.Length)
+						for (int i = 0; i < characters.Length; i++) characters[i].Id = ids[i].GetInt64();
+				}
+				catch (JsonException) { }
 			}
 			finally { PushLock.Release(); }
 		}

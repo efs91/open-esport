@@ -14,6 +14,8 @@ namespace OpenEsport.Core
 		public Vec3 Vel;
 		public EntityFlags Flags;
 		public byte Health, Shield, ShieldTier, Weapon, Team, Zip;
+		/// <summary>Capacité de légende visible (<see cref="LegendFx"/>).</summary>
+		public byte Fx;
 		public ushort Count;
 
 		public bool Has(EntityFlags f) => ((byte)Flags & (byte)f) != 0;
@@ -98,6 +100,7 @@ namespace OpenEsport.Core
 			r.Shield = b.Shield;
 			r.ShieldTier = b.ShieldTier;
 			r.Zip = b.Zip;
+			r.Fx = b.Fx;
 			r.Weapon = b.Weapon;
 			r.Team = b.Team;
 			r.Count = b.Count;

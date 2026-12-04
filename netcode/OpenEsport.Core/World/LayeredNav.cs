@@ -37,6 +37,7 @@ namespace OpenEsport.Core
 		private readonly List<int> _cellOf = new List<int>();
 		private readonly Dictionary<int, List<(int to, float cost)>> _portals = new Dictionary<int, List<(int, float)>>();
 		private readonly List<Vec3> _portalPoints = new List<Vec3>();
+		private readonly ConvexObstacle[] _convex;
 
 		private float[] _g;
 		private int[] _stamp, _parent;
@@ -47,6 +48,8 @@ namespace OpenEsport.Core
 
 		public LayeredNav(WorldData data)
 		{
+			_convex = new ConvexObstacle[data.Boxes.Count];
+			foreach (var hull in data.Convexes) _convex[hull.BoxIndex] = hull;
 			_x0 = data.MinX; _z0 = data.MinZ;
 			_w = (int)Math.Ceiling((data.MaxX - data.MinX) / Cell);
 			_d = (int)Math.Ceiling((data.MaxZ - data.MinZ) / Cell);
@@ -77,7 +80,11 @@ namespace OpenEsport.Core
 						foreach (int bi in list)
 						{
 							var b = data.Boxes[bi];
-							if (x >= b.Min.X && x <= b.Max.X && z >= b.Min.Z && z <= b.Max.Z) cand.Add(b.Max.Y);
+							if (x >= b.Min.X && x <= b.Max.X && z >= b.Min.Z && z <= b.Max.Z)
+							{
+								float top = b.Max.Y;
+								if (_convex[bi] == null || _convex[bi].TopAt(x, z, out top)) cand.Add(top);
+							}
 						}
 					cand.Sort();
 					_cellStart[c] = _y.Count;
@@ -99,12 +106,19 @@ namespace OpenEsport.Core
 			_g = new float[_y.Count]; _stamp = new int[_y.Count]; _parent = new int[_y.Count];
 		}
 
-		private static bool Standable(WorldData data, List<int> list, float x, float z, float y)
+		private bool Standable(WorldData data, List<int> list, float x, float z, float y)
 		{
 			if (list == null) return true;
 			foreach (int bi in list)
 			{
 				var b = data.Boxes[bi];
+				if (_convex[bi] != null)
+				{
+					var feet = new Vec3(x, y, z); var resolved = feet;
+					_convex[bi].PushOut(ref resolved, Margin, BodyHeight, StepUp);
+					if (Vec3.DistanceSquared(feet, resolved) > .000001f) return false;
+					continue;
+				}
 				bool inside = x >= b.Min.X && x <= b.Max.X && z >= b.Min.Z && z <= b.Max.Z;
 				// enterré dans une boîte (sol sous un mur)
 				if (inside && b.Min.Y <= y + 0.001f && b.Max.Y > y + 0.05f) return false;

@@ -20,6 +20,19 @@ Ces effets coûtent du temps GPU côté client. Ils n'ajoutent aucun message ré
 
 ## Géométrie et serveur
 
+**Rochers de Frontier.** Les 25 modèles de rochers, blocs, galets et falaises ont des volumes convexes adaptés à leur géométrie (26 plans pour les galets, 46 pour les autres modèles). Les 16 823 instances conservent leur position, rotation et échelle. Leur enveloppe AABB sert seulement à la grille de proximité ; les tirs, le sol sous les pieds, les déplacements et la navigation utilisent la forme convexe. Les petits éléments sous 25 cm restent franchissables. Le format `.world` 10 embarque ces volumes pour que serveur et prédiction client utilisent les mêmes formes ; il lit toujours les cartes anciennes. Client et serveur doivent être relancés après réexport.
+
+Après une modification des modèles ou du placement de la nature, régénérer dans cet ordre :
+
+```text
+Godot --headless --path . --script res://tools/map/gen_rock_shapes.gd
+python tools/map/gen_nature_boxes.py
+python tools/map/gen_rock_impact_geometry.py
+Godot --headless --path . res://tools/export_world.tscn -- --map=res://scenes/maps/Frontiere01.tscn --out=res://assets/maps/frontiere01.world
+```
+
+Les impacts visuels sont ensuite projetés sur les triangles du modèle côté client, avec un cache partagé par modèle et des recherches locales plafonnées. `Godot --headless --path . res://tools/map/rock_collision_check.tscn` vérifie la projection sur les rochers de la carte sans lancer de serveur.
+
 Cette passe conserve les positions, les volumes de collision, les régions Terrain3D et le monde exporté pour le serveur. Les collisions des bâtiments restent séparées sous `BuildingColliders`. Modifier la lumière ou les matériaux est purement visuel ; déplacer un mur, un obstacle ou modifier le relief nécessitera ensuite une mise à jour cohérente des collisions et du monde serveur. Déplacer seulement un mesh dans l'éditeur ne réalise pas cette synchronisation.
 
 
@@ -30,7 +43,7 @@ Orion n'est plus générée : chaque bâtiment est une **scène** (`res://scenes
 - **Bâtiments** : `Tour_Orion` (5×5, 4 niveaux, atrium vitré), `Aile_Laboratoires` (12×3, 3 niveaux), `Data_Center`, `Quartiers`, `Hangar` (nef + coursive), `Centrale_Energie`, `Poste_Securite`, `Centre_Medical`, quatre `Portail_*`. Passerelles : `Passerelle_*` (tubes vitrés ou ouvertes) et `Arche_Portail_*`. Rues, places et monument : `Rues_Orion`, décor : `Decor_Orion`, piliers : `Piliers_Passerelle`.
 - **Grille** : tuiles de 4 m, étages de 3 m, sol commun à 78,10 m (le relief du plateau varie de 77,6 à 78,06 m : la marche d'entrée fait au plus 0,46 m, sous le seuil de 0,5 m du netcode). Escaliers : `Platform_Stairs_4WideTall` étiré à 8 m, marches de collision de 0,25 m.
 - **Collisions** : modifier un mur sans déplacer sa boîte `Box_n` du `Colliders` laisse la collision à l'ancienne place. Déplacer le bâtiment entier déplace tout (collisions comprises). L'exporteur (`WorldExporter.cs`) lit directement toutes les `CollisionShape3D` boîtes sous `Zones` ; les boîtes (rotations multiples de 90°) sont converties en boîtes alignées sur les axes.
-- **Fenêtres** : un mur à fenêtre a deux boîtes (allège jusqu'à 1,35 m et linteau à partir de 2,35 m) : on voit et on tire à travers, on ne passe pas.
+- **Fenêtres cassables** : les 123 baies utilisent `scenes/maps/windows/WindowBay.tscn`. L'allège et sa collision montent à 0,55 m (hauteur de genou), la vitre couvre 0,55 à 2,35 m ; les tirs debout et accroupis passent au-dessus du rebord une fois la vitre brisée. L'allège appartient au prefab ; les anciennes collisions à 1,35 m ont été retirées des bâtiments pour éviter un rebord invisible. Le linteau reste dans les collisions du bâtiment. Après une modification de cette géométrie, réexporter `assets/maps/frontiere01.world` avec `tools/export_world.tscn` pour garder client et serveur cohérents. Les baies opaques et les escaliers restent inchangés.
 - **Butin** : groupes de coffres prêts à poser dans `res://scenes/loot/groupes/` (`Coffres_U6`, `Coffres_Face4` [2 paires qui se font face], `Coffres_Ligne5`, `Coffres_Rond6`, `Coffres_Carre4`, `Coffres_Arc5`), instanciés dans `Loot/Coffres` sous le nom `Orion_<Forme>_NN`. Les objets au sol sont `Orion_Objet_NNN` dans `Loot/Objets`. Tous gardent la qualité par défaut. Ouvrir un groupe pour changer le nombre ou la qualité de ses coffres (le changement s'applique à toutes ses instances sauf celles qui l'ont redéfini).
 - **Après toute modification** : régénérer `assets/maps/frontiere01.world` (commande « Fichier serveur » ci-dessous).
 - **Premier jet** : `tools/map/gen_orion_once.py`, à **ne pas relancer** (il refuse si `scenes/maps/orion/` existe). Il a aussi retiré les anciens bâtiments, boîtes de collision et points de butin d'Orion de `Frontiere01.tscn` et de `buildings_final.json`. Les scripts `build_frontiere.gd` et `buildings.gd` reconstruisent toute la carte (et réécriraient les zones à l'ancienne) : ne pas les lancer.

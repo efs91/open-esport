@@ -70,6 +70,17 @@ namespace Openesport.Online
 		private static Node3D BuildGrenade(byte kind)
 		{
 			var root = new Node3D { Name = "Grenade" };
+			if (kind >= 5 && kind <= 9)
+			{
+				// cartouche d'une capacité de légende : dôme (bleu), fumigène (orange), balises (rouge clignotant), capsule (vert)
+				var col = kind switch { 5 => new Color(0.31f, 0.64f, 1f), 6 => new Color(1f, 0.55f, 0.2f), 9 => new Color(0.24f, 0.86f, 0.69f), _ => new Color(1f, 0.25f, 0.2f) };
+				var body = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.07f, BottomRadius = 0.07f, Height = 0.28f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.18f, 0.2f, 0.22f), Metallic = 0.6f, Roughness = 0.4f } };
+				root.AddChild(body);
+				var band = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.075f, BottomRadius = 0.075f, Height = 0.06f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = col, EmissionEnabled = true, Emission = col, EmissionEnergyMultiplier = 2.5f } };
+				root.AddChild(band);
+				root.AddChild(new OmniLight3D { LightColor = col, OmniRange = 2.5f, LightEnergy = 1.2f, ShadowEnabled = false });
+				return root;
+			}
 			var def = ItemDatabase.Get(ItemDefs.Get((byte)(ItemIds.GrenadeFrag + kind))?.Name);
 			if (def != null)
 			{
@@ -199,6 +210,11 @@ namespace Openesport.Online
 			if (parent == null || !GodotObject.IsInstanceValid(parent)) return;
 			switch (kind)
 			{
+				case 20:
+					// bouffée d'une capacité (fumigène, capsule qui se pose) : nuage bref, sans boule de feu
+					Burst(parent, Particles(30, 1.6f, 2f, 6f, 2f, 4.5f, new Vector3(0, 0.4f, 0), SmokeRamp(), false, true), pos + Vector3.Up * 0.4f);
+					GameAudio.Boom(parent, pos, 0.25f);
+					break;
 				case 2:
 					FlashLight(parent, pos + Vector3.Up * 0.8f, new Color(1f, 0.5f, 0.15f), 8f, 12f, 0.6f);
 					Burst(parent, Particles(40, 0.9f, 2f, 7f, 1.0f, 2.4f, new Vector3(0, 1.5f, 0), FireRamp(), true, true), pos + Vector3.Up * 0.3f);

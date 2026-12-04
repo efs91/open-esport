@@ -1,0 +1,60 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environement/Modular SciFi MegaKit[Standard]/glTF/Walls/WallWindow_Straight.gltf" id="1"]
+[ext_resource type="PackedScene" path="res://assets/environement/Modular SciFi MegaKit[Standard]/glTF/Platforms/Platform_DarkPlates.gltf" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="FramePaint"]
+albedo_color = Color(0.13, 0.39, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="Canopy"]
+material = SubResource("FramePaint")
+size = Vector3(8.35, 0.28, 8.7)
+
+[sub_resource type="BoxShape3D" id="Wall"]
+size = Vector3(0.32, 3.2, 8)
+
+[sub_resource type="BoxShape3D" id="Roof"]
+size = Vector3(8.35, 0.28, 8.7)
+
+[node name="PosteDeServiceM1" type="StaticBody3D"]
+rotation = Vector3(0, 1.5707963, 0)
+
+[node name="VitreNordA" parent="." instance=ExtResource("1")]
+position = Vector3(-1.85, 0.1, -2)
+
+[node name="VitreNordB" parent="." instance=ExtResource("1")]
+position = Vector3(-1.85, 0.1, 2)
+
+[node name="VitreSudA" parent="." instance=ExtResource("1")]
+position = Vector3(6.15, 0.1, -2)
+
+[node name="VitreSudB" parent="." instance=ExtResource("1")]
+position = Vector3(6.15, 0.1, 2)
+
+[node name="CollisionNord" type="CollisionShape3D" parent="."]
+position = Vector3(-4, 1.7, 0)
+shape = SubResource("Wall")
+
+[node name="CollisionSud" type="CollisionShape3D" parent="."]
+position = Vector3(4, 1.7, 0)
+shape = SubResource("Wall")
+
+[node name="Auvent" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.22, 0)
+mesh = SubResource("Canopy")
+
+[node name="CollisionAuvent" type="CollisionShape3D" parent="."]
+position = Vector3(0, 3.22, 0)
+shape = SubResource("Roof")
+
+[node name="DalleNO" parent="." instance=ExtResource("2")]
+position = Vector3(-2, 0.106, -2)
+
+[node name="DalleNE" parent="." instance=ExtResource("2")]
+position = Vector3(2, 0.106, -2)
+
+[node name="DalleSO" parent="." instance=ExtResource("2")]
+position = Vector3(-2, 0.106, 2)
+
+[node name="DalleSE" parent="." instance=ExtResource("2")]
+position = Vector3(2, 0.106, 2)

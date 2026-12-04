@@ -18,6 +18,18 @@ namespace Openesport.Online
 
 		private readonly List<(SubViewport vp, int frames)> _pending = new();
 
+		/// <summary>Le portrait d'un joueur : celui de sa légende s'il en joue une (parties avec légendes), sinon celui de son apparence.</summary>
+		public static Texture2D Get(byte[] appearance, byte legend)
+		{
+			var d = legend != 0 ? OpenEsport.Core.Legends.Get((OpenEsport.Core.LegendId)legend) : null;
+			if (d != null)
+			{
+				string path = $"res://assets/legends/{d.Key}/{d.Key}_portrait.png";
+				if (ResourceLoader.Exists(path)) return GD.Load<Texture2D>(path);
+			}
+			return Get(appearance);
+		}
+
 		/// <summary>Le portrait d'une apparence (octets reçus du serveur), ou null si elle est inconnue.</summary>
 		public static Texture2D Get(byte[] appearance)
 		{
@@ -53,9 +65,10 @@ namespace Openesport.Online
 			});
 			vp.AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-30, 25, 0), LightEnergy = 1.1f });
 			vp.AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-15, -150, 0), LightEnergy = 0.35f });
-			var animator = new CharacterAnimator { Appearance = CharacterAppearance.Unpack(appearance) };
+			// le personnage regarde vers -Z (comme un joueur) : demi-tour pour qu'il fasse face à la caméra, placée en +Z
+			var animator = new CharacterAnimator { Appearance = CharacterAppearance.Unpack(appearance), Rotation = new Vector3(0, Mathf.Pi, 0) };
 			vp.AddChild(animator);
-			// tête et épaules, de face (le personnage regarde vers +Z, comme dans le panneau Personnage)
+			// tête et épaules, de face
 			var cam = new Camera3D { Current = true, Fov = 26f };
 			vp.AddChild(cam);
 			cam.LookAtFromPosition(new Vector3(0, 1.58f, 1.05f), new Vector3(0, 1.52f, 0), Vector3.Up);

@@ -264,6 +264,25 @@ namespace OpenEsport.Server
 		}
 
 		/// <summary>Grenades et feux proches du joueur suivi.</summary>
+		private void SendSpectatorGadgets(List<GadgetInfo> all)
+		{
+			if (_spectators.Count == 0) return;
+			var list = new List<GadgetInfo>();
+			foreach (var s in _spectators)
+			{
+				var f = FocusOf(s);
+				list.Clear();
+				foreach (var g in all)
+				{
+					float dx = f.X - g.Pos.X, dz = f.Z - g.Pos.Z;
+					if ((g.Kind == GadgetKind.Rift || g.Kind == GadgetKind.Zipline || dx * dx + dz * dz <= GadgetViewRange * GadgetViewRange) && list.Count < Messages.MaxGadgetsPerMessage) list.Add(g);
+				}
+				_tmp.Reset();
+				Messages.WriteGadgets(_tmp, list);
+				s.Peer.Send(_tmp.Buffer, 0, _tmp.ByteLength, DeliveryMethod.Unreliable);
+			}
+		}
+
 		private void SendSpectatorGrenades(List<GrenadeInfo> all, float range)
 		{
 			if (_spectators.Count == 0) return;

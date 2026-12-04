@@ -27,7 +27,30 @@ namespace OpenEsport.Core
 		public static string BuildRequest(int teamSize) => BuildRequest(GameMode.BattleRoyale, teamSize);
 
 		/// <summary>Demande de partie : <c>MM?|version|taille d'équipe|mode|membres du groupe</c> (le mode est l'identifiant court : br, dm, tdm, ctf, sab, ctl).</summary>
-		public static string BuildRequest(GameMode mode, int teamSize, int party = 1, string tournament = null) => $"{RequestTag}|{Protocol.Version}|{teamSize}|{Modes.Get(mode).Key}|{party}" + (string.IsNullOrEmpty(tournament) ? "" : "|T" + tournament);
+		/// <remarks>Partie avec légendes : un dernier champ « L » (après le champ du tournoi, vide hors tournoi). Carte imposée (étape de tournoi) : un champ « M:carte » en plus.</remarks>
+		public static string BuildRequest(GameMode mode, int teamSize, int party = 1, string tournament = null, bool legends = false, string map = null)
+		{
+			bool withMap = !string.IsNullOrEmpty(map);
+			string s = $"{RequestTag}|{Protocol.Version}|{teamSize}|{Modes.Get(mode).Key}|{party}";
+			if (!string.IsNullOrEmpty(tournament) || legends || withMap) s += "|" + (string.IsNullOrEmpty(tournament) ? "" : "T" + tournament);
+			if (legends || withMap) s += legends ? "|L" : "|";
+			if (withMap) s += "|" + MapField + map;
+			return s;
+		}
+
+		/// <summary>Début du champ de la carte imposée dans une demande de partie.</summary>
+		public const string MapField = "M:";
+
+		/// <summary>La carte imposée par une demande (champ « M:carte »), ou null.</summary>
+		public static string MapOf(string[] fields)
+		{
+			for (int i = 5; i < fields.Length; i++)
+				if (fields[i].StartsWith(MapField, StringComparison.Ordinal)) { var k = fields[i].Substring(MapField.Length).Trim().ToLowerInvariant(); return k.Length > 0 && k.Length <= 40 ? k : null; }
+			return null;
+		}
+
+		/// <summary>Suffixe du mode dans la liste des parties en ligne quand elles se jouent avec légendes.</summary>
+		public const string LegendsSuffix = "+L";
 
 		/// <summary>
 		/// Parties en ligne (écran du choix du mode) : demande <c>MML?</c> ; réponse <c>MM!LIVE|groupe;groupe…</c>, un groupe par mode et taille d'équipe :
@@ -42,7 +65,7 @@ namespace OpenEsport.Core
 			bool first = true;
 			foreach (var g in groups)
 			{
-				var part = new StringBuilder($"{Modes.Get(g.Mode).Key}:{g.TeamSize}:{g.Running}:");
+				var part = new StringBuilder($"{Modes.Get(g.Mode).Key}{(g.Legends ? LegendsSuffix : "")}:{g.TeamSize}:{g.Running}:");
 				for (int i = 0; i < g.Lobbies.Count && i < 6; i++)
 				{
 					var l = g.Lobbies[i];
@@ -65,8 +88,10 @@ namespace OpenEsport.Core
 			foreach (var part in text.Substring(head.Length).Split(';', StringSplitOptions.RemoveEmptyEntries))
 			{
 				var f = part.Split(':');
+				bool legends = f.Length > 0 && f[0].EndsWith(LegendsSuffix, StringComparison.Ordinal);
+				if (legends) f[0] = f[0].Substring(0, f[0].Length - LegendsSuffix.Length);
 				if (f.Length < 3 || !Modes.TryParse(f[0], out var mode) || !int.TryParse(f[1], out int ts) || !int.TryParse(f[2], out int running)) continue;
-				var g = new LiveGroup { Mode = mode, TeamSize = ts, Running = running };
+				var g = new LiveGroup { Mode = mode, TeamSize = ts, Running = running, Legends = legends };
 				if (f.Length >= 4)
 					foreach (var l in f[3].Split(',', StringSplitOptions.RemoveEmptyEntries))
 					{
@@ -88,6 +113,8 @@ namespace OpenEsport.Core
 	{
 		public GameMode Mode;
 		public int TeamSize, Running;
+		/// <summary>Parties avec légendes (capacités tactique et ultime).</summary>
+		public bool Legends;
 		public readonly List<LiveLobby> Lobbies = new List<LiveLobby>();
 	}
 
@@ -140,6 +167,47 @@ namespace OpenEsport.Core
 		public void Dispose() { _net.Stop(); }
 	}
 
+	/// <summary>
+	/// Avant de charger la carte, le jeu demande au serveur de partie laquelle il fait tourner (dernier champ de sa réponse « STATUS ») :
+	/// ça marche pour toutes les façons de rejoindre (matchmaking, groupe, tournoi, reprise). Pas de réponse : null (carte par défaut du mode).
+	/// </summary>
+	public static class ServerMapQuery
+	{
+		public static string Ask(string host, int port, int timeoutMs = 1500)
+		{
+			string found = null;
+			var listener = new EventBasedNetListener();
+			var net = new NetManager(listener) { UnconnectedMessagesEnabled = true, UnsyncedEvents = false };
+			listener.NetworkReceiveUnconnectedEvent += (remote, reader, type) =>
+			{
+				try
+				{
+					var text = Encoding.UTF8.GetString(reader.RawData, reader.UserDataOffset, reader.UserDataSize);
+					var p = text.Split('|');
+					if (p.Length >= 11 && p[0] == "OE") found = p[10];
+				}
+				catch (Exception) { }
+			};
+			try
+			{
+				var target = NetUtils.MakeEndPoint(host, port);
+				net.Start();
+				var ask = Encoding.ASCII.GetBytes("STATUS");
+				var clock = System.Diagnostics.Stopwatch.StartNew();
+				long nextSend = 0;
+				while (found == null && clock.ElapsedMilliseconds < timeoutMs)
+				{
+					if (clock.ElapsedMilliseconds >= nextSend) { net.SendUnconnectedMessage(ask, 0, ask.Length, target); nextSend = clock.ElapsedMilliseconds + 300; }
+					net.PollEvents();
+					System.Threading.Thread.Sleep(10);
+				}
+			}
+			catch (Exception) { }
+			finally { net.Stop(); }
+			return string.IsNullOrEmpty(found) ? null : found;
+		}
+	}
+
 	public enum MatchmakingState { Idle, Searching, Found, Failed }
 
 	/// <summary>Côté jeu : demande une partie au service de matchmaking et attend l'adresse du serveur à rejoindre. À faire tourner avec <see cref="Poll"/> à chaque image.</summary>
@@ -172,9 +240,12 @@ namespace OpenEsport.Core
 
 		public void Start(string host, int port, int teamSize) => Start(host, port, GameMode.BattleRoyale, teamSize);
 
-		public void Start(string host, int port, GameMode mode, int teamSize, int party = 1, string tournament = null)
+		private bool _legends;
+		private string _map;
+		/// <summary>Carte imposée (étape de tournoi) ; null = celle du moment (rotation du matchmaking).</summary>
+		public void Start(string host, int port, GameMode mode, int teamSize, int party = 1, string tournament = null, bool legends = false, string map = null)
 		{
-			_party = Math.Max(1, party); _tournament = tournament;
+			_party = Math.Max(1, party); _tournament = tournament; _legends = legends; _map = map;
 			_mode = mode;
 			_teamSize = teamSize;
 			try { _target = NetUtils.MakeEndPoint(host, port); }
@@ -197,7 +268,7 @@ namespace OpenEsport.Core
 			if (now >= _nextSend)
 			{
 				_nextSend = now + 1.0;
-				var bytes = Encoding.UTF8.GetBytes(Matchmaking.BuildRequest(_mode, _teamSize, _party, _tournament));
+				var bytes = Encoding.UTF8.GetBytes(Matchmaking.BuildRequest(_mode, _teamSize, _party, _tournament, _legends, _map));
 				_net.SendUnconnectedMessage(bytes, 0, bytes.Length, _target);
 			}
 		}

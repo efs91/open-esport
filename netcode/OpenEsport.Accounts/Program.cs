@@ -18,6 +18,7 @@ namespace OpenEsport.Accounts
 						case "--port": o.Port = int.Parse(Next()); break;
 						case "--bind": o.Bind = Next(); break;
 						case "--server-key": o.ServerKey = Next(); break;
+						case "--progression": o.ProgressionPath = Next(); break;
 						case "--help": case "-h": PrintHelp(); return 0;
 						default: throw new ArgumentException("option inconnue : " + args[i]);
 					}
@@ -38,6 +39,7 @@ Options :
   --db FICHIER        base SQLite (accounts.db)
   --port N            port HTTP (27090)
   --bind ADRESSE      adresse d'écoute (0.0.0.0)
+  --progression FICHIER  règles de progression et succès (progression.json à côté du service)
   --server-key CLÉ    clé que présentent les serveurs de partie (ou variable OE_ACCOUNTS_KEY) ; sans elle, ils ne peuvent ni vérifier les comptes ni rapporter les parties");
 	}
 }

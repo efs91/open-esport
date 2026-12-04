@@ -9,6 +9,10 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.*" />
   </ItemGroup>
   <ItemGroup>
+    <!-- niveaux et succès : écrit par l'onglet « Progression » du panneau Open Esport, livré avec le service -->
+    <Content Update="progression.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\OpenEsport.Core\OpenEsport.Core.csproj" />
   </ItemGroup>
 </Project>

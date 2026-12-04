@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nouvelle carte Battle Royale — dossier de conception</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10191e;--panel:#19262d;--ink:#eef3ed;--muted:#aec1c5;--line:#35484f;--green:#99ce9a;--orange:#ffb36b}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:1180px;margin:auto;padding:48px 28px 80px}header{padding:24px 0 32px;border-bottom:1px solid var(--line)}
+    h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.1;max-width:850px;margin:12px 0 22px;letter-spacing:-.04em}h2{font-size:1.7rem;line-height:1.25;margin:0 0 20px}h3{font-size:1.1rem;margin:0 0 8px}
+    p{margin:0 0 16px}.eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.14em;color:var(--green)}.lead{max-width:850px;font-size:1.2rem;color:#d0dfdf}
+    nav{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:24px}a{color:var(--green);text-underline-offset:4px}nav a{font-size:.9rem}
+    section{margin-top:48px;scroll-margin-top:24px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+    .facts{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}.badge{border:1px solid var(--line);padding:7px 12px;border-radius:30px;font-size:.85rem}.badge.green{color:var(--green)}.badge.orange{color:var(--orange)}
+    .note{border-left:3px solid var(--orange);padding:14px 20px;background:#302b24;margin:20px 0}.note p:last-child,.card p:last-child{margin-bottom:0}.muted,figcaption{color:var(--muted);font-size:.9rem}
+    figure{margin:24px 0}figure img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}figcaption{margin-top:10px}
+    .annotated-map{position:relative}
+    .map-pin{
+      position:absolute;
+      left:var(--pin-x);
+      top:var(--pin-y);
+      transform:translate(-50%,-50%);
+      display:grid;
+      place-items:center;
+      min-width:44px;
+      min-height:44px;
+      border:2px solid #fff3cc;
+      border-radius:50%;
+      background:#17252e;
+      color:#fff3cc;
+      box-shadow:0 2px 6px #000b;
+      font-size:.875rem;
+      font-weight:800;
+      text-decoration:none;
+    }
+    .map-pin:hover,.map-pin:focus-visible{background:#fff3cc;color:#17252e;outline:2px solid #17252e}
+    @media print{.annotated-map{print-color-adjust:exact}}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.94rem}th,td{text-align:left;vertical-align:top;padding:14px 12px;border-bottom:1px solid var(--line)}th{color:var(--green);font-weight:600}ul,ol{padding-left:24px}li{margin:8px 0}code{font-size:.85em;color:#d5dfc4;overflow-wrap:anywhere}
+    .map{background:#152127;border:1px solid var(--line);border-radius:12px;padding:12px}.map svg{width:100%;height:auto;display:block}.map text{font-family:system-ui,sans-serif}.legend{display:flex;flex-wrap:wrap;gap:20px;font-size:.9rem;margin-top:12px}.land{color:var(--green)}.bridge{color:var(--orange)}
+    details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin-top:12px}summary{cursor:pointer;font-weight:600}details p{margin-top:14px}
+    footer{margin-top:48px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}.step{color:var(--green);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+    @media(max-width:720px){main{padding:24px 16px 48px}.grid{grid-template-columns:1fr}.card{padding:18px}th,td{padding:10px 8px}section{margin-top:36px}}
+    @media print{:root{color-scheme:light;--bg:white;--panel:#f3f5f4;--ink:#17232a;--muted:#475860;--line:#c8d1d2;--green:#2d6939;--orange:#935020}body{font-size:11pt}main{padding:0;max-width:none}nav{display:none}.note{background:#f7f0e5}.map{print-color-adjust:exact}figure,.card,tr{break-inside:avoid}a{color:inherit}section{margin-top:26px}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Open Esport · Dossier de conception · 3 décembre 2026</div>
+    <h1>Une île, cinq zones,<br>des rotations à choisir.</h1>
+    <p class="lead">Conserver une taille proche de Frontier, rapprocher les lieux d’intérêt et canaliser les déplacements. Cinq secteurs et leurs bandes de transition constituent le terrain jouable ; autour, de hautes montagnes, des ravins et des rivières infranchissables ferment les raccourcis.</p>
+    <div class="facts"><span class="badge green">Objectif : 60 joueurs</span><span class="badge green">Échelle proche de Frontier</span><span class="badge">5 secteurs distincts</span><span class="badge orange">Conception en discussion · V3</span></div>
+    <nav aria-label="Sommaire"><a href="#intentions">Intentions</a><a href="#circulation">Circulation</a><a href="#zones">Les cinq zones</a><a href="#images">Images</a><a href="#methode">Méthode</a><a href="#production">Production</a><a href="#decisions">À décider</a></nav>
+  </header>
+
+  <section id="intentions">
+    <div class="eyebrow">01 · Cadre</div><h2>Ce que l’on veut changer</h2>
+    <div class="grid">
+      <article class="card"><h3>Moins de traversées sans intérêt</h3><p>Répartir les lieux d’activité et relier les secteurs par de courtes transitions naturelles. Quelques mini-zones au milieu de ces trajets offrent du couvert et un peu de butin.</p></article>
+      <article class="card"><h3>Un relief qui compte</h3><p>Des crêtes et des falaises réellement infranchissables ferment certains raccourcis. Les chemins praticables restent lisibles. Toute montagne ne doit pas devenir une surface escaladable ou une position dominante accessible.</p></article>
+      <article class="card"><h3>Des connexions terrestres délimitées</h3><p>La plupart des secteurs communiquent par de petites étendues végétalisées, bordées de relief infranchissable. On peut choisir sa trajectoire à l’intérieur de la transition, mais pas s’étaler sur tout le terrain autour.</p></article>
+      <article class="card"><h3>Quelques vrais verrous</h3><p>Un pont ou un col peut être tenu et bloqué par une équipe : cela fait partie du jeu. Aucun contournement local systématique n’est exigé. Le choix de rotation et l’anticipation du cercle ont une valeur.</p></article>
+    </div>
+    <div class="note"><p><strong>Correction V3 :</strong> conserver les bandes vertes « transition / approche » de la V2 et fermer les espaces autour par de hautes montagnes, des ravins ou des rivières infranchissables. On écarte à la fois les cinq plateformes reliées uniquement par des ponts et la grande plaine librement traversable.</p></div>
+  </section>
+
+  <section id="circulation">
+    <div class="eyebrow">02 · Proposition V3</div><h2>Conserver les transitions, fermer le terrain autour</h2>
+    <p>Les bandes vertes sont les <strong>seules liaisons terrestres jouables</strong> entre secteurs. Elles gardent de la place pour les mouvements entre couverts ; leurs deux côtés sont bordés de montagnes, de ravins ou de rivières infranchissables. Les secteurs eux-mêmes sont des bassins compacts. Le nombre et la position des liaisons restent à valider.</p>
+    <figure>
+      <div class="map">
+        <svg viewBox="0 0 1000 710" role="img" aria-labelledby="map-title map-desc">
+          <title id="map-title">Schéma des cinq secteurs et de leurs connexions proposées</title>
+          <desc id="map-desc">Orion au nord-ouest, Delta au nord-est, Citadelle au sud-ouest, Nama au sud-est, Massif central au centre. Cinq transitions terrestres relient Orion à Delta, Delta à Nama, Citadelle à Orion, Orion au Massif et Nama au Massif. Chacune comporte une mini-zone proposée. Deux ponts relient Delta au Massif et Nama à Citadelle. Tout le terrain hors des secteurs et des bandes vertes est fermé par du relief ou des ravins infranchissables. Une montagne interdit la liaison directe entre Citadelle et le Massif.</desc>
+          <defs><pattern id="rock" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18L18 0" stroke="#657078" stroke-width="3"/></pattern></defs>
+          <path d="M125 86 Q480 3 870 90 L945 560 Q770 714 431 673 L79 600 Q18 336 125 86" fill="#303d45" stroke="#66767e" stroke-width="3"/>
+          <path d="M125 86 Q480 3 870 90 L945 560 Q770 714 431 673 L79 600 Q18 336 125 86" fill="url(#rock)" opacity=".55"/>
+          <path d="M613 235 L660 243 L686 293 L653 333 L620 319 L645 279 Z" fill="#123a4a"/>
+          <path d="M477 495 L521 482 L540 610 L504 640 L470 611 Z" fill="#123a4a"/>
+          <g fill="none" stroke="#486e4d" stroke-width="48" stroke-linecap="round">
+            <path d="M260 156 Q500 88 743 156"/><path d="M799 228 Q878 350 799 494"/>
+            <path d="M199 494 Q110 349 199 228"/><path d="M292 214 Q350 291 428 321"/>
+            <path d="M726 513 Q619 461 550 394"/>
+          </g>
+          <path d="M276 448 L355 380 L389 433 L326 504 Z" fill="url(#rock)" stroke="#89949b" stroke-width="2"/>
+          <text x="311" y="456" fill="#eef3ed" font-size="14" text-anchor="middle" transform="rotate(-42 311 456)">CRÊTE INTERDITE</text>
+          <g fill="none" stroke="#ffb36b" stroke-width="11" stroke-linecap="round">
+            <path d="M723 222 L573 324"/><path d="M293 554 L714 554"/>
+          </g>
+          <g stroke="#ffb36b" stroke-width="3"><path d="M632 272l19 28m-7-36l19 28"/><path d="M490 539v30m18-30v30"/></g>
+          <g font-size="18" fill="#bce5b5" text-anchor="middle">
+            <text x="501" y="94">L1 · Lisière nord</text><text x="871" y="359" transform="rotate(90 871 359)">L2 · Vallée de transition</text>
+            <text x="120" y="366" transform="rotate(-90 120 366)">L3 · Piémont boisé</text><text x="365" y="264">L4 · Vallon ouest</text><text x="685" y="437">L5 · Vallon sud</text>
+          </g>
+          <g fill="#e1dfad" stroke="#1d3025" stroke-width="2">
+            <rect x="484" y="107" width="36" height="28" rx="5"/>
+            <rect x="820" y="339" width="36" height="28" rx="5"/>
+            <rect x="611" y="454" width="36" height="28" rx="5"/>
+            <rect x="336" y="265" width="36" height="28" rx="5"/>
+            <rect x="137" y="341" width="36" height="28" rx="5"/>
+          </g>
+          <g font-size="13" fill="#19262d" text-anchor="middle" font-weight="700">
+            <text x="502" y="126">M1</text>
+            <text x="838" y="358">M2</text>
+            <text x="629" y="473">M3</text>
+            <text x="354" y="284">M4</text>
+            <text x="155" y="360">M5</text>
+          </g>
+          <g font-size="17" fill="#ffd2a8" text-anchor="middle"><text x="666" y="323">B1 · Pont du ravin</text><text x="502" y="590">B2 · Pont sud</text></g>
+          <g stroke-width="2">
+            <rect x="143" y="129" width="185" height="104" rx="24" fill="#213f51" stroke="#7cbed4"/>
+            <rect x="706" y="129" width="185" height="104" rx="24" fill="#354052" stroke="#c2cce0"/>
+            <rect x="406" y="307" width="188" height="102" rx="24" fill="#393c40" stroke="#aab3b8"/>
+            <rect x="143" y="500" width="185" height="104" rx="24" fill="#3b505b" stroke="#d5e7ee"/>
+            <rect x="706" y="500" width="185" height="104" rx="24" fill="#514330" stroke="#d5b77e"/>
+          </g>
+          <g text-anchor="middle" fill="#f2f5ef" font-size="23" font-weight="700"><text x="235" y="174">ORION</text><text x="798" y="174">DELTA</text><text x="500" y="348">MASSIF</text><text x="500" y="376">CENTRAL</text><text x="235" y="546">CITADELLE</text><text x="798" y="546">NAMA</text></g>
+          <g text-anchor="middle" fill="#c6d6d8" font-size="14"><text x="235" y="203">Campus scientifique</text><text x="798" y="203">Terminal et antenne</text><text x="235" y="574">Neige et communications</text><text x="798" y="574">Extraction industrielle</text></g>
+          <text x="500" y="663" fill="#eef3ed" text-anchor="middle" font-size="15">Hors des secteurs et bandes vertes : terrain infranchissable · schéma sans échelle</text>
+        </svg>
+      </div>
+      <div class="legend"><span class="land">● Liaison végétalisée jouable</span><span style="color:#e1dfad">■ Mini-zone proposée</span><span class="bridge">● Pont stratégique</span><span>▧ Montagne infranchissable</span><span>● Bleu : ravin / rivière infranchissable</span></div>
+      <figcaption>Schéma de référence pour la circulation V3. Les hachures représentent le terrain fermé autour des secteurs et des liaisons ; leur dessin exact reste à concevoir. Aucune autre traversée n’est supposée ouverte.</figcaption>
+    </figure>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Liaison proposée</th><th>Forme du terrain</th><th>Intérêt tactique</th></tr></thead>
+      <tbody>
+        <tr><td>L1 · Orion ↔ Delta</td><td>Courte lisière végétalisée au nord</td><td>Circulation libre entre des groupes de rochers et d’arbres ; plusieurs lignes de progression.</td></tr>
+        <tr><td>L2 · Delta ↔ Nama</td><td>Vallée passant du vert à une végétation sèche</td><td>Transition de biome et mouvements entre couverts ; pas de pont obligatoire.</td></tr>
+        <tr><td>L3 · Citadelle ↔ Orion</td><td>Piémont boisé, neige progressivement moins présente</td><td>Approche naturelle du secteur alpin, sans escalader les crêtes.</td></tr>
+        <tr><td>L4 · Orion ↔ Massif</td><td>Vallon végétalisé</td><td>Approche du centre par plusieurs trajectoires au sol.</td></tr>
+        <tr><td>L5 · Nama ↔ Massif</td><td>Vallon sec avec végétation et blocs rocheux</td><td>Rotation terrestre vers le centre avec des changements de hauteur modérés.</td></tr>
+        <tr><td>B1 · Delta ↔ Massif</td><td>Pont sur un ravin localisé</td><td>Verrou assumé : tenir le pont bloque cette liaison. Pas de passage juste à côté.</td></tr>
+        <tr><td>B2 · Nama ↔ Citadelle</td><td>Pont sur un gouffre au sud</td><td>Deuxième franchissement stratégique, avec possibilité d’embuscade et de contrôle.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">Une crête continue entre la Citadelle et le Massif fermerait le trajet direct. Cette séparation reste à valider.</p>
+    <h3>Des mini-zones au milieu des transitions</h3>
+    <p>Pour la première maquette, essayer un petit arrêt par transition terrestre. Chacun offre du couvert et un peu de butin. On peut les traverser ou les longer en restant dans la bande jouable. Les montagnes et les ravins continuent de fermer les côtés.</p>
+    <ul>
+      <li id="mini-zone-m1"><strong>M1 · Lisière nord (Orion ↔ Delta).</strong> Un petit poste de service avec deux ouvertures et quelques objets à l’intérieur.</li>
+      <li id="mini-zone-m2"><strong>M2 · Vallée est (Delta ↔ Nama).</strong> Une aire bétonnée avec des blocs bas pour se mettre à couvert et un peu de butin au sol.</li>
+      <li id="mini-zone-m3"><strong>M3 · Vallon sud (Nama ↔ Massif).</strong> Un abri technique et une petite dalle de maintenance nichés entre les rochers.</li>
+      <li id="mini-zone-m4"><strong>M4 · Approche ouest (Orion → Massif central).</strong> Une petite dalle de maintenance avec des blocs en béton et un peu de butin au sol.</li>
+      <li id="mini-zone-m5"><strong>M5 · Piémont boisé (Citadelle → Orion).</strong> Un petit refuge de montagne avec du couvert à l’entrée et quelques objets à l’intérieur.</li>
+    </ul>
+    <p class="muted">Ces cinq emplacements sont des essais. La maquette servira à régler le couvert et le butin selon le temps que les équipes y passent.</p>
+  </section>
+
+  <section id="zones">
+    <div class="eyebrow">03 · Identités</div><h2>Cinq secteurs, plusieurs lieux d’atterrissage</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Secteur</th><th>Repère visuel</th><th>Espaces de jeu proposés</th></tr></thead>
+      <tbody>
+        <tr><td>Complexe Orion · Nord-ouest</td><td>Campus scientifique et sculpture orbitale</td><td>Tour, laboratoires, centre de données, hangar, infirmerie et poste de sécurité. Jardin au cœur de la place, trois squares plantés, rues de service en bordure, traversées piétonnes et parking au sud près du hangar.</td></tr>
+        <tr><td>Terminal Delta · Nord-est</td><td>Parabole orientée sur un socle et portique de manutention</td><td>Terminal, tour de contrôle, hangar fermé et halle de tri traversante à charpente ouverte. La cour de fret mêle conteneurs, caisses et barrières en béton. Un parking du personnel et un jardin de pause bordent la voie centrale. M2 sert de poste de pesage vers Nama.</td></tr>
+        <tr><td>Massif central · Centre</td><td>Relais octogonal surmonté d’un mât</td><td>Galeries de maintenance traversantes et terrasses accessibles par des rampes. M4 est un palier technique.</td></tr>
+        <tr><td>Citadelle des Cimes · Sud-ouest</td><td>Fort de pierre, bastions et tour radio</td><td>Cour intérieure accessible par quatre portes, atelier et abri aux toits pentus. M5 est un refuge de montagne.</td></tr>
+        <tr><td>Bassin Nama · Sud-est</td><td>Trémie et convoyeur dominant la carrière</td><td>Station d’extraction, cuve creusée dans le terrain, réservoirs et aire pour les utilitaires. M3 est un abri de chantier.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Point de départ : environ trois petits ensembles par secteur extérieur et deux au centre, soit une quinzaine de lieux d’activité de tailles différentes. Cette répartition est une proposition à tester, pas un quota de joueurs ni une obligation de remplir chaque espace de butin.</p>
+    <p><strong>Échelle :</strong> conserver une emprise jouable proche des 1 200 × 1 200 m prévus pour Frontier. La grille actuelle du terrain couvre 1 536 × 1 536 m. La surface accessible et les temps de trajet compteront davantage que la seule dimension de la carte.</p>
+    <p>Pour Orion, la place reste piétonne. Des allées relient les parterres aux bâtiments. Le parking et les zones de service occupent les bords du campus. L’organisation s’inspire des cours piétonnes de Stanford et des espaces plantés et cheminements de l’EPFL. <a href="https://osep.stanford.edu/policies/policy-regarding-use-main-quadrangle-memorial-court">Stanford · Main Quadrangle</a> · <a href="https://www.epfl.ch/campus/visitors/fr/batiments/les-premiers-batiments-de-lepfl/un-projet-paysager/">EPFL · Projet paysager</a> · <a href="https://www.epfl.ch/campus/visitors/fr/plan-des-campus/">Plan des campus EPFL</a>.</p>
+    <h3>Relief de la maquette</h3>
+    <p>Les altitudes de référence vont du bassin de Nama à 4 m à la Citadelle à 46 m. Delta est à 15 m, Orion à 24 m et le Massif central à 32 m. Des collines et des creux rythment les liaisons terrestres. Les mini-zones reposent sur de petites plateformes remises à niveau et les rampes rejoignent les tabliers des ponts.</p>
+    <p>Sur Kings Canyon, le bassin bas de Capacitor permet plusieurs rotations, tandis que Respawn a revu les hauteurs trop faciles à défendre près de The Cage et de Containment. Dans la V3, la Citadelle est le secteur le plus haut et les bosses des transitions donnent des vues locales. Les altitudes de la V3 sont des choix de maquette. <a href="https://www.ea.com/able/news/season-5-map-update">Apex Legends · Mise à jour de la saison 5</a> · <a href="https://www.ea.com/games/battlefield/news/reforged-kings-canyon-map-update">Apex Legends · Refonte de Kings Canyon</a>.</p>
+  </section>
+
+  <section id="images">
+    <div class="eyebrow">04 · Références et intentions</div><h2>Images de travail</h2>
+    <figure>
+      <div class="annotated-map">
+        <img src="images/terrain-canalise-v3.png" alt="Carte V3 des cinq secteurs, de leurs transitions végétalisées et des deux ponts." width="1448" height="1086" loading="lazy">
+        <a class="map-pin" style="--pin-x:51%;--pin-y:24%" href="#mini-zone-m1" aria-label="M1 · Poste de service entre Orion et Delta">M1</a>
+        <a class="map-pin" style="--pin-x:87%;--pin-y:51%" href="#mini-zone-m2" aria-label="M2 · Aire bétonnée entre Delta et Nama">M2</a>
+        <a class="map-pin" style="--pin-x:57%;--pin-y:65%" href="#mini-zone-m3" aria-label="M3 · Abri technique entre Nama et le Massif">M3</a>
+        <a class="map-pin" style="--pin-x:33%;--pin-y:44%" href="#mini-zone-m4" aria-label="M4 · Dalle de maintenance entre Orion et le Massif central">M4</a>
+        <a class="map-pin" style="--pin-x:11%;--pin-y:49%" href="#mini-zone-m5" aria-label="M5 · Refuge de montagne entre la Citadelle et Orion">M5</a>
+      </div>
+      <figcaption><strong>Intention visuelle V3.</strong> Les repères M1 à M5 indiquent les emplacements proposés pour les mini-zones. Clique sur un repère pour lire sa description. <a href="images/terrain-canalise-v3.png">Ouvrir l’illustration originale</a>.</figcaption>
+    </figure>
+    <p class="muted">Illustration créée avec l’outil intégré imagegen, à partir de la V2 : <a href="images/generation-v3.txt">consigne exacte de génération et référence utilisée</a>.</p>
+    <details><summary>V2 écartée : trop de terrain libre autour des transitions</summary><figure><a href="images/liaisons-naturelles-v2.png"><img src="images/liaisons-naturelles-v2.png" alt="Ancienne intention V2, écartée car elle laisse trop de surface jouable autour des bandes vertes." loading="lazy"></a><figcaption>Conserver les cinq transitions et les deux ponts comme proposition ; remplacer les surfaces libres autour par des barrières naturelles. Cette illustration est une archive de discussion, pas le plan actuel.</figcaption></figure></details>
+    <details><summary>Voir le schéma initial fourni par le créateur du jeu</summary><figure><a href="images/reference-utilisateur.png"><img src="images/reference-utilisateur.png" alt="Référence initiale de l’île aux cinq zones : Orion, Delta, Massif central, Citadelle des Cimes et Bassin Nama." loading="lazy"></a><figcaption>Référence de départ pour les cinq identités, les monuments et le rôle du relief. Sa densité de ponts n’est pas une contrainte à reproduire.</figcaption></figure></details>
+  </section>
+
+  <section id="methode">
+    <div class="eyebrow">05 · Étapes</div><h2>Valider les déplacements avant les détails</h2>
+    <div class="grid">
+      <article class="card"><div class="step">Étape 1 · Direction retenue</div><h3>Plan et direction visuelle</h3><p>Cinq secteurs compacts, cinq transitions végétalisées avec une mini-zone chacune, deux ponts et du relief infranchissable autour.</p></article>
+      <article class="card"><div class="step">Étape 2 · Maquette locale</div><h3>Maquette jouable simple</h3><p>Ouvrir <code>res://scenes/maps/FrontiereV3.tscn</code> dans Godot et lancer la scène avec F6. Tab affiche la carte de dessus. Les touches 1 à 5 placent le joueur dans un secteur et R remet le chrono à zéro.</p></article>
+      <article class="card"><div class="step">Essais en partie reportés</div><h3>Parties et rotations</h3><p>La priorité passe aux visites individuelles dans Godot. Les essais en partie sont reportés faute de bêta-testeurs disponibles.</p></article>
+      <article class="card"><div class="step">Habillage · Les cinq secteurs à visiter</div><h3>Ambiance générale de l’île</h3><p>Les cinq secteurs et leurs mini-zones M1 à M5 disposent de décors dédiés. Vingt bâtiments traversants et cinquante groupes de couverts rapprochent les positions de combat. Deux pylônes sont visibles au Massif et à la Citadelle, où le Veilleur des Cimes marque la cour.</p></article>
+    </div>
+    <p>La V3 a sa propre scène. À l’intégration, le jeu devra permettre de choisir entre Frontier V1 (<code>Frontiere01.tscn</code>) et Frontier V3. Le contrôleur de visite reprend les vitesses de base du joueur solo de Frontier, soit 10 m/s en déplacement et 16 m/s en sprint. Les capacités, le réseau, les bots et le cercle relèvent des essais d’intégration.</p>
+  </section>
+
+  <section id="production">
+    <div class="eyebrow">06 · Base technique et assets</div><h2>Réutiliser les outils du projet</h2>
+    <details open><summary>Découpage de Frontier observé</summary><p>Frontier utilise 36 fichiers de régions Terrain3D sur une grille de 256 m et des scènes réutilisables par bâtiment et passerelle. La scène principale les assemble. Pour la nouvelle carte, proposition : conserver ce principe et ajouter des scènes d’assemblage par secteur et par transition.</p><p>Le découpage en petits fichiers facilite l’édition ; il ne prouve pas un chargement dynamique des quartiers. Le World Partition d’Unreal combine notamment cellules spatiales et streaming selon des sources de chargement. Aucun système équivalent pour les quartiers n’a été identifié dans les fichiers de Frontier examinés.</p></details>
+    <details open><summary>Kits existants et rôle de Meshy</summary><p><strong>Modular SciFi MegaKit :</strong> base pour murs, sols, portes, plateformes et bâtiments. <strong>3D Scifi Starter Kit Free :</strong> installations secondaires. <strong>Pine Forest et Namaqualand :</strong> végétation et rochers des transitions.</p><p>Le Veilleur des Cimes, une statue de signaleur en bronze, a été généré avec l’API Meshy et importé comme GLB. Sa hauteur dans le jeu est de 2,72 m, hors socle. Les deux nouveaux pylônes sont construits dans Godot et le socle de la statue sert de couvert. <a href="../../assets/maps/frontiere_v3/veilleur_des_cimes.glb">Modèle du Veilleur des Cimes</a> · <a href="https://docs.meshy.ai/en/api/v2/text-to-3d">Meshy · Génération 3D</a>.</p></details>
+    <details><summary>Contraintes à vérifier dans la future maquette</summary><ul>
+      <li><strong>Franchissements :</strong> vérifier escalade, grappin, tyroliennes et autres capacités pour chaque séparation supposée infranchissable. Distinguer les raccourcis permis par les capacités des limites qui doivent rester fermées.</li>
+      <li><strong>Gouffres :</strong> l’exporteur du terrain remplace actuellement les trous par un sol bas. Définir le comportement souhaité d’une chute et le vérifier côté serveur et client.</li>
+      <li><strong>Collisions :</strong> les volumes de collision et le monde serveur doivent correspondre à la géométrie visible. Le relief exporté est échantillonné à 2 m : les falaises et ponts demanderont une vérification particulière.</li>
+      <li><strong>Cercle :</strong> le placement actuel repose sur des coordonnées et des limites de carte ; vérifier les dernières zones sur les montagnes et gouffres. Le contrôle d’un passage reste un avantage tactique souhaité.</li>
+      <li><strong>Densité :</strong> mesurer les temps de déplacement réels, la répartition des équipes et les rencontres pour 60 joueurs avant de conclure à l’équilibrage.</li>
+    </ul></details>
+  </section>
+
+  <section id="decisions">
+    <div class="eyebrow">07 · Suivi des choix</div><h2>Retenu, proposé, à décider</h2>
+    <div class="grid">
+      <article class="card"><h3>Orientations retenues dans l’échange</h3><ul><li>Viser 60 joueurs avec une taille proche de Frontier.</li><li>Cinq secteurs distincts inspirés du schéma fourni.</li><li>Moins de forêt vide et de relief escaladable partout.</li><li>Majorité de connexions par de petites étendues végétalisées.</li><li>Fermer le terrain autour des transitions par des montagnes, ravins ou rivières infranchissables.</li><li>Possibilité de tenir et bloquer les ponts ou chemins stratégiques.</li><li>Planifier et discuter avant de modifier le jeu.</li></ul></article>
+      <article class="card"><h3>Propositions encore à valider</h3><ul><li>La position précise des cinq secteurs et leurs noms définitifs.</li><li>Les cinq transitions terrestres et les deux ponts de la V3.</li><li>La largeur des transitions et le dessin des barrières autour.</li><li>La séparation directe Citadelle ↔ Massif par une crête.</li><li>Le nombre de petits ensembles et de lieux d’atterrissage.</li><li>Le comportement des chutes et les limites des capacités.</li><li>La direction artistique et les monuments à produire.</li></ul></article>
+    </div>
+    <details><summary>Historique des corrections</summary><ol><li>Référence initiale : cinq zones, montagnes, canyons et passages structurants.</li><li>Correction : le blocage d’un pont fait partie de l’intérêt du jeu ; ne pas imposer un contournement local à chaque verrou.</li><li>Échelle : conserver une taille proche de Frontier, objectif de 60 joueurs.</li><li>Correction V2 : éviter une carte où chaque secteur est isolé derrière un pont. Donner la majorité des liaisons à des transitions terrestres végétalisées.</li><li>Correction V3 : la V2 laisse trop de terrain jouable. Garder ses bandes vertes « transition / approche », mais bloquer tout autour par de hautes montagnes, des ravins ou des rivières infranchissables.</li></ol></details>
+  </section>
+
+  <section id="sources">
+    <div class="eyebrow">08 · Références</div><h2>Pour retrouver les éléments</h2>
+    <ul><li><a href="../../tools/map/README.md">Guide d’édition de Frontier</a> et <a href="../../tools/map/MAP.md">description de la carte</a> — certains chiffres de cette description générée peuvent dater.</li><li><a href="../../tools/map/layout.py">Plan et dimensions de Frontier</a>, <a href="../../scenes/maps/Frontiere01.tscn">scène principale</a> et <a href="../../scripts/online/WorldExporter.cs">exporteur serveur</a>.</li><li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine">Epic : World Partition</a> — référence sur les cellules et le chargement dynamique.</li><li><a href="https://docs.meshy.ai/en/api/remesh">Meshy : Remesh</a> — possibilités de traitement du maillage à vérifier selon le modèle choisi.</li></ul>
+  </section>
+  <footer>Document local, lisible hors ligne. Les images sont dans le sous-dossier <code>images/</code> : conserver ce dossier avec le HTML lors d’un déplacement. Pour ajouter une image, dupliquer un bloc <code>&lt;figure&gt;</code> de la section « Images de travail » et remplacer son chemin et sa légende.</footer>
+</main>
+</body>
+</html>

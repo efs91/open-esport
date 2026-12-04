@@ -35,7 +35,7 @@ namespace Openesport.EditorTools
 				if (dir != null) foreach (var f in dir.GetFiles()) if (f.EndsWith(".tscn")) names.Add(f);
 				names.Sort();
 				foreach (var n in names) _maps.AddItem(n.GetBaseName());
-				int frontiere = names.IndexOf("Frontiere01.tscn");
+				int frontiere = names.IndexOf("FrontiereV3.tscn");
 				if (frontiere >= 0) _maps.Selected = frontiere;
 			}
 			AddChild(_maps);

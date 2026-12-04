@@ -53,9 +53,14 @@ namespace OpenEsport.Core
 
 			// obstacles : une boîte bloque une case si elle est plus haute qu'une marche et recouvre la hauteur du corps
 			var obstacles = new List<Aabb>(data.Boxes);
+			var hulls = new ConvexObstacle[data.Boxes.Count];
+			foreach (var hull in data.Convexes) hulls[hull.BoxIndex] = hull;
+			int obstacleIndex = -1;
 			for (int li = 0; li < data.LootSpawns.Count; li++) if (data.LootSpawns[li].IsChest) obstacles.Add(WorldData.ChestBox(data.LootSpawns[li].Pos, data.LootSpawns[li].Yaw));      // les coffres sont des obstacles
 			foreach (var b in obstacles)
 			{
+				obstacleIndex++;
+				var hull = obstacleIndex < hulls.Length ? hulls[obstacleIndex] : null;
 				int ix0 = Math.Max(0, (int)Math.Floor((b.Min.X - Margin - _x0) / Cell)), ix1 = Math.Min(Width - 1, (int)Math.Floor((b.Max.X + Margin - _x0) / Cell));
 				int iz0 = Math.Max(0, (int)Math.Floor((b.Min.Z - Margin - _z0) / Cell)), iz1 = Math.Min(Depth - 1, (int)Math.Floor((b.Max.Z + Margin - _z0) / Cell));
 				for (int cz = iz0; cz <= iz1; cz++)
@@ -64,7 +69,12 @@ namespace OpenEsport.Core
 						float x = _x0 + (cx + 0.5f) * Cell, z = _z0 + (cz + 0.5f) * Cell;
 						if (x < b.Min.X - Margin || x > b.Max.X + Margin || z < b.Min.Z - Margin || z > b.Max.Z + Margin) continue;
 						float ground = data.HeightAt(x, z);
-						if (b.Max.Y > ground + StepUp && b.Min.Y < ground + BodyHeight) _blocked[cz * Width + cx] = 1;
+						if (b.Max.Y > ground + StepUp && b.Min.Y < ground + BodyHeight)
+						{
+							var feet = new Vec3(x, ground, z); var resolved = feet;
+							if (hull != null) hull.PushOut(ref resolved, Margin, BodyHeight, StepUp);
+							if (hull == null || Vec3.DistanceSquared(feet, resolved) > .000001f) _blocked[cz * Width + cx] = 1;
+						}
 					}
 			}
 		}

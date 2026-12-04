@@ -68,6 +68,7 @@ namespace OpenEsport.Server
 				return;
 			}
 			if (game.ScoreLimit > 0) _opt.ScoreLimit = game.ScoreLimit;
+			_opt.Legends = game.Legends;          // l'étape du tournoi dit si l'on joue avec les légendes
 			// bots : selon l'étape du tournoi (sans réponse claire, un match se joue entre inscrits et une manche garde le réglage du serveur)
 			_opt.FillBots = _opt.FillBots && (game.Bots ?? string.IsNullOrEmpty(_opt.TournamentMatch));
 			if (_opt.FillBots && game.MaxBots > 0) _opt.MaxBots = game.MaxBots;
@@ -119,10 +120,11 @@ namespace OpenEsport.Server
 			int teamCount = Math.Max(1, _players.Select(q => q.Team).Distinct().Count());
 			int placement = 0;
 			if (_opt.Mode == GameMode.BattleRoyale) placement = p.Placement > 0 ? p.Placement : teamCount;
-			else if (_opt.Mode == GameMode.Deathmatch) placement = _players.OrderByDescending(q => q.Kills).ThenBy(q => q.Deaths).ToList().IndexOf(p) + 1;
+			// match à mort : derrière tous ceux qui ont autant d'éliminations que lui ; quitter n'est jamais une victoire
+			else if (_opt.Mode == GameMode.Deathmatch) placement = Math.Max(_players.Count(q => q.Kills >= p.Kills), Math.Min(2, _players.Count));
 			// quitter en vie compte comme une mort (en battle royale, il vient d'être éliminé et sa mort est déjà comptée)
 			int deaths = p.Deaths + (p.Alive ? 1 : 0);
-			_departed.Add(new ReportedPlayer { AccountId = p.AccountId, Team = p.Team, Placement = placement, Kills = p.Kills, Deaths = deaths, Damage = (long)p.DamageDealt, Seconds = SecondsPlayed(p) });
+			_departed.Add(new ReportedPlayer { AccountId = p.AccountId, Team = p.Team, Placement = placement, Kills = p.Kills, Deaths = deaths, Damage = (long)p.DamageDealt, Seconds = SecondsPlayed(p), Legend = _opt.Legends ? p.Legend : 0, Character = p.CharacterId });
 			_departedPlayerCount = _opt.Mode == GameMode.BattleRoyale ? teamCount : _players.Count;
 		}
 
@@ -156,7 +158,13 @@ namespace OpenEsport.Server
 			{
 				int placement = _opt.Mode == GameMode.BattleRoyale ? (p.Placement > 0 ? p.Placement : teamCount) : byKills != null ? byKills.IndexOf(p) + 1
 					: info.TwoTeams ? (winnerTeam == 255 || p.Team == winnerTeam ? 1 : 2) : 0;
-				list.Add(new ReportedPlayer { AccountId = p.AccountId, Team = p.Team, Placement = placement, Kills = p.Kills, Deaths = p.Deaths, Damage = (long)p.DamageDealt, Seconds = SecondsPlayed(p) });
+				list.Add(new ReportedPlayer { AccountId = p.AccountId, Team = p.Team, Placement = placement, Kills = p.Kills, Deaths = p.Deaths, Damage = (long)p.DamageDealt, Seconds = SecondsPlayed(p), Legend = _opt.Legends ? p.Legend : 0, Character = p.CharacterId });
+				// il reste sur le serveur pour la partie suivante : son dernier résultat est celui-ci (équipe championne de la prochaine présentation)
+				p.Last = new LastResult
+				{
+					Won = info.TwoTeams ? winnerTeam != 255 && p.Team == winnerTeam : placement == 1, Placement = placement,
+					Players = _opt.Mode == GameMode.BattleRoyale ? teamCount : _players.Count, Kills = p.Kills, Damage = (long)p.DamageDealt, At = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+				};
 			}
 			foreach (var d in _departed)
 			{
@@ -166,7 +174,7 @@ namespace OpenEsport.Server
 			}
 			_departed.Clear();
 			int playerCount = _opt.Mode == GameMode.BattleRoyale ? teamCount : _players.Count;
-			_accounts.ReportMatch($"{_serverId}-{++_matchCounter}", info.Key, _m.TeamSize, winnerTeam == 255 ? -1 : winnerTeam, playerCount, list);
+			_accounts.ReportMatch($"{_serverId}-{++_matchCounter}", info.Key, _m.TeamSize, winnerTeam == 255 ? -1 : winnerTeam, playerCount, list, _opt.Legends);
 			if (_opt.Tournament > 0 && !string.IsNullOrEmpty(_opt.TournamentMatch)) _accounts.ReportDuel(_opt.Tournament, _opt.TournamentMatch, ScoreOf(0), ScoreOf(1));
 			else if (_opt.Tournament > 0) _accounts.ReportRace(_opt.Tournament, _opt.TournamentRace, _opt.TournamentLobby, list);
 		}

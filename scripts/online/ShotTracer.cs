@@ -8,7 +8,7 @@ namespace Openesport.Online
 	/// Balle visible en multijoueur, dans l'esprit d'Apex Legends : la balle suit la même trajectoire que sur le serveur
 	/// (250 m/s, gravité) et laisse derrière elle une traînée de fumée qui reste un moment (~0,6 s) : elle s'élargit, devient
 	/// irrégulière et s'estompe, pour qu'on voie la trajectoire. Un peu de couleur de la munition près de la balle.
-	/// Elle s'arrête sur le relief et les obstacles (étincelle).
+	/// Elle s'arrête sur le monde reçu, les vitres intactes et les protections de légende (impacts locaux).
 	/// Le serveur seul décide des dégâts : ceci n'est que l'affichage.
 	/// </summary>
 	public partial class ShotTracer : Node3D
@@ -34,6 +34,12 @@ namespace Openesport.Online
 		private ImmediateMesh _mesh;
 		private double _now;
 		private float _seed;
+		private ShotCollision _collision;
+		private ShotImpacts _impacts;
+		private Vector3 _muzzleOffset;
+		private Vector3 _previousVisualPos;
+		private RockImpactGeometry _rocks;
+		private Vector3 _shotOrigin;
 
 		private static Shader _sharedShader;
 
@@ -70,10 +76,16 @@ void fragment() {
 		};
 
 		/// <param name="speed">Vitesse de la balle (m/s) ; 0 = vitesse commune. Chaque arme peut avoir la sienne (sniper).</param>
-		public static void Spawn(Node parent, Vector3 from, Vector3 direction, Color color, float speed = 0f, ShotAppearance appearance = ShotAppearance.Standard)
+		public static void Spawn(Node parent, Vector3 from, Vector3 direction, Color color, float speed = 0f, ShotAppearance appearance = ShotAppearance.Standard,
+			ShotCollision collision = null, ShotImpacts impacts = null, Vector3? trajectoryOrigin = null, RockImpactGeometry rocks = null)
 		{
 			if (!GodotObject.IsInstanceValid(parent)) return;
-			var t = new ShotTracer { _pos = from, _vel = direction.Normalized() * (speed > 0f ? speed : Speed), _color = color };
+			var origin = trajectoryOrigin ?? from;
+			var offset = from - origin;
+			// Un canon qui dépasse une vitre/un mur ne doit pas faire naître une traînée de l'autre côté.
+			if (collision != null && offset.LengthSquared() > .0001f && collision.Raycast(C(origin), C(offset.Normalized()), offset.Length(), out _)) offset = Vector3.Zero;
+			var t = new ShotTracer { _pos = origin, _muzzleOffset = offset, _vel = direction.Normalized() * (speed > 0f ? speed : Speed), _color = color,
+				_collision = collision, _impacts = impacts, _rocks = rocks, _shotOrigin = origin };
 			if (appearance == ShotAppearance.WalkerMachineGun || appearance == ShotAppearance.WalkerCannon)
 			{
 				bool cannon = appearance == ShotAppearance.WalkerCannon;
@@ -110,7 +122,8 @@ void fragment() {
 				MaterialOverride = _smoke,
 			});
 			_now = Time.GetTicksMsec() / 1000.0;
-			_points.Add(new Point { Pos = _pos, Born = _now, Dist = 0f });
+			_points.Add(new Point { Pos = _pos + _muzzleOffset, Born = _now, Dist = 0f });
+			_previousVisualPos = _points[0].Pos;
 		}
 
 		public override void _PhysicsProcess(double delta)
@@ -120,12 +133,59 @@ void fragment() {
 			_flight += dt;
 			_vel += Vector3.Down * Gravity * dt;
 			Vector3 step = _vel * dt;
-			var hit = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(_pos, _pos + step));
-			bool stop = hit.Count > 0;
-			_pos = stop ? hit["position"].AsVector3() : _pos + step;
-			_points.Add(new Point { Pos = _pos, Born = Time.GetTicksMsec() / 1000.0, Dist = _points.Count > 0 ? _points[^1].Dist + _points[^1].Pos.DistanceTo(_pos) : 0f });
-			if (stop) { _stopped = true; Spark(); }
+			if (step.LengthSquared() < .0000001f) return;
+			ShotContact contact = default;
+			bool stop;
+			bool showImpact = true;
+			if (_collision != null)
+			{
+				stop = _collision.Raycast(C(_pos), C(step.Normalized()), step.Length(), out contact);
+				// Normal exacte du mesh quand il dispose d'une collision Godot à la même surface.
+				if (stop && contact.Surface == ShotSurface.Wall)
+				{
+					bool rock = contact.SurfaceId >= 0 && _rocks != null && _rocks.Refine(ref contact, _pos, step.Normalized(), _shotOrigin, out showImpact);
+					if (!rock)
+					{
+						showImpact = true;
+						var hit = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(_pos, V(contact.Position) + step.Normalized() * .05f));
+						if (hit.Count > 0 && hit["position"].AsVector3().DistanceTo(V(contact.Position)) < .15f) contact.Normal = C(hit["normal"].AsVector3());
+					}
+				}
+				ReliefRefine(step, ref stop, ref contact, ref showImpact);
+			}
+			else
+			{
+				var hit = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(_pos, _pos + step));
+				stop = hit.Count > 0;
+				if (stop) contact = new ShotContact { Position = C(hit["position"].AsVector3()), Normal = C(hit["normal"].AsVector3()) };
+			}
+			_pos = stop ? V(contact.Position) : _pos + step;
+			var visiblePos = stop ? _pos : _pos + _muzzleOffset * Mathf.Max(0f, 1f - _flight / .06f);
+			_previousVisualPos = _points.Count > 0 ? _points[^1].Pos : visiblePos;
+			_points.Add(new Point { Pos = visiblePos, Born = Time.GetTicksMsec() / 1000.0, Dist = _points.Count > 0 ? _points[^1].Dist + _points[^1].Pos.DistanceTo(visiblePos) : 0f });
+			if (stop) { _stopped = true; if (showImpact) { if (GodotObject.IsInstanceValid(_impacts)) _impacts.Spawn(contact); else Spark(); } }
 			else if (_flight >= MaxFlightSeconds) _stopped = true;
+		}
+
+		/// <summary>
+		/// Relief maillé (Frontière V3, groupe relief_surface) : la grille du serveur arrondit les falaises ; l'impact se pose sur la roche visible.
+		/// Sol touché par la simulation : on prolonge le rayon jusqu'à 6 m pour trouver la vraie paroi ; roche visible avant tout le reste : la balle s'y arrête.
+		/// </summary>
+		private void ReliefRefine(Vector3 step, ref bool stop, ref ShotContact contact, ref bool showImpact)
+		{
+			if (!GetTree().HasGroup("relief_surface")) return;
+			var dir = step.Normalized();
+			float len = step.Length();
+			bool terrain = stop && contact.Surface == ShotSurface.Wall && contact.SurfaceId < 0
+				&& System.MathF.Abs(contact.Position.Y - _collision.World.HeightAt(contact.Position.X, contact.Position.Z)) < .35f;
+			float reach = terrain ? contact.Distance + 6f : (stop ? contact.Distance : len);
+			var hit = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(_pos, _pos + dir * reach));
+			if (hit.Count == 0 || hit["collider"].AsGodotObject() is not Node node || !node.IsInGroup("relief_surface")) return;
+			var at = hit["position"].AsVector3();
+			float d = _pos.DistanceTo(at);
+			if (!terrain && stop && d >= contact.Distance - .05f) return;
+			stop = true; showImpact = true;
+			contact = new ShotContact { Distance = d, Position = C(at), Normal = C(hit["normal"].AsVector3()), Surface = ShotSurface.Wall, SurfaceId = -1 };
 		}
 
 		public override void _Process(double delta)
@@ -144,22 +204,23 @@ void fragment() {
 			var cam = GetViewport().GetCamera3D();
 			Vector3 camPos = cam != null ? cam.GlobalPosition : Vector3.Zero;
 
-			// la tête avance entre deux pas de physique : on l'extrapole pour un mouvement fluide
+			// Interpoler les positions déjà vérifiées évite de dépasser visuellement une paroi entre deux ticks.
 			Vector3 head = _pos;
-			if (!_stopped) head += _vel * (float)(Engine.GetPhysicsInterpolationFraction() / Engine.PhysicsTicksPerSecond);
+			if (!_stopped && _collision == null) head += _vel * (float)(Engine.GetPhysicsInterpolationFraction() / Engine.PhysicsTicksPerSecond);
+			else if (!_stopped) head = _previousVisualPos.Lerp(_points[^1].Pos, (float)Engine.GetPhysicsInterpolationFraction());
 
 			if (_bolt != null) { _bolt.Visible = !_stopped; _bolt.Position = head; }
 
-			int n = _points.Count + (_stopped ? 0 : 1);
+			int n = _points.Count + (_stopped || _collision != null ? 0 : 1);
 			if (n < 2) return;
 			_mesh.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip);
 			var smoke = new Color(0.82f, 0.84f, 0.88f);
 			for (int i = 0; i < n; i++)
 			{
-				bool isHead = i == _points.Count;
+				bool isHead = !_stopped && i == n - 1;
 				Vector3 p = isHead ? head : _points[i].Pos;
 				Vector3 a = i > 0 ? (i - 1 == _points.Count ? head : _points[i - 1].Pos) : p;
-				Vector3 b = i < n - 1 ? (i + 1 == _points.Count ? head : _points[i + 1].Pos) : p;
+				Vector3 b = i < n - 1 ? (!_stopped && i + 1 == n - 1 ? head : _points[i + 1].Pos) : p;
 				Vector3 tangent = (b - a);
 				if (tangent.LengthSquared() < 1e-8f) tangent = _vel;
 				tangent = tangent.Normalized();
@@ -196,5 +257,7 @@ void fragment() {
 			tween.TweenProperty(spark, "scale", Vector3.One * 0.1f, 0.15f);
 			tween.TweenCallback(Callable.From(spark.QueueFree));
 		}
+		private static Vec3 C(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
+		private static Vector3 V(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 	}
 }

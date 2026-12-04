@@ -73,7 +73,7 @@ namespace Openesport.Menus
 			MatchSettings.MatchmakerAddress(out _mmHost, out _mmPort);
 			_client?.Dispose();
 			_client = new MatchmakerClient();
-			_client.Start(_mmHost, _mmPort, _mode, _teamSize, string.IsNullOrEmpty(Tournament) ? SocialClient.PartySize : 1, Tournament);
+			_client.Start(_mmHost, _mmPort, _mode, _teamSize, string.IsNullOrEmpty(Tournament) ? SocialClient.PartySize : 1, Tournament, MatchSettings.PlayLegends, string.IsNullOrEmpty(Tournament) ? null : MatchSettings.ForcedMap);
 			_searchSince = Time.GetTicksMsec();
 			Telemetry.Track("mm_start", ModeKey, 0, !string.IsNullOrEmpty(Tournament) ? "tournament" : "quick");
 			_cancel.Text = I18n.T("Annuler");

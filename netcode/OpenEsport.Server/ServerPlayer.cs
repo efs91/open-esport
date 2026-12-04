@@ -81,6 +81,10 @@ namespace OpenEsport.Server
 		public int Kills, Deaths;
 		/// <summary>Compte du joueur (service de comptes) ; 0 = sans compte (bot, ou serveur sans comptes).</summary>
 		public long AccountId;
+		/// <summary>Sa dernière partie enregistrée (service de comptes ; null = aucune, bot ou sans compte) : l'équipe championne de la présentation.</summary>
+		public Core.LastResult Last;
+		/// <summary>Personnage choisi sur son compte (0 = aucun ou inconnu) : sa carte joueur.</summary>
+		public long CharacterId;
 		/// <summary>Groupe du joueur (0 = aucun).</summary>
 		public long PartyId;
 		public float DamageDealt;
@@ -96,9 +100,19 @@ namespace OpenEsport.Server
 		public float ResupplyClock;
 		/// <summary>Coéquipier à terre qu'on est en train de relever, et temps restant.</summary>
 		public ServerPlayer ReviveTarget;
+		/// <summary>Légende jouée (0 = aucune) ; charges, recharge et ultime gardés entre deux ticks (une réapparition remet l'état à zéro) ; faille en cours de pose.</summary>
+		public byte Legend;
+		/// <summary>Le tir est ignoré jusqu'à ce qu'on relâche (le clic vient de poser une tyrolienne).</summary>
+		public bool FireLock;
+		public bool LegendKept;
+		public byte KeptCharges;
+		public float KeptTacCd, KeptUlt;
+		public ushort RiftAnchorId;
 		public float ReviveLeft;
 		/// <summary>Temps passé hors de la zone depuis le dernier coup de zone.</summary>
 		public float ZoneTimer;
+		/// <summary>Temps passé posé sur un relief interdit (montagnes) : au-delà d'une seconde, replacé au plus près.</summary>
+		public float ForbiddenTimer;
 		/// <summary>Coups de zone consécutifs reçus sans être rentré dans la zone (les dégâts montent avec).</summary>
 		public int ZoneTicks;
 

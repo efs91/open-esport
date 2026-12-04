@@ -9,6 +9,9 @@ public partial class CharacterAnimator : Node3D
 {
 	[Export]
 	public string CharacterPath = CharacterKit.ModelPath;
+	/// <summary>Légende jouée (<see cref="OpenEsport.Core.LegendId"/>) : son modèle remplace le personnage du kit (pas de tenue, de morphologie ni de peau à appliquer).</summary>
+	public byte Legend;
+	public bool IsLegend => Legend != 0;
 
 	/// <summary>Durée du fondu entre deux animations, en secondes.</summary>
 	[Export]
@@ -87,7 +90,7 @@ public partial class CharacterAnimator : Node3D
 	public void SetAppearance(CharacterAppearance a)
 	{
 		Appearance = a;
-		if (_character == null || a == null) return;
+		if (_character == null || a == null || IsLegend) return;
 		CharacterKit.EnsureLoaded();
 
 		var visible = new System.Collections.Generic.HashSet<string>();
@@ -490,6 +493,7 @@ public partial class CharacterAnimator : Node3D
 
 	public override void _Ready()
 	{
+		if (IsLegend) CharacterPath = Openesport.Online.LegendCatalog.ModelPath((OpenEsport.Core.LegendId)Legend) ?? CharacterPath;
 		var scene = GD.Load<PackedScene>(CharacterPath);
 		if (scene == null)
 		{
@@ -505,8 +509,11 @@ public partial class CharacterAnimator : Node3D
 		Skeleton = _character.GetNodeOrNull<Skeleton3D>("%GeneralSkeleton");
 		if (Skeleton != null)
 		{
-			_offsets = new BoneOffsets { Name = "BoneOffsets" };
-			Skeleton.AddChild(_offsets); // d'abord : les autres travaillent sur le squelette déjà morphé
+			if (!IsLegend)
+			{
+				_offsets = new BoneOffsets { Name = "BoneOffsets" };
+				Skeleton.AddChild(_offsets); // d'abord : les autres travaillent sur le squelette déjà morphé
+			}
 			_ik = new ArmIK { Name = "ArmIK" };
 			Skeleton.AddChild(_ik); // les bras libres ont leur propre pose
 			_diveArms = new DiveArms { Name = "DiveArms" };
@@ -530,7 +537,8 @@ public partial class CharacterAnimator : Node3D
 		_player = new AnimationPlayer { Name = "AnimationPlayer" };
 		_character.AddChild(_player);
 		_player.AddAnimationLibrary("", library);
-		Play(IdleClip);
+		// première animation sans fondu et appliquée tout de suite : sinon le personnage s'affiche d'abord en pose T (sa pose de repos)
+		if (_player.HasAnimation(IdleClip)) { _player.Play(IdleClip, 0); _player.Advance(0); }
 
 		// Bras seuls : un second lecteur, placé après le premier, écrase l'animation des bras sans toucher aux jambes ni au tronc
 		var armLibrary = new AnimationLibrary();

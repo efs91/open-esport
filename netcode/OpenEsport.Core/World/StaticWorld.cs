@@ -30,6 +30,15 @@ namespace OpenEsport.Core
 		bool JumpPadAt(Vec3 feet, out JumpPad pad);
 		/// <summary>Entrée de téléporteur à cet endroit ?</summary>
 		bool TeleportAt(Vec3 feet, out Teleporter tp);
+		/// <summary>Bout d'une faille posée en partie, où l'on vient d'entrer (position au tick précédent : <paramref name="before"/>) ?</summary>
+		bool RiftAt(Vec3 feet, Vec3 before, out Teleporter tp);
+
+		/// <summary>Sol interdit (relief inaccessible) en (x, z) ?</summary>
+		bool Forbidden(float x, float z) => false;
+		/// <summary>Le point praticable le plus proche hors du sol interdit.</summary>
+		bool NearestAllowed(float x, float z, out float ax, out float az) { ax = x; az = z; return true; }
+		/// <summary>Rayon du grappin : comme <see cref="Raycast(Vec3, Vec3, float, out float)"/>, plus les prises réservées au grappin (couronnes des arbres).</summary>
+		bool HookRaycast(Vec3 origin, Vec3 dir, float maxDist, out float dist) => Raycast(origin, dir, maxDist, out dist);
 	}
 
 	public sealed class StaticWorld : IWorld
@@ -53,6 +62,7 @@ namespace OpenEsport.Core
 		}
 
 		private readonly int _firstPane;
+		private readonly ConvexObstacle[] _convex;
 		private bool Solid(int box) => box < _firstPane || Windows[box - _firstPane].Health > 0;
 
 		// Grille d'accélération : les boîtes (par milliers sur une grande carte) sont rangées par cases de 16 m.
@@ -75,6 +85,8 @@ namespace OpenEsport.Core
 			_boxes = new System.Collections.Generic.List<Aabb>(data.Boxes);
 			_firstPane = _boxes.Count;
 			_boxes.AddRange(data.Panes);
+			_convex = new ConvexObstacle[_boxes.Count];
+			foreach (var hull in data.Convexes) _convex[hull.BoxIndex] = hull;
 			_windows = new WindowState[data.Panes.Count];
 			Array.Fill(_windows, WindowState.New);
 			_gridW = Math.Max(1, (int)Math.Ceiling((data.MaxX - data.MinX) / GridCell) + 1);
@@ -120,11 +132,72 @@ namespace OpenEsport.Core
 
 		public float HeightAt(float x, float z) => Data.HeightAt(x, z);
 
+		public bool Forbidden(float x, float z) => Data.IsForbidden(x, z);
+		public bool NearestAllowed(float x, float z, out float ax, out float az) => Data.NearestAllowed(x, z, out ax, out az);
+
+		public bool HookRaycast(Vec3 origin, Vec3 dir, float maxDist, out float dist)
+		{
+			bool hit = Raycast(origin, dir, maxDist, out dist);
+			var hooks = Data.HookBoxes;
+			for (int i = 0; i < hooks.Count; i++)
+			{
+				var b = hooks[i];
+				// tri grossier : la prise doit être à portée du segment
+				if (MathF.Abs((b.Min.X + b.Max.X) * 0.5f - origin.X) > maxDist + 20f || MathF.Abs((b.Min.Z + b.Max.Z) * 0.5f - origin.Z) > maxDist + 20f) continue;
+				if (RayAabb(origin, dir, b, out float t) && t >= 0 && t < dist) { dist = t; hit = true; }
+			}
+			return hit;
+		}
+
+		// ---------------------------------------------------------------- objets des légendes : failles et tyrolienne posées en partie
+
+		/// <summary>Câbles posés en partie (Tether) : le câble d'index <c>Data.Ziplines.Count + emplacement</c>. Le client les reçoit du serveur.</summary>
+		public const int ExtraZipSlots = 32;
+		private readonly ZipLine[] _extraZips = new ZipLine[ExtraZipSlots];
+		/// <summary>Failles posées en partie (Vesper) : deux téléporteurs par faille (un dans chaque sens), par identifiant d'objet.</summary>
+		private readonly System.Collections.Generic.Dictionary<ushort, (Teleporter a, Teleporter b)> _rifts = new();
+
+		/// <summary>Le câble de cet index (carte ou posé), ou null.</summary>
+		public ZipLine LineAt(int line)
+		{
+			if (line < 0) return null;
+			if (line < Data.Ziplines.Count) return Data.Ziplines[line];
+			int k = line - Data.Ziplines.Count;
+			return k < ExtraZipSlots ? _extraZips[k] : null;
+		}
+
+		public int ExtraZipIndex(int slot) => Data.Ziplines.Count + slot;
+
+		public void SetExtraZip(int slot, Vec3 from, Vec3 to)
+		{
+			if (slot < 0 || slot >= ExtraZipSlots) return;
+			var z = new ZipLine { Points = new[] { from, to } };
+			z.Build();
+			_extraZips[slot] = z;
+		}
+
+		public void ClearExtraZip(int slot) { if (slot >= 0 && slot < ExtraZipSlots) _extraZips[slot] = null; }
+		public bool HasExtraZip(int slot) => slot >= 0 && slot < ExtraZipSlots && _extraZips[slot] != null;
+
+		/// <summary>Une faille : chaque bout renvoie à l'autre, un peu plus loin dans le sens du trajet (on n'y retombe pas aussitôt).</summary>
+		public void SetRift(ushort id, Vec3 a, Vec3 b, float radius)
+		{
+			var d = new Vec3(b.X - a.X, 0f, b.Z - a.Z);
+			float len = d.Length();
+			var u = len > 0.01f ? d / len : new Vec3(0, 0, -1);
+			float out_ = radius + 1.3f;
+			float yawAB = MathF.Atan2(-u.X, -u.Z), yawBA = MathF.Atan2(u.X, u.Z);
+			_rifts[id] = (new Teleporter { Pos = a, Dest = b + u * out_, Radius = radius, Yaw = yawAB }, new Teleporter { Pos = b, Dest = a - u * out_, Radius = radius, Yaw = yawBA });
+		}
+
+		public void ClearRift(ushort id) => _rifts.Remove(id);
+		public System.Collections.Generic.IEnumerable<ushort> RiftIds => _rifts.Keys;
+
 		public bool ZipPointAt(int line, float dist, out Vec3 pos, out Vec3 tangent, out float length)
 		{
 			pos = Vec3.Zero; tangent = new Vec3(0, 0, -1); length = 0f;
-			if (line < 0 || line >= Data.Ziplines.Count) return false;
-			var z = Data.Ziplines[line];
+			var z = LineAt(line);
+			if (z == null) return false;
 			z.PointAt(dist, out pos, out tangent);
 			length = z.Length;
 			return true;
@@ -134,10 +207,12 @@ namespace OpenEsport.Core
 		{
 			line = -1; dist = 0f;
 			float best = float.MaxValue;
-			for (int li = 0; li < Data.Ziplines.Count; li++)
+			int total = Data.Ziplines.Count + ExtraZipSlots;
+			for (int li = 0; li < total; li++)
 			{
 				if (onlyLine >= 0 && li != onlyLine) continue;
-				var z = Data.Ziplines[li];
+				var z = LineAt(li);
+				if (z == null) continue;
 				for (int i = 1; i < z.Points.Length; i++)
 				{
 					var a = z.Points[i - 1]; var b = z.Points[i];
@@ -195,11 +270,30 @@ namespace OpenEsport.Core
 			return false;
 		}
 
+		/// <summary>Bout de faille où l'on vient d'entrer (dehors en <paramref name="before"/>, dedans en <paramref name="feet"/>) : celle qui s'y tient
+		/// en refermant sa faille n'est pas emportée ; elle l'est si elle en sort puis y revient.</summary>
+		public bool RiftAt(Vec3 feet, Vec3 before, out Teleporter tp)
+		{
+			static bool Inside(Teleporter t, Vec3 f)
+			{
+				float dx = f.X - t.Pos.X, dz = f.Z - t.Pos.Z, dy = f.Y - t.Pos.Y;
+				return dx * dx + dz * dz < t.Radius * t.Radius && dy > -0.8f && dy < 2.2f;
+			}
+			foreach (var (a, b) in _rifts.Values)
+				foreach (var t in new[] { a, b })
+					if (Inside(t, feet) && !Inside(t, before)) { tp = t; return true; }
+			tp = default;
+			return false;
+		}
+
 		/// <summary>Le point est-il la sortie d'un téléporteur (client : tourner la caméra vers <paramref name="yaw"/> après un saut de position) ?</summary>
 		public bool TeleportExit(Vec3 pos, out float yaw)
 		{
 			foreach (var t in Data.Teleports)
 				if (Vec3.Distance(new Vec3(pos.X, 0, pos.Z), new Vec3(t.Dest.X, 0, t.Dest.Z)) < 1.5f && MathF.Abs(pos.Y - t.Dest.Y) < 2.5f) { yaw = t.Yaw; return true; }
+			foreach (var (a, b) in _rifts.Values)
+				foreach (var t in new[] { a, b })
+					if (Vec3.Distance(new Vec3(pos.X, 0, pos.Z), new Vec3(t.Dest.X, 0, t.Dest.Z)) < 1.5f && MathF.Abs(pos.Y - t.Dest.Y) < 2.5f) { yaw = t.Yaw; return true; }
 			yaw = 0f;
 			return false;
 		}
@@ -264,7 +358,9 @@ namespace OpenEsport.Core
 				if (!Solid(near[k])) continue;
 				var b = boxes[near[k]];
 				if (x < b.Min.X || x > b.Max.X || z < b.Min.Z || z > b.Max.Z) continue;
-				if (b.Max.Y > ground && b.Max.Y <= feetY + stepHeight) ground = b.Max.Y;
+				float top = b.Max.Y;
+				if (_convex[near[k]] != null && !_convex[near[k]].TopAt(x, z, out top)) continue;
+				if (top > ground && top <= feetY + stepHeight) ground = top;
 			}
 			var dn = NearDyn(x, z);
 			for (int k = 0; k < dn.Length; k++)
@@ -297,7 +393,17 @@ namespace OpenEsport.Core
 			var dn = NearDyn(pos.X, pos.Z);
 			for (int pass = 0; pass < 2; pass++)
 			{
-				for (int k = 0; k < near.Length; k++) if (Solid(near[k])) PushOut(ref pos, boxes[near[k]], radius, height, stepHeight);
+				for (int k = 0; k < near.Length; k++)
+				{
+					int index = near[k]; if (!Solid(index)) continue;
+					if (_convex[index] == null) PushOut(ref pos, boxes[index], radius, height, stepHeight);
+					else
+					{
+						var b = boxes[index];
+						if (pos.X < b.Min.X - radius || pos.X > b.Max.X + radius || pos.Z < b.Min.Z - radius || pos.Z > b.Max.Z + radius || pos.Y + height < b.Min.Y || pos.Y + stepHeight >= b.Max.Y) continue;
+						_convex[index].PushOut(ref pos, radius, height, stepHeight);
+					}
+				}
 				for (int k = 0; k < dn.Length; k++) PushOut(ref pos, _dyn[dn[k]], radius, height, stepHeight);
 			}
 			return pos;
@@ -337,7 +443,12 @@ namespace OpenEsport.Core
 			=> Raycast(origin, dir, maxDist, out dist, out _);
 
 		public bool Raycast(Vec3 origin, Vec3 dir, float maxDist, out float dist, out int pane, bool includeBroken = false)
+			=> Raycast(origin, dir, maxDist, out dist, out pane, out _, out _, includeBroken);
+
+		/// <summary>Normale et index de rocher du contact, utilisés par les impacts côté client.</summary>
+		public bool Raycast(Vec3 origin, Vec3 dir, float maxDist, out float dist, out int pane, out Vec3 normal, out int convexBox, bool includeBroken = false)
 		{
+			normal = -dir; convexBox = -1;
 			pane = -1;
 			dist = maxDist;
 			bool hit = false;
@@ -357,12 +468,20 @@ namespace OpenEsport.Core
 				{
 					var cell = _grid[cz * _gridW + cx];
 					for (int k = 0; k < cell.Length; k++)
-						if ((includeBroken || Solid(cell[k])) && RayAabb(origin, dir, boxes[cell[k]], out float t) && t >= 0 && t < dist)
+					{
+						int index = cell[k];
+						if (!includeBroken && !Solid(index)) continue;
+						if (!RayAabb(origin, dir, boxes[index], out float broad) || broad > dist) continue;
+						float t = broad; Vec3 faceNormal = Vec3.Zero;
+						if (_convex[index] != null && !_convex[index].Raycast(origin, dir, dist, out t, out faceNormal)) continue;
+						if (t >= 0 && t < dist)
 						{
 							dist = t;
-							pane = cell[k] >= _firstPane ? cell[k] - _firstPane : -1;
+							pane = index >= _firstPane ? index - _firstPane : -1;
+							normal = _convex[index] != null ? faceNormal : BoxNormal(boxes[index], origin + dir * t); convexBox = _convex[index] != null ? index : -1;
 							hit = true;
 						}
+					}
 					if (_dynGrid != null)
 					{
 						var dcell = _dynGrid[cz * _gridW + cx];
@@ -371,6 +490,7 @@ namespace OpenEsport.Core
 							{
 								dist = t;
 								pane = -1;
+								normal = BoxNormal(_dyn[dcell[k]], origin + dir * t); convexBox = -1;
 								hit = true;
 							}
 					}
@@ -382,7 +502,7 @@ namespace OpenEsport.Core
 			}
 
 			// gaines de verre des tyroliennes
-			if (Data.Ziplines.Count > 0 && RayTunnel(origin, dir, dist, out float tTunnel)) { dist = tTunnel; pane = -1; hit = true; }
+			if (Data.Ziplines.Count > 0 && RayTunnel(origin, dir, dist, out float tTunnel)) { dist = tTunnel; pane = -1; normal = -dir; convexBox = -1; hit = true; }
 
 			// relief : marche le long du rayon, puis affinage par dichotomie
 			float step = MathF.Max(Data.CellSize * 0.5f, 0.5f);
@@ -401,7 +521,7 @@ namespace OpenEsport.Core
 						float mid = (lo + hi) * 0.5f;
 						if (origin.Y + dir.Y * mid >= Data.HeightAt(origin.X + dir.X * mid, origin.Z + dir.Z * mid)) lo = mid; else hi = mid;
 					}
-					if (hi < dist) { dist = hi; pane = -1; hit = true; }
+					if (hi < dist) { dist = hi; pane = -1; convexBox = -1; normal = NormalAt(origin.X + dir.X * hi, origin.Z + dir.Z * hi); hit = true; }
 					break;
 				}
 				prevAbove = above;
@@ -436,6 +556,16 @@ namespace OpenEsport.Core
 			}
 			tHit = tMin;
 			return true;
+		}
+
+		private static Vec3 BoxNormal(Aabb box, Vec3 point)
+		{
+			float best = MathF.Abs(point.X - box.Min.X); Vec3 normal = new Vec3(-1, 0, 0);
+			void Test(float distance, Vec3 candidate) { if (distance < best) { best = distance; normal = candidate; } }
+			Test(MathF.Abs(point.X - box.Max.X), new Vec3(1, 0, 0));
+			Test(MathF.Abs(point.Y - box.Min.Y), new Vec3(0, -1, 0)); Test(MathF.Abs(point.Y - box.Max.Y), Vec3.Up);
+			Test(MathF.Abs(point.Z - box.Min.Z), new Vec3(0, 0, -1)); Test(MathF.Abs(point.Z - box.Max.Z), new Vec3(0, 0, 1));
+			return normal;
 		}
 	}
 }

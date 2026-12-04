@@ -88,6 +88,10 @@ namespace OpenEsport.Core
 		VehicleBay = 6,
 		/// <summary>Station de ravitaillement d'une équipe (Team = l'équipe qui s'en sert, Radius = taille de la zone).</summary>
 		Resupply = 7,
+		/// <summary>Sol mortel (ravins, mer) : un joueur posé plus bas que Pos.Y est éliminé (battle royale).</summary>
+		DeathFloor = 8,
+		/// <summary>Zone praticable (disque de rayon Radius autour de Pos) : la zone du battle royale se referme sur ces endroits, jamais sur un relief inaccessible.</summary>
+		PlayArea = 9,
 	}
 
 	/// <summary>Un point d'attention posé dans la carte (nœud MapPoint) : apparitions, points de contrôle, bases de drapeau, sites de bombe.</summary>
@@ -152,13 +156,69 @@ namespace OpenEsport.Core
 	public sealed class WorldData
 	{
 		private const uint Magic = 0x3157454F; // "OEW1"
-		private const ushort FormatVersion = 9;
+		private const ushort FormatVersion = 11;
 
 		public float OriginX, OriginZ, CellSize = 1f;
 		public int Width, Depth;
 		public float[] Heights = new float[0];
 		public readonly List<Aabb> Panes = new List<Aabb>();
 		public List<Aabb> Boxes = new List<Aabb>();
+		public readonly List<ConvexObstacle> Convexes = new List<ConvexObstacle>();
+		/// <summary>
+		/// Sol interdit (format 11) : un bit par point de la grille des hauteurs, 1 = relief inaccessible (montagnes de Frontière V3). On ne s'y pose pas,
+		/// le grappin n'y accroche pas, et qui s'y retrouve est replacé au plus près. null = aucun.
+		/// </summary>
+		public byte[] Forbidden;
+		/// <summary>Prises du grappin seulement (format 11) : couronnes des arbres. Ni les déplacements ni les balles ne s'y arrêtent.</summary>
+		public readonly List<Aabb> HookBoxes = new List<Aabb>();
+
+		/// <summary>
+		/// Le point (x, z) touche-t-il un sol interdit ? Vrai si un des quatre coins de sa case l'est (grappin, chute libre : on écarte large).
+		/// Avec <paramref name="core"/>, vrai seulement si les quatre le sont (on y est vraiment : le pied d'une falaise reste permis).
+		/// </summary>
+		public bool IsForbidden(float x, float z, bool core = false)
+		{
+			if (Forbidden == null) return false;
+			float fx = (x - OriginX) / CellSize, fz = (z - OriginZ) / CellSize;
+			int ix = (int)MathF.Floor(fx), iz = (int)MathF.Floor(fz);
+			int hits = 0;
+			for (int k = 0; k < 4; k++)
+			{
+				int cx = ix + (k & 1), cz = iz + (k >> 1);
+				if (cx < 0 || cz < 0 || cx >= Width || cz >= Depth) continue;
+				int i = cz * Width + cx;
+				if ((Forbidden[i >> 3] & (1 << (i & 7))) != 0) hits++;
+			}
+			return core ? hits == 4 : hits > 0;
+		}
+
+		public void SetForbidden(int ix, int iz, bool value)
+		{
+			Forbidden ??= new byte[(Width * Depth + 7) / 8];
+			int i = iz * Width + ix;
+			if (value) Forbidden[i >> 3] |= (byte)(1 << (i & 7)); else Forbidden[i >> 3] &= (byte)~(1 << (i & 7));
+		}
+
+		/// <summary>
+		/// Le point praticable le plus proche de (x, z) hors du sol interdit (cercles de 4 en 4 m, 24 directions, jusqu'à 300 m ; ni ravin ni mer) ; faux s'il n'y en a pas.
+		/// Même calcul sur le serveur et dans le jeu (chute libre).
+		/// </summary>
+		public bool NearestAllowed(float x, float z, out float ax, out float az)
+		{
+			ax = x; az = z;
+			if (!IsForbidden(x, z)) return true;
+			float floor = float.NegativeInfinity;
+			foreach (var p in Points) if (p.Kind == MapPointKind.DeathFloor) floor = MathF.Max(floor, p.Pos.Y);
+			for (float r = 4f; r <= 300f; r += 4f)
+				for (int k = 0; k < 24; k++)
+				{
+					float a = k * (MathF.PI * 2f / 24f);
+					float px = x + MathF.Cos(a) * r, pz = z + MathF.Sin(a) * r;
+					if (px < MinX || px > MaxX || pz < MinZ || pz > MaxZ || IsForbidden(px, pz) || HeightAt(px, pz) < floor + 3f) continue;
+					ax = px; az = pz; return true;
+				}
+			return false;
+		}
 		/// <summary>Anciennes cartes (format 2) : un emplacement de butin sur douze était un coffre.</summary>
 		private const int LegacyChestEvery = 12;
 		/// <summary>Volume plein d'un coffre posé en <paramref name="pos"/> : 1,5 x 0,63 x 0,84 m (le modèle).</summary>
@@ -231,11 +291,26 @@ namespace OpenEsport.Core
 				Mix((uint)BitConverter.SingleToInt32Bits(point.Z));
 			}
 			foreach (var pane in Panes) { MixPoint(pane.Min); MixPoint(pane.Max); }
+			if (Convexes.Count > 0)
+			{
+				Mix((uint)Convexes.Count);
+				foreach (var convex in Convexes)
+				{
+					Mix((uint)convex.BoxIndex); Mix((uint)convex.Planes.Length);
+					MixPoint(Boxes[convex.BoxIndex].Min); MixPoint(Boxes[convex.BoxIndex].Max);
+					foreach (var plane in convex.Planes) { MixPoint(plane.Normal); Mix((uint)BitConverter.SingleToInt32Bits(plane.Distance)); }
+				}
+			}
 			Mix((uint)Ziplines.Count); Mix((uint)Pads.Count);
 			foreach (var z in Ziplines) Mix((uint)BitConverter.SingleToInt32Bits(z.Length));
 			Mix((uint)Jumps.Count); Mix((uint)Teleports.Count);
 			foreach (var j in Jumps) { MixPoint(j.Pos); MixPoint(j.Target); }
 			foreach (var t in Teleports) { MixPoint(t.Pos); MixPoint(t.Dest); }
+			if (Forbidden != null || HookBoxes.Count > 0)
+			{
+				Mix((uint)HookBoxes.Count);
+				if (Forbidden != null) for (int i = 0; i < Forbidden.Length; i += 13) Mix(Forbidden[i]);
+			}
 			return h;
 		}
 
@@ -299,6 +374,16 @@ namespace OpenEsport.Core
 				foreach (var j in Jumps) { WriteVec(w, j.Pos); WriteVec(w, j.Target); w.Write(j.Radius); w.Write(j.Time); }
 				w.Write(Teleports.Count);
 				foreach (var t in Teleports) { WriteVec(w, t.Pos); WriteVec(w, t.Dest); w.Write(t.Radius); w.Write(t.Yaw); }
+				w.Write(Convexes.Count);
+				foreach (var convex in Convexes)
+				{
+					w.Write(convex.BoxIndex); w.Write((byte)convex.Planes.Length);
+					foreach (var plane in convex.Planes) { WriteVec(w, plane.Normal); w.Write(plane.Distance); }
+				}
+				w.Write(Forbidden?.Length ?? 0);
+				if (Forbidden != null) w.Write(Forbidden);
+				w.Write(HookBoxes.Count);
+				foreach (var b in HookBoxes) { WriteVec(w, b.Min); WriteVec(w, b.Max); }
 			}
 		}
 
@@ -374,6 +459,34 @@ namespace OpenEsport.Core
 					int nt = r.ReadInt32();
 					if (nt < 0 || nt > 4096) throw new InvalidDataException("Nombre de téléporteurs invalide");
 					for (int i = 0; i < nt; i++) d.Teleports.Add(new Teleporter { Pos = ReadVec(r), Dest = ReadVec(r), Radius = r.ReadSingle(), Yaw = r.ReadSingle() });
+				}
+				if (version >= 10)
+				{
+					int count = r.ReadInt32();
+					if (count < 0 || count > d.Boxes.Count) throw new InvalidDataException("Nombre de volumes convexes invalide");
+					var indices = new HashSet<int>();
+					for (int i = 0; i < count; i++)
+					{
+						int index = r.ReadInt32(), planes = r.ReadByte();
+						if (index < 0 || index >= d.Boxes.Count || !indices.Add(index) || planes < 4 || planes > 64) throw new InvalidDataException("Volume convexe invalide");
+						var convex = new ConvexObstacle { BoxIndex = index, Planes = new ConvexObstacle.Plane[planes] };
+						for (int k = 0; k < planes; k++)
+						{
+							var normal = ReadVec(r); float offset = r.ReadSingle();
+							if (!float.IsFinite(normal.LengthSquared()) || MathF.Abs(normal.LengthSquared() - 1f) > .01f || !float.IsFinite(offset)) throw new InvalidDataException("Plan convexe invalide");
+							convex.Planes[k] = new ConvexObstacle.Plane(normal, offset);
+						}
+						d.Convexes.Add(convex);
+					}
+				}
+				if (version >= 11)
+				{
+					int bytes = r.ReadInt32();
+					if (bytes != 0 && bytes != (d.Width * d.Depth + 7) / 8) throw new InvalidDataException("Sol interdit invalide");
+					if (bytes > 0) d.Forbidden = r.ReadBytes(bytes);
+					int hooks = r.ReadInt32();
+					if (hooks < 0 || hooks > 200000) throw new InvalidDataException("Nombre de prises du grappin invalide");
+					for (int i = 0; i < hooks; i++) d.HookBoxes.Add(new Aabb(ReadVec(r), ReadVec(r)));
 				}
 			}
 			d.RecomputeBounds();

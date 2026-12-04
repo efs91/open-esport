@@ -3,6 +3,9 @@ using System;
 namespace OpenEsport.Core
 {
 	[Flags]
+	/// <summary>Grappin de Tether : rangé, crochet en vol, accroché (la corde tire), crochet qui revient.</summary>
+	public enum GrapplePhase : byte { None = 0, Flying = 1, Attached = 2, Retracting = 3 }
+
 	public enum Buttons : ushort
 	{
 		None = 0,
@@ -17,6 +20,10 @@ namespace OpenEsport.Core
 		PassLead = 128,
 		/// <summary>Bits 8-9 : changement d'arme (0 = aucun, 1 = arme 1, 2 = arme 2, 3 = mains nues).</summary>
 		SlotMask = 0x0300,
+		/// <summary>Légendes : capacité tactique (touche Q).</summary>
+		Tactical = 0x0400,
+		/// <summary>Légendes : capacité ultime (touche Z).</summary>
+		Ultimate = 0x0800,
 	}
 
 	public enum Stance : byte { Standing = 0, Crouching = 1, Sliding = 2, Zipping = 3, Climbing = 4, Plane = 5, Diving = 6, Downed = 7 }
@@ -38,6 +45,8 @@ namespace OpenEsport.Core
 		public static float SlideStartMultiplier => GameBalance.SlideStartMultiplier;
 		public static float SlideMaxSpeed => GameBalance.BaseSpeed * GameBalance.SprintMultiplier * GameBalance.SlideMaxMultiplier;
 		public static float SlideCooldown => GameBalance.SlideCooldown;
+		/// <summary>Après un lancer du grappin : temps (s) pendant lequel l'élan est gardé au sol pour enchaîner une glissade.</summary>
+		public const float LandingSlideGrace = 0.35f;
 		public static float SlideFlatDeceleration => GameBalance.SlideFlatDeceleration;
 		public static float SlideDownAcceleration => GameBalance.SlideDownAcceleration;
 		public static float SlideUpDeceleration => GameBalance.SlideUpDeceleration;
@@ -65,6 +74,8 @@ namespace OpenEsport.Core
 		public const float PlaneSpeed = 45f;           // m/s
 		public const float PlaneMargin = 330f;         // l'avion arrive d'aussi loin hors de la carte (≈ 7 s : le temps de charger)
 		public const float PlaneHeightAboveMap = 420f; // altitude de l'avion au-dessus du point le plus haut
+		// relief interdit (montagnes) : en chute libre, à moins de cette hauteur au-dessus, on est repoussé vers le praticable à cette vitesse (m, m/s)
+		public const float ForbiddenPushHeight = 70f, ForbiddenPushSpeed = 28f;
 		public const float DiveFallMin = 16f, DiveFallMax = 62f;     // vitesse de chute (m/s) : à plat ventre / en piqué
 		public const float DiveGlideMax = 32f, DiveGlideMin = 5f;    // vitesse horizontale : à plat ventre / en piqué
 		public const float DiveSprintBoost = 1.18f;
@@ -183,6 +194,27 @@ namespace OpenEsport.Core
 		public Vec3 PlaneFrom, PlaneTo;
 		/// <summary>Après un tremplin : câble visé (indice + 1) ; le joueur s'y accroche tout seul en arrivant.</summary>
 		public ushort AssistLine;
+		/// <summary>Légende jouée (<see cref="LegendId"/>, 0 = aucune) ; capacité tactique : charges disponibles et temps avant la prochaine ; ultime chargé (0-1).</summary>
+		public byte Legend, TacCharges;
+		public float TacCd, UltCharge;
+		/// <summary>Vesper : temps restant dans le vide (délai d'entrée compris), faille en cours de pose (départ, dernier point, chemin parcouru).</summary>
+		public float PhaseLeft;
+		public bool RiftOn;
+		public Vec3 RiftStart, RiftLast;
+		public float RiftPath;
+		/// <summary>
+		/// Tether : état du grappin ; position du crochet (en vol, accroché ou en retour) ; direction de vol, ou sens de départ à plat une fois
+		/// accroché ; distance parcourue en vol, ou longueur de corde une fois accroché ; temps restant (traction ou retour).
+		/// </summary>
+		public GrapplePhase GrapplePhase;
+		public Vec3 GrappleAt, GrappleDir;
+		public float GrappleLen, GrappleLeft;
+		/// <summary>Lancé par le grappin : l'élan n'est pas freiné en l'air (léger contrôle seulement), jusqu'à l'atterrissage.</summary>
+		public bool Launched;
+		/// <summary>Tether : canon à tyrolienne en main (aperçu du câble) ; le tir le pose, l'ultime ou une arme l'annule.</summary>
+		public bool UltAiming;
+		/// <summary>Ce qui vient d'être déclenché pendant ce tick (<see cref="AbilityFired"/>) : lu par le serveur, pas envoyé.</summary>
+		public byte Fired;
 
 		public void Write(BitWriter w)
 		{
@@ -203,6 +235,16 @@ namespace OpenEsport.Core
 			if (Stance == Stance.Climbing) { w.WriteFloat(ClimbT); w.WriteVec3(ClimbFrom); w.WriteVec3(ClimbTo); }
 			if (Stance == Stance.Plane) { w.WriteFloat(FlightT); w.WriteFloat(PlaneEnter); w.WriteFloat(PlaneExit); w.WriteVec3(PlaneFrom); w.WriteVec3(PlaneTo); }
 			w.WriteFloat(ClimbCooldown);
+			w.WriteBits(Legend, 3);
+			if (Legend != 0)
+			{
+				w.WriteBits(TacCharges, 2); w.WriteFloat(TacCd); w.WriteFloat(UltCharge); w.WriteFloat(PhaseLeft);
+				w.WriteBool(RiftOn);
+				if (RiftOn) { w.WriteVec3(RiftStart); w.WriteVec3(RiftLast); w.WriteFloat(RiftPath); }
+				w.WriteBool(Launched); w.WriteBool(UltAiming);
+				w.WriteBits((uint)GrapplePhase, 2);
+				if (GrapplePhase != GrapplePhase.None) { w.WriteVec3(GrappleAt); w.WriteVec3(GrappleDir); w.WriteFloat(GrappleLen); w.WriteFloat(GrappleLeft); }
+			}
 		}
 
 		public static PlayerState Read(BitReader r)
@@ -225,6 +267,16 @@ namespace OpenEsport.Core
 			if (s.Stance == Stance.Climbing) { s.ClimbT = r.ReadFloat(); s.ClimbFrom = r.ReadVec3(); s.ClimbTo = r.ReadVec3(); }
 			if (s.Stance == Stance.Plane) { s.FlightT = r.ReadFloat(); s.PlaneEnter = r.ReadFloat(); s.PlaneExit = r.ReadFloat(); s.PlaneFrom = r.ReadVec3(); s.PlaneTo = r.ReadVec3(); }
 			s.ClimbCooldown = r.ReadFloat();
+			s.Legend = (byte)r.ReadBits(3);
+			if (s.Legend != 0)
+			{
+				s.TacCharges = (byte)r.ReadBits(2); s.TacCd = r.ReadFloat(); s.UltCharge = r.ReadFloat(); s.PhaseLeft = r.ReadFloat();
+				s.RiftOn = r.ReadBool();
+				if (s.RiftOn) { s.RiftStart = r.ReadVec3(); s.RiftLast = r.ReadVec3(); s.RiftPath = r.ReadFloat(); }
+				s.Launched = r.ReadBool(); s.UltAiming = r.ReadBool();
+				s.GrapplePhase = (GrapplePhase)r.ReadBits(2);
+				if (s.GrapplePhase != GrapplePhase.None) { s.GrappleAt = r.ReadVec3(); s.GrappleDir = r.ReadVec3(); s.GrappleLen = r.ReadFloat(); s.GrappleLeft = r.ReadFloat(); }
+			}
 			return s;
 		}
 	}

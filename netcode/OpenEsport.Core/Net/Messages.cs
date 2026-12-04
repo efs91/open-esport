@@ -32,9 +32,13 @@ namespace OpenEsport.Core
 		ModeState = 19,
 		/// <summary>Grenades en vol et zones de feu autour du joueur (non fiable, 20 fois par seconde) : voir <see cref="Messages.WriteGrenades"/>.</summary>
 		Grenades = 20,
+		/// <summary>Objets posés par les capacités des légendes (failles, dômes, fumées, frappes, tyroliennes, drones, murs, capsules) autour du joueur : voir <see cref="GadgetInfo"/>.</summary>
+		Gadgets = 21,
 	}
 
-	public enum MatchPhase : byte { Lobby = 0, Playing = 1, Over = 2 }
+	/// <summary>Picking : parties avec légendes, choix des légendes (une seule fois chacune par équipe) entre la salle d'attente et le départ.</summary>
+	/// <summary>Presenting : juste avant le départ, les cartes joueur de son équipe puis l'équipe championne (meilleur dernier résultat).</summary>
+	public enum MatchPhase : byte { Lobby = 0, Playing = 1, Over = 2, Picking = 3, Presenting = 4 }
 
 	/// <summary>Ce que le serveur dit d'une partie à un joueur : salle d'attente, vivants, ses statistiques, son état (à terre, réanimation).</summary>
 	public struct MatchStatus
@@ -55,6 +59,10 @@ namespace OpenEsport.Core
 		public bool CanRevive;
 		/// <summary>Chef de saut de mon équipe (identifiant de joueur, 0xFFFF = aucun) et, si je suis passager, celui dont les commandes dirigent ma chute (0xFFFF = je me dirige moi-même).</summary>
 		public ushort JumpLeader, ControlledBy;
+		/// <summary>Présentation (<see cref="MatchPhase.Presenting"/>) : équipe championne (255 = aucune), son meilleur joueur (0xFFFF = aucun), et si c'est son tour d'être montrée.</summary>
+		public byte ChampionTeam;
+		public ushort ChampionPlayer;
+		public bool ChampionStage;
 
 		public void Write(BitWriter w)
 		{
@@ -64,6 +72,7 @@ namespace OpenEsport.Core
 			w.WriteUInt16(Kills); w.WriteUInt16(Damage);
 			w.WriteByte(Placement); w.WriteByte(WinnerTeam); w.WriteByte(DownLeft); w.WriteByte(Revive); w.WriteBool(CanRevive);
 			w.WriteUInt16(JumpLeader); w.WriteUInt16(ControlledBy);
+			w.WriteByte(ChampionTeam); w.WriteUInt16(ChampionPlayer); w.WriteBool(ChampionStage);
 		}
 
 		/// <summary>Lit un message (l'octet de type est déjà lu).</summary>
@@ -75,6 +84,7 @@ namespace OpenEsport.Core
 			m.Kills = r.ReadUInt16(); m.Damage = r.ReadUInt16();
 			m.Placement = r.ReadByte(); m.WinnerTeam = r.ReadByte(); m.DownLeft = r.ReadByte(); m.Revive = r.ReadByte(); m.CanRevive = r.ReadBool();
 			m.JumpLeader = r.ReadUInt16(); m.ControlledBy = r.ReadUInt16();
+			m.ChampionTeam = r.ReadByte(); m.ChampionPlayer = r.ReadUInt16(); m.ChampionStage = r.ReadBool();
 			return m;
 		}
 	}
@@ -150,11 +160,13 @@ namespace OpenEsport.Core
 		SwapWeapons = 19,
 		/// <summary>Jette le sac à dos porté : le sac de base (moins de cases) reprend sa place et les objets des cases disparues tombent avec lui.</summary>
 		DropBackpack = 20,
+		/// <summary>Phase de choix des légendes : prend la légende (arg = <see cref="LegendId"/>) si aucun coéquipier ne l'a prise, ou annule son choix (arg 0).</summary>
+		PickLegend = 21,
 	}
 
 	public static class Protocol
 	{
-		public const ushort Version = 37;
+		public const ushort Version = 40;
 		/// <summary>Octets décrivant l'apparence d'un personnage (peau, morphologie, tenue) : le serveur les relaie sans les interpréter.</summary>
 		public const int AppearanceSize = 10;
 		public const string ConnectionKey = "open-esport-1";
@@ -236,17 +248,24 @@ namespace OpenEsport.Core
 		public string Name;
 		public bool IsBot;
 		public byte[] Appearance;
+		/// <summary>Légende jouée (<see cref="LegendId"/>, 0 = personnage habituel).</summary>
+		public byte Legend;
+		/// <summary>Compte du joueur (0 = bot ou sans compte) : sa carte joueur.</summary>
+		public uint AccountId;
+		/// <summary>Personnage du compte qu'il joue (0 = inconnu) : sa carte joueur hors légendes.</summary>
+		public uint CharacterId;
 	}
 
 	public static class Messages
 	{
-		public static void WriteJoin(BitWriter w, string name, byte[] appearance = null, string token = null)
+		public static void WriteJoin(BitWriter w, string name, byte[] appearance = null, string token = null, byte legend = 0)
 		{
 			w.WriteByte((byte)MsgType.Join);
 			w.WriteUInt16(Protocol.Version);
 			w.WriteString(name, 24);
 			WriteAppearance(w,appearance);
 			w.WriteString(token ?? "", 64);      // jeton de session du compte (le serveur le fait vérifier par le service de comptes)
+			w.WriteByte(legend);                 // légende choisie (ignorée si la partie se joue sans légendes)
 		}
 
 		public static void WriteSpectate(BitWriter w, string token)
@@ -339,6 +358,9 @@ namespace OpenEsport.Core
 				w.WriteBool(entries[i].IsBot);
 				w.WriteString(entries[i].Name, 24);
 				WriteAppearance(w,entries[i].Appearance);
+				w.WriteBits(entries[i].Legend, 3);
+				w.WriteUInt32(entries[i].AccountId);
+				w.WriteUInt32(entries[i].CharacterId);
 			}
 		}
 
@@ -350,6 +372,9 @@ namespace OpenEsport.Core
 				{
 				var e = new RosterEntry { Id = r.ReadUInt16(), Team = r.ReadByte(), IsBot = r.ReadBool(), Name = r.ReadString() };
 				e.Appearance = ReadAppearance(r);
+				e.Legend = (byte)r.ReadBits(3);
+				e.AccountId = r.ReadUInt32();
+				e.CharacterId = r.ReadUInt32();
 				list.Add(e);
 			}
 			return list;
@@ -382,6 +407,24 @@ namespace OpenEsport.Core
 				if (!g.Stuck) g.Vel = r.ReadVec3();
 				list.Add(g);
 			}
+			return list;
+		}
+
+		public const int MaxGadgetsPerMessage = 24;
+
+		public static void WriteGadgets(BitWriter w, List<GadgetInfo> list)
+		{
+			int n = Math.Min(list.Count, MaxGadgetsPerMessage);
+			w.WriteByte((byte)MsgType.Gadgets);
+			w.WriteByte((byte)n);
+			for (int i = 0; i < n; i++) list[i].Write(w);
+		}
+
+		public static List<GadgetInfo> ReadGadgets(BitReader r)
+		{
+			int n = r.ReadByte();
+			var list = new List<GadgetInfo>(n);
+			for (int i = 0; i < n && i < MaxGadgetsPerMessage && !r.Overflow; i++) list.Add(GadgetInfo.Read(r));
 			return list;
 		}
 

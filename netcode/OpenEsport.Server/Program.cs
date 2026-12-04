@@ -49,7 +49,7 @@ namespace OpenEsport.Server
 
 		public static int Main(string[] args)
 		{
-			var opt = new ServerOptions { Dropship = true, Royale = true, FillBots = true, RandomSides = true };       // en vrai, on arrive en avion ; les tests créent leurs options eux-mêmes (sans avion)
+			var opt = new ServerOptions { Dropship = true, Royale = true, FillBots = true, RandomSides = true, TeamCardsSeconds = 10f, ChampionSeconds = 6f };       // en vrai, on arrive en avion ; les tests créent leurs options eux-mêmes (sans avion)
 			string balancePath = null;
 			try
 			{
@@ -70,6 +70,9 @@ namespace OpenEsport.Server
 						case "--friendly-fire": opt.Match.FriendlyFire = true; break;
 						case "--loadout": opt.StartingLoadout = true; break;
 						case "--fill-bots": opt.FillBots = true; break;
+						case "--legends": opt.Legends = true; break;
+						case "--presentation": opt.TeamCardsSeconds = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); opt.ChampionSeconds = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
+						case "--legend-pick": opt.LegendPickSeconds = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
 						case "--no-drop": opt.Dropship = false; break;
 						case "--classic": opt.Royale = false; break;
 						case "--zones": opt.Zones = ZoneConfig.Load(Next()); break;

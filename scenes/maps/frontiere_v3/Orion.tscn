@@ -1,0 +1,91 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/maps/orion/Tour_Orion.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/maps/orion/Aile_Laboratoires.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/maps/orion/Data_Center.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/maps/orion/Hangar.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://assets/environement/Modular SciFi MegaKit[Standard]/glTF/Props/Prop_Crate4.gltf" id="5"]
+[ext_resource type="Texture2D" path="res://maps/frontiere01/textures/concrete_alb_ht.png" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/maps/orion/Centre_Medical.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/maps/orion/Poste_Securite.tscn" id="8"]
+[ext_resource type="Script" path="res://scripts/maps/orion_public_space.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/maps/orion_architecture.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/maps/orion_streets.gd" id="11"]
+
+[sub_resource type="StandardMaterial3D" id="Pavement"]
+albedo_color = Color(0.70, 0.76, 0.79, 1)
+albedo_texture = ExtResource("6")
+uv1_scale = Vector3(20, 5, 1)
+roughness = 0.94
+
+[sub_resource type="StandardMaterial3D" id="Stripe"]
+albedo_color = Color(0.23, 0.68, 0.83, 1)
+roughness = 0.75
+
+[sub_resource type="PlaneMesh" id="Court"]
+material = SubResource("Pavement")
+size = Vector2(102, 24)
+
+[sub_resource type="PlaneMesh" id="Marking"]
+material = SubResource("Stripe")
+size = Vector2(102, 0.32)
+
+[sub_resource type="BoxShape3D" id="Cover"]
+size = Vector3(2, 2, 2)
+
+[node name="CampusOrion" type="Node3D"]
+script = ExtResource("10")
+
+[node name="Tour" parent="." instance=ExtResource("1")]
+position = Vector3(-10, 0.035, -10)
+
+[node name="Laboratoires" parent="." instance=ExtResource("2")]
+position = Vector3(-70, 0.035, -29)
+
+[node name="CentreDeDonnees" parent="." instance=ExtResource("3")]
+position = Vector3(36, 0.035, -20)
+
+[node name="Hangar" parent="." instance=ExtResource("4")]
+position = Vector3(0, 0.035, 48)
+
+[node name="Infirmerie" parent="." instance=ExtResource("7")]
+position = Vector3(-48, 0.035, 46)
+
+[node name="PosteEntreeNord" parent="." instance=ExtResource("8")]
+position = Vector3(21, 0.035, -60)
+
+[node name="EspacePublic" type="Node3D" parent="."]
+script = ExtResource("9")
+
+[node name="RuesEtParking" type="Node3D" parent="."]
+script = ExtResource("11")
+
+[node name="Place" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.045, 22)
+mesh = SubResource("Court")
+
+[node name="MarquageNord" type="MeshInstance3D" parent="Place"]
+position = Vector3(0, 0.016, -10)
+mesh = SubResource("Marking")
+
+[node name="MarquageSud" type="MeshInstance3D" parent="Place"]
+position = Vector3(0, 0.016, 10)
+mesh = SubResource("Marking")
+
+[node name="CouvertsLogistiques" type="StaticBody3D" parent="."]
+
+[node name="CaisseOuest" parent="CouvertsLogistiques" instance=ExtResource("5")]
+position = Vector3(-19, 1.05, 18)
+scale = Vector3(1.8, 1.8, 1.8)
+
+[node name="CollisionOuest" type="CollisionShape3D" parent="CouvertsLogistiques"]
+position = Vector3(-19, 1.05, 18)
+shape = SubResource("Cover")
+
+[node name="CaisseEst" parent="CouvertsLogistiques" instance=ExtResource("5")]
+position = Vector3(22, 1.05, 45)
+scale = Vector3(1.8, 1.8, 1.8)
+
+[node name="CollisionEst" type="CollisionShape3D" parent="CouvertsLogistiques"]
+position = Vector3(22, 1.05, 45)
+shape = SubResource("Cover")

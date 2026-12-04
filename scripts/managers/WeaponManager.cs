@@ -371,7 +371,7 @@ public partial class WeaponManager : Node3D
 			if (scene == null) continue;
 			var node = scene.Instantiate<Node3D>();
 			holder.AddChild(node);
-			if (def.Type == ItemType.Weapon && UseCharacterArms) FpsArms.Apply(node);
+			if (def.Type == ItemType.Weapon && UseCharacterArms) FpsArms.Apply(node, ArmsPath);
 			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);   // une image visible : les shaders se compilent maintenant
 			if (!IsInstanceValid(node)) continue;
 			node.QueueFree();
@@ -398,7 +398,7 @@ public partial class WeaponManager : Node3D
 		_weapon.Visible = true;
 		AddChild(_weapon);
 		if (UseCharacterArms)
-			FpsArms.Apply(_weapon);
+			FpsArms.Apply(_weapon, ArmsPath);
 		_logManager.Debug($"Arme en main : {def.DisplayName}");
 
 		_animation = _weapon.GetNodeOrNull<AnimationTree>("AnimationTree");
@@ -696,14 +696,40 @@ public partial class WeaponManager : Node3D
 	}
 
 	private FistsViewmodel _fists;
+	private byte _armsLegend;
+
+	/// <summary>Bras posés sur les armes FPS : ceux de la légende jouée, sinon ceux du personnage.</summary>
+	public string ArmsPath { get; private set; } = FpsArms.DefaultPath;
+
+	/// <summary>La légende du joueur local (0 = aucune) : ses bras à la première personne, mains nues comme avec une arme.</summary>
+	public void SetArmsLegend(byte legend)
+	{
+		if (legend == _armsLegend) return;
+		_armsLegend = legend;
+		string path = legend != 0 ? Openesport.Online.LegendCatalog.FpsArmsPath((OpenEsport.Core.LegendId)legend) : null;
+		ArmsPath = path != null && ResourceLoader.Exists(path) ? path : FpsArms.DefaultPath;
+		_fists?.SetLegend(legend);
+		if (_weapon != null && IsInstanceValid(_weapon) && UseCharacterArms) FpsArms.Apply(_weapon, ArmsPath);
+	}
 	private bool _holdingFire;
 	/// <summary>Cache tous les bras et armes de la vue à la première personne (avion, chute libre, à terre) : on ne les voit qu'une fois arrivé.</summary>
 	public bool HideViewmodels { get; set; }
 
+	private bool _fireBlocked;
+	/// <summary>
+	/// Le clic ne tire pas (canon à tyrolienne en main : il sert à poser le câble). Un tir déjà tenu s'arrête, et il ne reprend qu'au clic suivant :
+	/// le clic qui pose le câble ne part pas dans l'arme.
+	/// </summary>
+	public bool FireBlocked
+	{
+		get => _fireBlocked;
+		set { _fireBlocked = value; if (value && _holdingFire) OnShootStateChanged(false); }
+	}
+
 	private void OnShootStateChanged(bool isShooting)
 	{
 		bool wasHolding = _holdingFire;
-		_holdingFire = isShooting && IsGameplayInputActive();
+		_holdingFire = isShooting && IsGameplayInputActive() && !_fireBlocked;
 		if (_holdingFire && !wasHolding && _weapon == null && _bombHeld == null) _fists?.Punch(); // à mains nues, le coup part dès le clic
 		// Si le bouton est relâché (ou qu'un menu est ouvert), on réinitialise l'état de tir
 		if (!isShooting || !IsGameplayInputActive())

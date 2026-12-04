@@ -93,6 +93,9 @@ namespace OpenEsport.Server
 					if (v == b.SourceVehicle || v.Integrity <= 0) continue;
 					if (StaticWorld.RayAabb(b.Pos,dir,v.Hull,out float t) && t < reach) { hull=v; reach=t; }
 				}
+				// dôme (Halden) et mur de réanimation (Solace) : la balle s'y arrête
+				bool shielded = GadgetStopsBullet(b.Pos, dir, reach, b.Damage, out float shieldT);
+				if (shielded) { reach = shieldT; hull = null; wall = false; }
 
 				// là où le tireur voyait les autres au moment de tirer, décalé du temps de vol
 				uint rewindTick = Math.Min(_tick, b.ViewTick + (_tick - b.StartTick));
@@ -102,7 +105,7 @@ namespace OpenEsport.Server
 				for (int k = 0; k < _players.Count; k++)
 				{
 					var o = _players[k];
-					if (o == b.Owner || o.Ride != null && !o.Ride.Hover || !o.Alive) continue;
+					if (o == b.Owner || o.Ride != null && !o.Ride.Hover || !o.Alive || Phasing(o)) continue;
 					if (!_m.FriendlyFire && o.Team == b.Owner.Team) continue;
 					if (!o.History.TryGet(rewindTick, out var h) || !h.Alive) continue;
 					float dx = h.Pos.X - b.Pos.X, dz = h.Pos.Z - b.Pos.Z;
@@ -117,6 +120,7 @@ namespace OpenEsport.Server
 				// plombs : moins de force avec la distance
 				float damage = b.Damage * (WeaponDefs.Get(b.WeaponId)?.DamageAt(b.Travelled + bestT) ?? 1f);
 				if (damage <= 0f) { b.Active = false; continue; }      // plomb sans force : il ne touche plus rien
+				if (shielded && best == null) { b.Active = false; continue; }
 				if (b.Cannon && (best != null || wall || hull != null))
 				{
 					var impact = b.Pos + dir * MathF.Max(0,bestT-.08f);

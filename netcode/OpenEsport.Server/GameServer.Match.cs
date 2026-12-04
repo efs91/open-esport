@@ -47,7 +47,7 @@ namespace OpenEsport.Server
 					{
 						if (_countdown < 0f) { _countdown = _opt.LobbyCountdown; Log($"Départ dans {_countdown:F0} s ({_humans.Count} joueur(s))"); }
 						_countdown -= dt;
-						if (_countdown <= 0f) StartMatch();
+						if (_countdown <= 0f) { if (_opt.Legends) BeginLegendPick(); else BeginPresentation(); }
 					}
 					else _countdown = -1f;
 					if (_humans.Count == 0 && _opt.IdleExitSeconds > 0f)
@@ -56,6 +56,12 @@ namespace OpenEsport.Server
 						if (_idleTimer >= _opt.IdleExitSeconds) { Log("Salle d'attente vide : arrêt du serveur"); _stopRequested = true; }
 					}
 					else _idleTimer = 0f;
+					break;
+				case MatchPhase.Picking:
+					TickLegendPick(dt);
+					break;
+				case MatchPhase.Presenting:
+					TickPresentation(dt);
 					break;
 				case MatchPhase.Playing:
 					if (Modal) { TickModal(dt); TickSpotting(); break; }
@@ -88,11 +94,7 @@ namespace OpenEsport.Server
 			_playStartTick = _tick;
 			_departed.Clear();
 			_countdown = -1f;
-			if (_opt.FillBots)
-			{
-				int guard = 0;
-				while (_players.Count < BotFillTarget && (_opt.MaxBots < 0 || BotCount < _opt.MaxBots) && guard++ < 200) { int before = _players.Count; AddBot(); if (_players.Count == before) break; }
-			}
+			FillBots();
 			_flight = NewFlight();
 			StartZone();
 			foreach (var p in _players)
@@ -107,6 +109,14 @@ namespace OpenEsport.Server
 			BroadcastRoster();
 			Log($"Départ de la partie : {_players.Count} joueurs ({_humans.Count} humains, {BotCount} bots), {TeamsAliveCount()} équipes");
 			SendStatusToAll();
+		}
+
+		/// <summary>Complète la partie avec des bots (option <see cref="ServerOptions.FillBots"/>) : au départ, ou dès le choix des légendes.</summary>
+		private void FillBots()
+		{
+			if (!_opt.FillBots) return;
+			int guard = 0;
+			while (_players.Count < BotFillTarget && (_opt.MaxBots < 0 || BotCount < _opt.MaxBots) && guard++ < 200) { int before = _players.Count; AddBot(); if (_players.Count == before) break; }
 		}
 
 		private void PlanBotDrop(BotBrain b)
@@ -169,7 +179,7 @@ namespace OpenEsport.Server
 			SendInventory(victim);
 			var credit = killer ?? victim.LastAttacker;
 			if (credit != null && credit != victim && credit.Team != victim.Team) { credit.Kills++; TotalKills++; }
-			if (announce && (credit != null || weaponId == ZoneWeaponId))
+			if (announce && (credit != null || weaponId == ZoneWeaponId || weaponId == FallWeaponId))
 			{
 				var feed = new ServerEvent { Type = EventType.KillFeed, A = credit?.Id ?? victim.Id, B = victim.Id, C = weaponId };      // mort dans la zone : l'auteur est la victime elle-même
 				for (int i = 0; i < _players.Count; i++) SendEvent(_players[i], feed);
@@ -248,10 +258,12 @@ namespace OpenEsport.Server
 		/// <summary>Maintenir E près d'un coéquipier à terre : au bout de ReviveSeconds il se relève.</summary>
 		private void TickRevive(ServerPlayer p, bool holding, float dt)
 		{
-			if (!Royale || Phase != MatchPhase.Playing || !p.Alive || p.Downed || !holding) { p.ReviveTarget = null; return; }
-			var t = FindDownedTeammate(p);
+			// Solace : une réanimation lancée continue seule (elle peut se défendre), tant que le coéquipier est à terre
+			bool auto = p.Legend == (byte)LegendId.Solace && p.ReviveTarget != null && p.ReviveTarget.Alive && p.ReviveTarget.Downed;
+			if (!Royale || Phase != MatchPhase.Playing || !p.Alive || p.Downed || (!holding && !auto)) { p.ReviveTarget = null; return; }
+			var t = auto ? p.ReviveTarget : FindDownedTeammate(p);
 			if (t == null) { p.ReviveTarget = null; return; }
-			if (p.ReviveTarget != t) { p.ReviveTarget = t; p.ReviveLeft = _opt.ReviveSeconds; }
+			if (p.ReviveTarget != t) { p.ReviveTarget = t; p.ReviveLeft = ReviveSecondsFor(p); StartReviveWall(p, t); }
 			p.ReviveLeft -= dt;
 			if (p.ReviveLeft <= 0f)
 			{
@@ -274,12 +286,13 @@ namespace OpenEsport.Server
 				Countdown = (byte)(_countdown > 0f ? Math.Min(255, (int)Math.Ceiling(_countdown)) : 0),
 				PlayersAlive = (ushort)PlayersAliveCount(), TeamsAlive = (byte)Math.Min(255, TeamsAliveCount()), TeamSize = (byte)_m.TeamSize,
 				Kills = (ushort)Math.Min(65535, p.Kills), Damage = (ushort)Math.Min(65535f, p.DamageDealt),
-				Placement = p.Placement, WinnerTeam = _winnerTeam
+				Placement = p.Placement, WinnerTeam = _winnerTeam,
+				ChampionTeam = _championTeam, ChampionPlayer = _championPlayer, ChampionStage = Phase == MatchPhase.Presenting && _countdown <= _championLeft,
 			};
 			if (p.Alive && p.Downed) m.DownLeft = (byte)Math.Clamp((int)Math.Ceiling(p.Health / 100f * _opt.DownSeconds), 1, 255);
-			if (p.ReviveTarget != null) m.Revive = (byte)Math.Clamp((int)((1f - p.ReviveLeft / _opt.ReviveSeconds) * 100f), 0, 100);
+			if (p.ReviveTarget != null) m.Revive = (byte)Math.Clamp((int)((1f - p.ReviveLeft / ReviveSecondsFor(p)) * 100f), 0, 100);
 			else if (p.Downed)
-				foreach (var q in _players) if (q.ReviveTarget == p) { m.Revive = (byte)Math.Clamp((int)((1f - q.ReviveLeft / _opt.ReviveSeconds) * 100f), 0, 100); break; }
+				foreach (var q in _players) if (q.ReviveTarget == p) { m.Revive = (byte)Math.Clamp((int)((1f - q.ReviveLeft / ReviveSecondsFor(q)) * 100f), 0, 100); break; }
 			if (Phase == MatchPhase.Playing && p.Alive && !p.Downed && FindDownedTeammate(p) != null) m.CanRevive = true;
 			var lead = Phase == MatchPhase.Playing ? LeaderOf(p.Team) : null;
 			m.JumpLeader = lead == null ? (ushort)0xFFFF : lead.Id;
@@ -302,9 +315,9 @@ namespace OpenEsport.Server
 			SendSpectatorStatuses();
 		}
 
-		/// <summary>Réponse à la requête « STATUS » d'un matchmaking : OE|phase|humains|requis|taille d'équipe|places|compte à rebours|temps restant (s)|score 0|score 1.</summary>
-		private string StatusLine() => $"OE|{(int)Phase}|{_humans.Count + _away.Count}|{_opt.MinPlayers}|{_m.TeamSize}|{_m.MaxPlayers}|{Math.Max(0, (int)Math.Ceiling(_countdown))}"
-			+ (Modal ? $"|{Math.Max(0, (int)Math.Ceiling(_mode.TimeLeft))}|{_mode.Score[0]}|{_mode.Score[1]}" : "|0|0|0");
+		/// <summary>Réponse à la requête « STATUS » (matchmaking, et jeu avant de charger la carte) : OE|phase|humains|requis|taille d'équipe|places|compte à rebours|temps restant (s)|score 0|score 1|carte.</summary>
+		private string StatusLine() => $"OE|{(int)(Phase == MatchPhase.Picking || Phase == MatchPhase.Presenting ? MatchPhase.Playing : Phase)}|{_humans.Count + _away.Count}|{_opt.MinPlayers}|{_m.TeamSize}|{_m.MaxPlayers}|{Math.Max(0, (int)Math.Ceiling(_countdown))}"
+			+ (Modal ? $"|{Math.Max(0, (int)Math.Ceiling(_mode.TimeLeft))}|{_mode.Score[0]}|{_mode.Score[1]}" : "|0|0|0") + "|" + Maps.KeyOfFile(_opt.WorldPath);
 
 		// ------------------------------------------------------------------ fin de partie
 
@@ -324,11 +337,13 @@ namespace OpenEsport.Server
 			ClearProjectiles();
 			for (int i = 0; i < _world.Windows.Length; i++) _world.SetWindow(i, WindowState.New);
 			ClearGrenades();
+			ClearGadgets();
 			ClearLoot();
 			SpawnInitialLoot();
 			Phase = MatchPhase.Lobby;
 			if (Modal) _mode = CreateMode(this, _opt.Mode);
 			_countdown = -1f; _winnerTeam = 255; _overTimer = 0f;
+			_championTeam = 255; _championPlayer = 0xFFFF; _championLeft = 0f;
 		}
 
 		private void ClearLoot()

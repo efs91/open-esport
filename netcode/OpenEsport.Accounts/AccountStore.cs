@@ -42,6 +42,9 @@ namespace OpenEsport.Accounts
 		public long Damage { get; set; }
 		/// <summary>Temps passé dans la partie (s).</summary>
 		public int Seconds { get; set; }
+		/// <summary>Légende jouée (<see cref="LegendId"/>, 0 = son personnage) et personnage du compte joué (0 = inconnu) : la carte de la partie.</summary>
+		public int Legend { get; set; }
+		public long Character { get; set; }
 	}
 
 	/// <summary>
@@ -55,6 +58,8 @@ namespace OpenEsport.Accounts
 		public int WinnerTeam { get; set; } = -1;
 		public int PlayerCount { get; set; }
 		public int TeamSize { get; set; } = 1;
+		/// <summary>Partie avec légendes (sinon classique) : chaque mode a une piste de niveau et des succès pour chaque façon de jouer.</summary>
+		public bool Legends { get; set; }
 		public List<PlayerResult> Players { get; set; } = new List<PlayerResult>();
 	}
 
@@ -105,6 +110,10 @@ namespace OpenEsport.Accounts
 				AddColumn(c, "tournament_players", "captain", "INTEGER NOT NULL DEFAULT 0");
 				// invitations dans une équipe de tournoi : le chef propose, l'invité accepte ou refuse
 				Exec(c, "CREATE TABLE IF NOT EXISTS tournament_invites(tid INTEGER NOT NULL, account INTEGER NOT NULL, ref INTEGER NOT NULL, inviter INTEGER NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(tid, account, ref))");
+				// niveaux et succès (voir AccountStore.Progress.cs)
+				CreateProgressTables(c);
+				CreateBannerTable(c);
+				CreateCardTables(c);
 				return 0;
 			});
 		}
@@ -218,21 +227,48 @@ namespace OpenEsport.Accounts
 			return LastId(c);
 		});
 
-		/// <summary>Remplace toute la liste des personnages du compte (le jeu synchronise sa bibliothèque d'un coup) et choisit celui d'indice <paramref name="selected"/>. Retourne faux si la liste dépasse le maximum.</summary>
-		public bool ReplaceCharacters(long accountId, List<(string name, string appearance)> list, int selected) => Run(c =>
+		/// <summary>Remplace la liste des personnages du compte (le jeu synchronise sa bibliothèque d'un coup) et choisit celui d'indice <paramref name="selected"/>.</summary>
+		public bool ReplaceCharacters(long accountId, List<(string name, string appearance)> list, int selected) =>
+			ReplaceCharacters(accountId, list.Select(x => (0L, x.name, x.appearance)).ToList(), selected) != null;
+
+		/// <summary>
+		/// Remplace la liste des personnages du compte en gardant leur identifiant (leurs cartes et leurs statistiques y sont attachées) :
+		/// un personnage connu (identifiant donné, ou à défaut même nom) est modifié sur place, les nouveaux sont ajoutés, les absents supprimés.
+		/// Retourne les identifiants dans l'ordre de la liste, ou null si elle dépasse le maximum.
+		/// </summary>
+		public long[] ReplaceCharacters(long accountId, List<(long id, string name, string appearance)> list, int selected) => Run(c =>
 		{
-			if (list.Count > MaxCharacters) return false;
+			if (list.Count > MaxCharacters) return null;
 			using var tx = c.BeginTransaction();
-			Exec(c, "DELETE FROM characters WHERE account_id = @a", ("@a", accountId));
-			long chosen = 0;
+			var existing = Query(c, "SELECT id, name FROM characters WHERE account_id = @a ORDER BY id", r => (Id: r.GetInt64(0), Name: r.GetString(1)), ("@a", accountId));
+			var free = existing.ToList();
+			var ids = new long[list.Count];
+			// d'abord les identifiants donnés, puis les noms (anciens jeux qui n'envoient pas l'identifiant)
 			for (int i = 0; i < list.Count; i++)
 			{
-				Exec(c, "INSERT INTO characters(account_id, name, appearance, created) VALUES(@a, @n, @p, @t)", ("@a", accountId), ("@n", list[i].name), ("@p", list[i].appearance), ("@t", Now()));
-				if (i == selected) chosen = LastId(c);
+				int k = list[i].id > 0 ? free.FindIndex(e => e.Id == list[i].id) : -1;
+				if (k >= 0) { ids[i] = free[k].Id; free.RemoveAt(k); }
 			}
+			for (int i = 0; i < list.Count; i++)
+			{
+				if (ids[i] != 0) continue;
+				int k = free.FindIndex(e => e.Name == list[i].name);
+				if (k >= 0) { ids[i] = free[k].Id; free.RemoveAt(k); }
+			}
+			foreach (var gone in free) Exec(c, "DELETE FROM characters WHERE id = @i", ("@i", gone.Id));
+			for (int i = 0; i < list.Count; i++)
+			{
+				if (ids[i] != 0) Exec(c, "UPDATE characters SET name = @n, appearance = @p WHERE id = @i", ("@n", list[i].name), ("@p", list[i].appearance), ("@i", ids[i]));
+				else
+				{
+					Exec(c, "INSERT INTO characters(account_id, name, appearance, created) VALUES(@a, @n, @p, @t)", ("@a", accountId), ("@n", list[i].name), ("@p", list[i].appearance), ("@t", Now()));
+					ids[i] = LastId(c);
+				}
+			}
+			long chosen = selected >= 0 && selected < ids.Length ? ids[selected] : 0;
 			Exec(c, "UPDATE accounts SET selected_character = @s WHERE id = @a", ("@s", chosen), ("@a", accountId));
 			tx.Commit();
-			return true;
+			return ids;
 		});
 
 		public bool UpdateCharacter(long accountId, long id, string name, string appearance) => Run(c =>
@@ -408,6 +444,9 @@ namespace OpenEsport.Accounts
 					Exec(c, "INSERT INTO match_history(account_id, at, mode, team_size, seconds, placement, players, kills, deaths, damage, won, delta, rating) VALUES(@a, @t, @m, @s, @sec, @p, @n, @k, @d, @g, @w, @dl, @r)",
 						("@a", p.AccountId), ("@t", Now()), ("@m", key), ("@s", Math.Clamp(report.TeamSize, 1, 10)), ("@sec", Math.Max(0, p.Seconds)), ("@p", Math.Max(0, p.Placement)), ("@n", Math.Max(0, report.PlayerCount)),
 						("@k", Math.Max(0, p.Kills)), ("@d", Math.Max(0, p.Deaths)), ("@g", Math.Max(0, p.Damage)), ("@w", won ? 1 : 0), ("@dl", delta), ("@r", s.Rating));
+					// niveaux et succès, puis la carte jouée (légende ou personnage, dans ce mode)
+					ApplyProgress(c, p, key, report.Legends, won);
+					AddCardStats(c, p.AccountId, CardOf(c, p, report.Legends), key, 1, won ? 1 : 0, Math.Max(0, p.Kills), Math.Max(0, p.Damage));
 				}
 				tx.Commit();
 				return true;

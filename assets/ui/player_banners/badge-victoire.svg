@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="polish" x1="0" x2="1" y2="1"><stop stop-color="#f8dd98"/><stop offset=".49" stop-color="#bd8346"/><stop offset="1" stop-color="#67352a"/></linearGradient>
+  </defs>
+  <path d="m80 6 55 27 9 28-14 59-50 34-50-34-14-59 9-28Z" fill="#342522" stroke="#201b22" stroke-width="4"/>
+  <path d="m80 12 50 24 8 25-13 55-45 31-45-31-13-55 8-25Z" fill="url(#polish)"/>
+  <path d="m80 23 42 21 6 19-11 45-37 27-37-27-11-45 6-19Z" fill="#3c2a2d" stroke="#e0b667" stroke-width="2"/>
+  <path d="M53 54h54l-5 25-13 13v13h14v8H57v-8h14V92L58 79Z" fill="url(#polish)" stroke="#ffe0a2" stroke-width="1.5"/>
+  <path d="M52 59H42v15l13 11h11m42-26h10v15l-13 11H94" fill="none" stroke="#e4b774" stroke-width="3"/>
+  <path d="m80 60 4 9 10 1-8 7 3 10-9-5-9 5 3-10-8-7 10-1Z" fill="#fff3c7"/>
+  <path d="m51 116 11 6m47-6-11 6" stroke="#ca8952" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -532,6 +532,21 @@ namespace Openesport.Menus
 					Row(I18n.T("Descentes"), Number(0, 20, p.Down, v => p.Down = v));
 				}
 			}
+			// carte de l'étape : celle du moment (rotation), ou une carte imposée parmi celles du mode
+			if (p.Kind != "split" && OpenEsport.Core.Modes.TryParse(p.Mode, out var mapMode))
+			{
+				var maps = OpenEsport.Core.Maps.ForMode(mapMode).ToList();
+				if (maps.Count > 1 || !string.IsNullOrEmpty(p.Map))
+				{
+					var labels = new List<string> { I18n.T("Carte du moment") };
+					labels.AddRange(maps.Select(m => m.Label));
+					int current = Math.Max(0, maps.FindIndex(m => m.Key == p.Map) + 1);
+					Row(I18n.T("Carte"), Options(labels.ToArray(), current, j => { p.Map = j == 0 ? "" : maps[j - 1].Key; Refresh(); }));
+				}
+			}
+			// légendes : l'étape se joue avec les légendes (capacités) ou avec les personnages
+			if (p.Kind != "split")
+				Row(I18n.T("Façon de jouer"), Options(new[] { I18n.T("Classique : personnages"), I18n.T("Légendes : capacités") }, p.Legends ? 1 : 0, j => { p.Legends = j == 1; Refresh(); }));
 			// bots : la partie est complétée (ou non), avec un maximum par partie
 			if (p.Mode != "1v1")
 			{

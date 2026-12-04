@@ -22,6 +22,11 @@ public partial class Crosshair : Control
 	private static readonly Color ScopeHalo = new Color(1f, 1f, 1f, 0.55f);
 	private static readonly Color HoloRed = new Color(1f, 0.3f, 0.25f, 1f);
 
+	/// <summary>Grappin de Tether : 0 = rien, 1 = cercle gris (rien à portée de corde), 2 = cercle bleu (une surface est à portée).</summary>
+	public static int GrappleIndicator;
+	private static readonly Color GrappleInRange = new Color(0.25f, 0.7f, 1f, 0.95f);
+	private static readonly Color GrappleOutOfRange = new Color(0.75f, 0.75f, 0.75f, 0.55f);
+
 	private CharacterBody3D _player;
 	private WeaponManager _weapons;
 
@@ -132,6 +137,12 @@ public partial class Crosshair : Control
 			}
 		}
 		if (_opticBlend > 0.01f) DrawOptic(c, s, _opticBlend);
+		if (GrappleIndicator != 0)
+		{
+			var col = GrappleIndicator == 2 ? GrappleInRange : GrappleOutOfRange;
+			DrawArc(c, 26f * s, 0f, Mathf.Tau, 48, Fade(Outline, col.A * 0.6f), 4f * s, true);
+			DrawArc(c, 26f * s, 0f, Mathf.Tau, 48, col, 2f * s, true);
+		}
 	}
 
 	/// <summary>Trait clair cerné de noir.</summary>

@@ -189,9 +189,13 @@ namespace OpenEsport.Core
 			Define("sabotage.killMoney", 300, "$", "Sabotage : gain par élimination.", true);
 			Define("sabotage.plantMoney", 800, "$", "Sabotage : gain de l'équipe qui a posé la bombe (même si elle perd la manche).", true);
 			Define("sabotage.maxMoney", 16000, "$", "Sabotage : argent maximal.", true);
+			// ---- légendes (capacités tactiques et ultimes)
+			Legends.Define(Define);
 
 			Refresh();
 		}
+
+		public delegate void Definer(string key, double value, string unit, string description, bool integer = false);
 
 		private static void Define(string key, double value, string unit, string description, bool integer = false)
 		{

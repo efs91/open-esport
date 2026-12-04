@@ -445,6 +445,8 @@ namespace Openesport.Menus
 			from.GetTree().Root.GetNodeOrNull("TournamentsScreen")?.QueueFree();
 			from.GetTree().Root.GetNodeOrNull(TournamentLobbyScreen.NodeName)?.QueueFree();
 			TournamentWatcher.ReturnToLobby = id;
+			MatchSettings.ForcedLegends = game.Legends;          // l'étape dit si l'on joue avec les légendes
+			MatchSettings.ForcedMap = string.IsNullOrEmpty(game.Map) ? null : game.Map;      // et sur quelle carte
 			var screen = new MatchmakingScreen { Name = "MatchmakingScreen", Tournament = game.Tag, TournamentTeamSize = game.TeamSize, TournamentMode = game.Mode };
 			string mode = game.Mode; int teamSize = game.TeamSize;
 			screen.OnFound = (h, p) => SocialClient.JoinPartyGame?.Invoke(h, p, mode, teamSize);

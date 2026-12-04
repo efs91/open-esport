@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="720" viewBox="0 0 480 720">
+  <defs>
+    <linearGradient id="armor" x1=".2" x2=".8" y2="1"><stop stop-color="#7797a8"/><stop offset=".5" stop-color="#385162"/><stop offset="1" stop-color="#172737"/></linearGradient>
+    <linearGradient id="visor" x1="0" x2="1" y2="1"><stop stop-color="#142b39"/><stop offset=".6" stop-color="#315766"/><stop offset="1" stop-color="#122231"/></linearGradient>
+  </defs>
+  <path d="m86 397 72-35 29-51h106l29 51 72 35 50 73 32 220H4l31-220Z" fill="url(#armor)" stroke="#213848" stroke-width="8"/>
+  <path d="m37 470 66-59 48-13 22 40-47 62-86 12Zm406 0-66-59-48-13-22 40 47 62 86 12Z" fill="#344e60" stroke="#7292a1" stroke-width="3"/>
+  <path d="m110 225 20-65 53-45 88-10 67 31 36 57 3 83-23 63-48 38H179l-46-44-24-54Z" fill="url(#armor)" stroke="#213848" stroke-width="8"/>
+  <path d="m131 214 47-42 97-12 71 32 13 71-32 48-85 20-74-17-35-39Z" fill="url(#visor)" stroke="#92afba" stroke-width="5"/>
+  <path d="m145 224 66-26 80-13 38 14-50 15-119 26Z" fill="#81c6ce" opacity=".58"/>
+  <path d="m172 452 68 43 68-43 27 136-95 65-95-65Z" fill="#263e4d" stroke="#749ba8" stroke-width="3"/>
+  <path d="m240 507 21 32-21 25-21-25Z" fill="#80c0c6"/>
+</svg>

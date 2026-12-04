@@ -13,12 +13,21 @@ namespace OpenEsport.Core
 		{
 			bool jumpHeld = inp.Has(Buttons.Jump);
 			bool jumpPressed = jumpHeld && (s.PrevButtons & (ushort)Buttons.Jump) == 0;
+			bool tacticalPressed = inp.Has(Buttons.Tactical) && (s.PrevButtons & (ushort)Buttons.Tactical) == 0;
+			bool ultimatePressed = inp.Has(Buttons.Ultimate) && (s.PrevButtons & (ushort)Buttons.Ultimate) == 0;
 			bool interactPressed = inp.Has(Buttons.Interact) && (s.PrevButtons & (ushort)Buttons.Interact) == 0;
+			bool crouchPressed = inp.Has(Buttons.Crouch) && (s.PrevButtons & (ushort)Buttons.Crouch) == 0;
+			bool firePressed = inp.Has(Buttons.Fire) && (s.PrevButtons & (ushort)Buttons.Fire) == 0;
 			bool crouchHeld = inp.Has(Buttons.Crouch);
 			bool sprintHeld = inp.Has(Buttons.Sprint);
 			s.PrevButtons = inp.ButtonBits;
 
 			float sy = MathF.Sin(inp.Yaw), cy = MathF.Cos(inp.Yaw);
+
+			// légendes : recharges, déclenchement des capacités, grappin, vitesse dans le vide ou pendant la pose d'une faille
+			LegendSim.Tick(ref s, inp, world, dt, tacticalPressed, ultimatePressed, firePressed);
+			if (LegendSim.Grappling(s)) { LegendSim.StepGrapple(ref s, inp, world, dt, jumpPressed, crouchPressed, firePressed); return; }
+			speedScale *= LegendSim.SpeedScale(s);
 
 			if (s.Stance == Stance.Plane) { StepPlane(ref s, dt, jumpPressed, world); return; }
 			if (s.Stance == Stance.Downed) { StepDowned(ref s, inp, world, dt, sy, cy); return; }
@@ -37,8 +46,11 @@ namespace OpenEsport.Core
 			}
 			if (s.OnGround && world.PadAt(s.Pos, out var pad)) Launch(ref s, pad, world);
 			if (world.TeleportAt(s.Pos, out var tp)) Teleport(ref s, tp, world);
+			else if (world.RiftAt(s.Pos, s.Pos - s.Vel * dt, out var rift)) Teleport(ref s, rift, world);
 			if (s.OnGround && world.JumpPadAt(s.Pos, out var jp)) Jump(ref s, jp);
 
+			// atterri après un lancer du grappin : l'élan est gardé un court instant (SlideTime négatif hors glissade), le temps d'enchaîner une glissade
+			if (s.OnGround && s.Launched) { s.Launched = false; if (s.Stance != Stance.Sliding) s.SlideTime = -Sim.LandingSlideGrace; }
 			float f = inp.Forward / 127f, r = inp.Strafe / 127f;
 			// escalade : en l'air, saut maintenu et face à un rebord à portée de main
 			if (!s.OnGround && jumpHeld && f > 0.3f && s.ClimbCooldown <= 0f && TryClimb(ref s, world, sy, cy)) return;
@@ -54,13 +66,16 @@ namespace OpenEsport.Core
 
 			if (sliding)
 			{
-				if (!(sprintHeld && crouchHeld) || !s.OnGround || jumpPressed)
+				// glissade d'élan (sans sprint) : elle dure tant qu'on va plus vite qu'au sprint
+				bool keep = crouchHeld && (sprintHeld || s.SlideSpeed > Sim.BaseSpeed * Sim.SprintMultiplier);
+				if (!keep || !s.OnGround || jumpPressed)
 				{
 					EndSlide(ref s, crouchHeld);
 					sliding = false;
 				}
 			}
-			else if (sprintHeld && crouchHeld && s.OnGround && s.SlideCooldown <= 0f)
+			// accroupi en sprint, ou accroupi tout court quand on va déjà plus vite qu'au sprint (atterrissage du grappin, tremplin…)
+			else if (crouchHeld && s.OnGround && s.SlideCooldown <= 0f && (sprintHeld || velH.Length() > Sim.BaseSpeed * Sim.SprintMultiplier + 0.5f))
 			{
 				Vec3 dir = wl > 0.1f ? wish.Normalized() : velH.Normalized();
 				float speed = velH.Length();
@@ -122,6 +137,16 @@ namespace OpenEsport.Core
 			{
 				s.Stance = Stance.Standing;   // projeté par un tremplin : la trajectoire ne se corrige pas en l'air
 			}
+			else if (!sliding && s.Launched && !s.OnGround)
+			{
+				// lancé par le grappin : l'élan est gardé, on infléchit seulement la trajectoire
+				s.Stance = Stance.Standing;
+				float cur = velH.Length();
+				var nv = velH + wish * (Legends.F("legend.tether.grappleAirControl") * dt);
+				float cap = MathF.Max(cur, Sim.BaseSpeed * speedScale);
+				float nl = nv.Length();
+				velH = nl > cap ? nv * (cap / nl) : nv;
+			}
 			else if (!sliding)
 			{
 				s.Stance = crouchHeld && s.OnGround ? Stance.Crouching : Stance.Standing;
@@ -129,6 +154,12 @@ namespace OpenEsport.Core
 				float mod = s.Stance == Stance.Crouching ? Sim.CrouchMultiplier : (sprinting ? Sim.SprintMultiplier : 1f);
 				float speed = Sim.BaseSpeed * mod * speedScale;
 				float accel = wish.Dot(velH) > 0f ? Sim.Acceleration : Sim.Deceleration;
+				if (s.SlideTime < 0f && s.OnGround)
+				{
+					// juste posé après le grappin : l'élan ne retombe pas encore (on garde la vitesse au-delà de la course)
+					s.SlideTime = MathF.Min(0f, s.SlideTime + dt);
+					if (velH.Length() > speed) accel = 0f;
+				}
 				velH = Vec3.Lerp(velH, wish * speed, MathF.Min(1f, accel * dt));
 			}
 
@@ -223,6 +254,13 @@ namespace OpenEsport.Core
 			Vec3 wish = fwd + right * (r * 0.7f);
 			var want = wish.LengthSquared() > 1e-6f ? wish.Normalized() * glide : Vec3.Zero;
 			Vec3 velH = Vec3.Lerp(new Vec3(s.Vel.X, 0, s.Vel.Z), want, MathF.Min(1f, Sim.DiveAccelH * dt));
+			// au-dessus d'un relief interdit (montagnes), près du sommet : un vent repousse vers le praticable le plus proche (on ne peut pas s'y poser)
+			if (world.Forbidden(s.Pos.X, s.Pos.Z) && s.Pos.Y - terrain < Sim.ForbiddenPushHeight && world.NearestAllowed(s.Pos.X, s.Pos.Z, out float ax, out float az))
+			{
+				var away = new Vec3(ax - s.Pos.X, 0, az - s.Pos.Z);
+				float d = away.Length();
+				if (d > 1e-3f) velH = away / d * MathF.Max(Sim.ForbiddenPushSpeed, velH.Length());
+			}
 			float vy = s.Vel.Y + ((-fall) - s.Vel.Y) * MathF.Min(1f, Sim.DiveAccelV * dt);
 
 			Vec3 old = s.Pos;
@@ -448,7 +486,7 @@ namespace OpenEsport.Core
 			s.SlideSpeed = 0f;
 		}
 
-		private static void Integrate(ref PlayerState s, Vec3 velH, float vy, IWorld world, float dt)
+		internal static void Integrate(ref PlayerState s, Vec3 velH, float vy, IWorld world, float dt)
 		{
 			Vec3 old = s.Pos;
 			float height = Sim.HeightFor(s.Stance);

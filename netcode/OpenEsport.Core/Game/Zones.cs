@@ -297,7 +297,20 @@ namespace OpenEsport.Core
 				_nx = _cx; _nz = _cz; _nr = 0f;
 				return;
 			}
-			float x, z;
+			// carte avec des zones praticables (Allowed) : on retire le centre tant qu'il tombe sur un relief inaccessible (falaises, ravins)
+			for (int attempt = 0; ; attempt++)
+			{
+				PickCenter(out float px, out float pz);
+				ClampNext(px, pz);
+				if (Allowed == null || attempt >= 60 || Allowed(_nx, _nz, _nr)) break;
+			}
+		}
+
+		/// <summary>Facultatif : le centre (x, z) d'un cercle de rayon r est-il acceptable ? (null = partout)</summary>
+		public Func<float, float, float, bool> Allowed;
+
+		private void PickCenter(out float x, out float z)
+		{
 			if (_cfg.RevisitChance > 0f && _history.Count > 1 && _rng.NextDouble() < _cfg.RevisitChance)
 			{
 				// retour sur un ancien emplacement (pas le dernier), un peu décalé
@@ -331,6 +344,10 @@ namespace OpenEsport.Core
 					}
 				}
 			}
+		}
+
+		private void ClampNext(float x, float z)
+		{
 			// le centre reste sur la carte
 			_nx = Math.Clamp(x, _minX, _maxX); _nz = Math.Clamp(z, _minZ, _maxZ);
 			// en mode « inside », le clamp ne doit pas faire sortir le cercle de l'ancien

@@ -1,7 +1,7 @@
 # Serveur en ligne : matchmaking + serveurs de partie, tout dans Docker.
 #
 #   cp .env.example .env     (puis régler PUBLIC_HOST, OE_ADMIN_TOKEN, MAPS_DIR)
-#   docker compose up -d --build     (construit le matchmaking ; il reconstruit lui-même l'image du serveur de partie à chaque démarrage)
+#   docker compose up -d --build     (construit les comptes, le matchmaking et l'image des serveurs de partie)
 #
 # Les serveurs de partie sont lancés par le matchmaking avec « docker run » (nom explicite open-esport-<mode>-<port>) :
 # il faut donc la socket Docker, et le dossier des cartes doit avoir LE MÊME chemin dans le conteneur et sur la machine
@@ -26,6 +26,17 @@ services:
     volumes:
       - accounts-data:/data
 
+  # image des serveurs de partie (lancés par le matchmaking) : « docker compose build » / « up --build » la reconstruisent avec le reste,
+  # pour que les nouvelles parties tournent tout de suite sur le nouveau code. « up » ne lance qu'une vérification qui s'arrête aussitôt.
+  game-server-image:
+    image: open-esport-server:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: open-esport-server-image
+    entrypoint: ["dotnet", "--list-runtimes"]
+    restart: "no"
+
   matchmaker:
     image: open-esport-matchmaker:latest
     build:
@@ -49,7 +60,9 @@ services:
       - --min-players
       - "${MIN_PLAYERS:-1}"
       - --world
-      - ${MAPS_DIR:-/opt/open-esport/maps}/frontiere01.world
+      - ${MAPS_DIR:-/opt/open-esport/maps}/frontierev3.world   # le dossier des cartes : chaque serveur prend celle de son mode et de la rotation
+      - --maps
+      - /netcode/maps.json              # carte en cours et rotation de chaque mode (panneau Open Esport de Godot) ; relu dès qu'il change
       - --image
       - open-esport-server:latest
       - --balance

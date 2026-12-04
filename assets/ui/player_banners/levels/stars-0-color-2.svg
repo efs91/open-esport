@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="metal" x1="0" x2=".85" y1="0" y2="1">
+      <stop stop-color="#bbf0ea"/><stop offset=".31" stop-color="#57a7a5"/><stop offset=".49" stop-color="#1a4750"/><stop offset=".68" stop-color="#57a7a5"/><stop offset="1" stop-color="#1a4750"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#1a4750"/><stop offset=".68" stop-color="#131a2d"/><stop offset="1" stop-color="#0d1421"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#fff5c9"/><stop offset=".58" stop-color="#ffd280"/><stop offset="1" stop-color="#c88a51"/>
+    </linearGradient>
+  </defs>
+  <path d="M 64,9 104,26 112,39 112,86 104,99 64,119 24,99 16,86 16,39 24,26 Z" fill="#080d18" opacity=".8" transform="translate(0 3)"/>
+  <path d="M 64,9 104,26 112,39 112,86 104,99 64,119 24,99 16,86 16,39 24,26 Z" fill="url(#metal)" stroke="#10192a" stroke-width="2"/>
+  <path d="M64 13 102 30l6 10v44l-6 12-38 19-38-19-6-12V40l6-10Z" fill="none" stroke="#bbf0ea" stroke-opacity=".7"/>
+  <path d="M 64,20 97,34 103,43 103,81 97,91 64,108 31,91 25,81 25,43 31,34 Z" fill="url(#plate)" stroke="#152034" stroke-width="1.5"/>
+  <path d="M37 39 55 31m18 0 18 8M38 85l10 9 16 8 16-8 10-9" fill="none" stroke="#bbf0ea" stroke-opacity=".27"/>
+  <path d="m64 27 5 4-5 4-5-4Z" fill="#bbf0ea" opacity=".87"/>
+  <path d="M 27 76 h3 M 98 76 h3 M 28 71 h3 M 97 71 h3" fill="none" stroke="#57a7a5" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M56 87h16" stroke="url(#metal)" stroke-width="2" stroke-linecap="round"/>
+</svg>

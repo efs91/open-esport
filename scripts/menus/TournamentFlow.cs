@@ -65,6 +65,7 @@ namespace Openesport.Menus
 			var p = cfg.Phases[i];
 			string mode = ModeOf(p);
 			var parts = new List<string>();
+			if (!IsSplit(p) && p.Legends) parts.Add(I18n.T("avec légendes"));
 			if (IsSplit(p)) parts.Add(I18n.T("{0} divisions d'après le classement ; chacune joue la suite de son côté", p.Divisions));
 			else if (IsLobby(p))
 			{

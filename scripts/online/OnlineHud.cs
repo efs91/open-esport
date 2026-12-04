@@ -12,6 +12,8 @@ namespace Openesport.Online
 		private VBoxContainer _feed, _team;
 		private Minimap _radar;
 		private FullMap _fullMap;
+		/// <summary>Capacités de la légende jouée (tactique, ultime).</summary>
+		public AbilityHud Abilities { get; private set; }
 		private Vitals _vitals;
 		private Label _grenade;
 		private Label _hint, _flight, _stats, _downText, _zoneLabel, _zoneWarn;
@@ -153,6 +155,10 @@ namespace Openesport.Online
 			_fullMap = new FullMap { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
 			_fullMap.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 			_fullMap.OnPingClick = id => OnPingCancel?.Invoke(id);
+			// légendes : capacités en bas de l'écran, teinte violette dans le vide (sous la grande carte)
+			Abilities = new AbilityHud { Name = "Capacites" };
+			Abilities.AttachTint(root);
+			root.AddChild(Abilities);
 			root.AddChild(_fullMap);
 
 			_team = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -515,6 +521,8 @@ namespace Openesport.Online
 		public float ShieldMax;
 		public bool Downed, Dead, Bot;
 		public byte[] Appearance;
+		/// <summary>Légende jouée (0 = personnage habituel) : son portrait remplace celui de l'apparence.</summary>
+		public byte Legend;
 	}
 
 	/// <summary>Carte d'un équipier : portrait, nom, barre de vie (rouge si à terre), barre de bouclier, état.</summary>
@@ -525,6 +533,7 @@ namespace Openesport.Online
 		private Label _name, _state;
 		private ColorRect _health, _shield, _shieldBack;
 		private byte[] _look;
+		private byte _lookLegend = 255;
 
 		public MateCard()
 		{
@@ -563,10 +572,11 @@ namespace Openesport.Online
 		public void Set(in MateView m)
 		{
 			_name.Text = m.Name;
-			if (m.Appearance != null && (_look == null || !System.Linq.Enumerable.SequenceEqual(_look, m.Appearance)))
+			if ((m.Appearance != null || m.Legend != 0) && (m.Legend != _lookLegend || _look == null || m.Appearance != null && !System.Linq.Enumerable.SequenceEqual(_look, m.Appearance)))
 			{
-				_look = m.Appearance;
-				_portrait.Texture = TeamPortraits.Get(m.Appearance);
+				_look = m.Appearance ?? System.Array.Empty<byte>();
+				_lookLegend = m.Legend;
+				_portrait.Texture = TeamPortraits.Get(m.Appearance, m.Legend);
 			}
 			float hp = m.Dead ? 0f : Mathf.Clamp(m.Health / 100f, 0f, 1f);
 			_health.Size = new Vector2(BarW * hp, _health.Size.Y);

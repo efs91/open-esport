@@ -84,6 +84,12 @@ namespace OpenEsport.Accounts
 		/// <summary>Bots au plus par partie (0 : autant qu'il faut pour remplir la partie).</summary>
 		public int MaxBots { get; set; }
 
+		/// <summary>L'étape se joue avec les légendes (capacités tactique et ultime) au lieu des personnages habituels.</summary>
+		public bool Legends { get; set; }
+
+		/// <summary>Carte de l'étape (identifiant de <see cref="OpenEsport.Core.Maps"/>, ex. <c>frontierev3</c>) ; vide = la carte du moment (rotation du matchmaking).</summary>
+		public string Map { get; set; } = "";
+
 		/// <summary>Des bots complètent-ils les parties de l'étape ?</summary>
 		public bool FillBots => Bots ?? (GameMode == "br" || RandomTeams);
 
@@ -248,6 +254,8 @@ namespace OpenEsport.Accounts
 			if (p.Name.Length > 40) return "le nom d'une phase fait au plus 40 caractères.";
 			if (!PhaseConfig.Kinds.Contains(p.Kind)) return "déroulement inconnu.";
 			if (!p.IsSplit && !GameModes.Contains(p.Mode)) return "mode de jeu inconnu.";
+			p.Map = (p.Map ?? "").Trim().ToLowerInvariant();
+			if (p.Map.Length > 0 && (p.IsSplit || !OpenEsport.Core.Modes.TryParse(p.Mode, out var mapMode) || OpenEsport.Core.Maps.Get(p.Map, mapMode) == null)) p.Map = "";      // carte d'un autre mode (le mode de l'étape a changé) : celle du moment
 			if (p.QualifyMode != "total" && p.QualifyMode != "lobby") return "mode de qualification inconnu.";
 			if (p.Qualified < 0 || p.Qualified > MaxEntriesLimit) return "nombre de qualifiés invalide.";
 			if (last || p.IsSplit) p.Qualified = 0;

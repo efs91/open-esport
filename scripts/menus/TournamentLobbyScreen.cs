@@ -242,7 +242,7 @@ namespace Openesport.Menus
 			var g = d?.Summary;
 			if (g == null) return;
 			string sig = JsonSerializer.Serialize(d) + JsonSerializer.Serialize(_lobby.Live) + string.Join(",", _lobby.Present) + _lobby.CanChat + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 20)
-				+ (_mine == null ? "-" : _mine.Tag + _mine.Ready) + "|" + CharacterLibrary.SelectedIndex + (CharacterLibrary.All.Count > 0 ? CharacterLibrary.Selected.Name : "");
+				+ (_mine == null ? "-" : _mine.Tag + _mine.Ready) + "|" + MatchSettings.Legend + "|" + CharacterLibrary.SelectedIndex + (CharacterLibrary.All.Count > 0 ? CharacterLibrary.Selected.Name : "");
 			_chatField.PlaceholderText = _lobby.CanChat ? I18n.T("Écrire un message…") : I18n.T("Réservé aux inscrits et aux observateurs");
 			_send.Disabled = !_lobby.CanChat;
 			_chatField.Editable = _lobby.CanChat;
@@ -379,6 +379,18 @@ namespace Openesport.Menus
 		{
 			var box = new VBoxContainer();
 			box.AddThemeConstantOverride("separation", 4);
+			bool legends = _lobby?.Details?.Summary?.PhaseLegends ?? false;
+			if (legends)
+			{
+				// étape avec légendes : on choisit sa légende (le personnage ne sert pas)
+				var info = LegendCatalog.Get((OpenEsport.Core.LegendId)MatchSettings.Legend);
+				box.AddChild(TournamentFlow.Line(I18n.T("Ta légende : {0}", info?.Name ?? ""), 15, info?.Color ?? MenuStyle.Cyan));
+				var pick = Small(I18n.T("Changer de légende"), OpenLegends);
+				pick.Disabled = locked;
+				box.AddChild(pick);
+				if (locked) box.AddChild(TournamentFlow.Line(lockedHint, 13, MenuStyle.Muted));
+				return box;
+			}
 			string name = CharacterLibrary.All.Count > 0 ? CharacterLibrary.Selected.Name : "";
 			box.AddChild(TournamentFlow.Line(I18n.T("Ton personnage : {0}", name), 15, MenuStyle.Cyan));
 			var change = Small(I18n.T("Changer de personnage"), OpenCharacters);
@@ -393,6 +405,15 @@ namespace Openesport.Menus
 			var root = GetTree().Root;
 			if (root.GetNodeOrNull(CharacterNode) != null) return;
 			var panel = new CharacterPanel { Name = CharacterNode };
+			panel.TreeExited += () => { if (IsInstanceValid(this)) { _signature = ""; Input.MouseMode = Input.MouseModeEnum.Visible; Rebuild(); } };
+			root.AddChild(panel);
+		}
+
+		private void OpenLegends()
+		{
+			var root = GetTree().Root;
+			if (root.GetNodeOrNull(CharacterNode) != null) return;
+			var panel = new LegendPanel { Name = CharacterNode };
 			panel.TreeExited += () => { if (IsInstanceValid(this)) { _signature = ""; Input.MouseMode = Input.MouseModeEnum.Visible; Rebuild(); } };
 			root.AddChild(panel);
 		}

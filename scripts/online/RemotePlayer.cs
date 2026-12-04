@@ -46,6 +46,38 @@ namespace Openesport.Online
 		private bool _wasFiring;
 		private byte[] _look;
 
+		/// <summary>Légende jouée (reçue du serveur) : son modèle remplace le personnage ; 0 = son personnage habituel.</summary>
+		public void SetLegend(byte legend)
+		{
+			if (_animator == null || _animator.Legend == legend) return;
+			_animator.Name = "AnimatorOld";
+			_animator.QueueFree();
+			_animator = new CharacterAnimator { Name = "Animator", Legend = legend };
+			AddChild(_animator);
+			_look = null;
+			_weaponId = 255;          // il reprendra son arme en main à la prochaine image
+		}
+
+		private CpuParticles3D _shimmer;
+
+		/// <summary>Traversée du vide : quelques étincelles violettes à la place du corps.</summary>
+		private void SetPhaseShimmer(bool on)
+		{
+			if (on && _shimmer == null)
+			{
+				var c = new Color(0.62f, 0.38f, 1f);
+				_shimmer = GrenadeFx.Particles(40, 0.6f, 0.2f, 0.6f, 0.04f, 0.1f, Vector3.Zero, new Gradient { Offsets = new[] { 0f, 1f }, Colors = new[] { c, c with { A = 0f } } }, true, false);
+				_shimmer.OneShot = false; _shimmer.Explosiveness = 0f;
+				_shimmer.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box; _shimmer.EmissionBoxExtents = new Vector3(0.3f, 0.9f, 0.3f);
+				_shimmer.Position = Vector3.Up * 0.9f;
+				AddChild(_shimmer);
+			}
+			if (_shimmer != null) _shimmer.Emitting = on;
+		}
+
+		/// <summary>Main du joueur (départ du câble de son grappin).</summary>
+		public Vector3 HandPosition => GlobalPosition + Vector3.Up * 1.45f;
+
 		/// <summary>Apparence choisie par ce joueur (reçue du serveur).</summary>
 		public void SetLook(byte[] appearance)
 		{
@@ -115,7 +147,10 @@ namespace Openesport.Online
 		public void Apply(in InterpolatedEntity e, string name, bool friendly, float delta, bool insideCabin = false, Node3D hover = null)
 		{
 			var pos = new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z);
-			_animator.Visible = !insideCabin;
+			// dans le vide (Vesper) : on ne voit plus qu'un frémissement violet
+			bool phased = (e.Fx & (byte)LegendFx.Phase) != 0;
+			_animator.Visible = !insideCabin && !phased;
+			SetPhaseShimmer(phased);
 			GlobalPosition = pos;
 			Rotation = new Vector3(0, e.Yaw, 0);
 

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <title>Première partie : 1 VS 1 (classique)</title>
+  <defs>
+    <linearGradient id="metal" x1="0" x2="0.84" y1="0" y2="1">
+      <stop stop-color="#e5f7fb"/><stop offset=".34" stop-color="#7299aa"/><stop offset=".48" stop-color="#2c4354"/><stop offset=".64" stop-color="#7299aa"/><stop offset="1" stop-color="#2c4354"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#293b50"/><stop offset=".52" stop-color="#152235"/><stop offset="1" stop-color="#0e1524"/>
+    </linearGradient>
+    <radialGradient id="inlay">
+      <stop stop-color="#f496ba" stop-opacity=".26"/><stop offset="1" stop-color="#f496ba" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="symbol" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#fff5ec"/><stop offset=".57" stop-color="#f496ba"/><stop offset="1" stop-color="#f496ba" stop-opacity=".76"/>
+    </linearGradient>
+  </defs>
+  <path d="M96 21 148 47l8 13v48l-8 16-52 36-52-36-8-16V60l8-13Z" fill="#080d18" opacity=".8" transform="translate(0 5)"/>
+  <path d="m33 63-4 4v25l5 8Zm126 0 4 4v25l-5 8Z" fill="url(#metal)"/>
+  <path d="M96 21 148 47l8 13v48l-8 16-52 36-52-36-8-16V60l8-13Z" fill="url(#metal)" stroke="#0f1827" stroke-width="2"/>
+  <path d="M96 26 144 50l7 11v46l-7 14-48 33-48-33-7-14V61l7-11Z" fill="none" stroke="#e5f7fb" stroke-opacity=".62"/>
+  <path d="M96 31 140 53l6 9v43l-6 12-44 30-44-30-6-12V62l6-9Z" fill="url(#plate)" stroke="#192031" stroke-width="2"/>
+  <path d="M96 47 128 63l9 12v24l-12 15-29 15-29-15-12-15V75l9-12Z" fill="url(#inlay)" stroke="#77e8e4" stroke-opacity=".33"/>
+  <path d="M54 68 70 53l12-6m56 21-16-15-12-6m-56 55 14 15 13 7m57-22-14 15-13 7" fill="none" stroke="#e5f7fb" stroke-opacity=".35" stroke-width="1.5"/>
+  <path d="M52 77v18m88-18v18m-80 17 10 9m62-9-10 9" fill="none" stroke="#f496ba" stroke-opacity=".76" stroke-width="1.8"/>
+  <path d="M88 38h16" fill="none" stroke="url(#metal)" stroke-width="3"/>
+  <g fill="#77e8e4" stroke="#121a29" stroke-width="1"><path d="M84 136h24v4H84Z"/><path d="M38 81h7v4h-7Zm109 0h7v4h-7Z"/></g>
+  <g fill="url(#symbol)" stroke="#f496ba" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m70 62 14 6 33 37-6 6-35-34Zm52 0-14 6-33 37 6 6 35-34Z"/><path d="m71 99 15 14m35-14-15 14" fill="none" stroke-width="5"/></g>
+</svg>

@@ -82,6 +82,11 @@ namespace Openesport.Menus
 			who.AddThemeFontSizeOverride("font_size", 22);
 			who.AddThemeColorOverride("font_color", MenuStyle.Muted);
 			top.AddChild(who);
+			// mes cartes joueur : une par personnage ou légende et par mode
+			var cards = new Button { Text = I18n.T("Mes cartes"), Icon = MenuStyle.Icon("cards"), ExpandIcon = true, CustomMinimumSize = new Vector2(170, 40) };
+			cards.AddThemeConstantOverride("icon_max_width", 24);
+			cards.Pressed += () => AddChild(new MyCardsScreen { Name = "MyCards" });
+			top.AddChild(cards);
 			var logout = new Button { Text = I18n.T("Se déconnecter"), CustomMinimumSize = new Vector2(170, 40) };
 			logout.Pressed += async () =>
 			{

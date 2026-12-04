@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenEsport.Core;
 
 namespace OpenEsport.Server
@@ -21,14 +22,68 @@ namespace OpenEsport.Server
 		{
 			var cfg = _opt.Zones ?? ZonePresets.Apex();
 			_zone = new ZoneRunner(cfg, _data.MinX, _data.MaxX, _data.MinZ, _data.MaxZ, _rng.Next(), _m.TickRate);
+			// carte avec des zones praticables : chaque cercle se centre près de l'une d'elles (pas sur une falaise ni au-dessus d'un ravin)
+			var areas = new List<MapPoint>(_data.PointsOf(MapPointKind.PlayArea));
+			if (areas.Count > 0)
+				_zone.Allowed = (x, z, r) =>
+				{
+					foreach (var a in areas)
+					{
+						float dx = x - a.Pos.X, dz = z - a.Pos.Z, reach = a.Radius + 0.5f * r;
+						if (dx * dx + dz * dz <= reach * reach) return true;
+					}
+					return false;
+				};
 			_zone.Start();
 			foreach (var p in _players) p.ZoneTimer = 0f;
 			Log($"Zones « {cfg.Name} » : zone 1 de {_zone.ReferenceRadius * cfg.FirstRadius / 100f:F0} m de rayon, {cfg.Stages.Count} étape(s){(cfg.Cycle ? ", puis cyclique" : "")}");
 			BroadcastZone();
 		}
 
+		/// <summary>Identifiant d'« arme » d'une chute mortelle (ravin, mer) dans les événements.</summary>
+		public const byte FallWeaponId = 251;
+
+		/// <summary>Ravins et mer : qui touche le sol plus bas que la hauteur mortelle de la carte est éliminé, même s'il a des coéquipiers debout.</summary>
+		private void TickDeathFloor()
+		{
+			if (!Royale || Phase != MatchPhase.Playing) return;
+			float floor = float.NegativeInfinity;
+			foreach (var p in _data.PointsOf(MapPointKind.DeathFloor)) floor = MathF.Max(floor, p.Pos.Y);
+			if (float.IsNegativeInfinity(floor)) return;
+			for (int i = _players.Count - 1; i >= 0; i--)
+			{
+				var p = _players[i];
+				if (!p.Alive || InAir(p) || p.State.Pos.Y > floor) continue;
+				Log($"{p.Name} tombe dans un ravin ({p.State.Pos.X:F0}, {p.State.Pos.Y:F0}, {p.State.Pos.Z:F0})");
+				p.LastAttacker = null;
+				Eliminate(p, null, FallWeaponId);
+			}
+		}
+
+		/// <summary>
+		/// Relief interdit (montagnes de Frontière V3) : qui y reste posé plus d'une seconde (grimpé, glissé, poussé) est replacé sur le sol praticable
+		/// le plus proche. Le grappin n'y accroche pas et la chute libre en écarte (simulation partagée) ; ceci rattrape le reste.
+		/// </summary>
+		private void TickForbidden(float dt)
+		{
+			if (_data.Forbidden == null) return;
+			for (int i = _players.Count - 1; i >= 0; i--)
+			{
+				var p = _players[i];
+				if (!p.Alive || !p.State.OnGround || !_data.IsForbidden(p.State.Pos.X, p.State.Pos.Z, true)
+					|| p.State.Pos.Y < _world.HeightAt(p.State.Pos.X, p.State.Pos.Z) - 1.5f) { p.ForbiddenTimer = 0f; continue; }
+				p.ForbiddenTimer += dt;
+				if (p.ForbiddenTimer < 1f || !_world.NearestAllowed(p.State.Pos.X, p.State.Pos.Z, out float x, out float z)) continue;
+				p.ForbiddenTimer = 0f;
+				p.State = PlayerMovement.Spawn(new Vec3(x, _world.HeightAt(x, z) + 0.1f, z), _world);
+				Log($"{p.Name} replacé hors du relief interdit ({x:F0}, {z:F0})");
+			}
+		}
+
 		private void TickZone(float dt)
 		{
+			TickDeathFloor();
+			TickForbidden(dt);
 			if (_zone == null) return;
 			_zone.Update(dt);
 			_zoneSendTimer -= dt;

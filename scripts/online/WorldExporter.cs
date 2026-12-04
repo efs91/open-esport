@@ -147,6 +147,7 @@ namespace Openesport.Online
 		{
 			var simple = FindSimple(scene);
 			if (simple != null) { ExportSimple(simple, scene, output); return; }
+			if (scene.HasMethod("export_info")) { ExportRelief(scene, output); return; }
 			var terrain = scene.FindChild("Terrain3D", true, false);
 			if (terrain == null) throw new InvalidOperationException("Aucun nœud Terrain3D dans la carte");
 			GodotObject source = terrain.HasMethod("get_data") ? terrain.Call("get_data").AsGodotObject()
@@ -229,12 +230,31 @@ namespace Openesport.Online
 			if (Godot.FileAccess.FileExists(nature))
 			{
 				var nd = Godot.Json.ParseString(Godot.FileAccess.GetFileAsString(nature)).AsGodotDictionary();
+				int natureStart = data.Boxes.Count;
 				foreach (var v in nd["boxes"].AsGodotArray())
 				{
 					var bx = v.AsGodotArray();
 					data.Boxes.Add(new OpenEsport.Core.Aabb(new Vec3(bx[0].AsSingle(), bx[1].AsSingle(), bx[2].AsSingle()), new Vec3(bx[3].AsSingle(), bx[4].AsSingle(), bx[5].AsSingle())));
 				}
-				GD.Print($"[WorldExporter] avec la nature : {data.Boxes.Count} boîtes");
+				if (nd.ContainsKey("convex"))
+					foreach (var value in nd["convex"].AsGodotArray())
+					{
+						var item = value.AsGodotDictionary();
+						var model = nd["convex_models"].AsGodotDictionary()[item["model"]].AsGodotDictionary();
+						var planes = model["planes"].AsGodotArray(); var t = item["transform"].AsGodotArray();
+						var basis = new Basis(new Vector3(t[0].AsSingle(), t[3].AsSingle(), t[6].AsSingle()), new Vector3(t[1].AsSingle(), t[4].AsSingle(), t[7].AsSingle()), new Vector3(t[2].AsSingle(), t[5].AsSingle(), t[8].AsSingle()));
+						var normals = basis.Inverse().Transposed(); var rockOrigin = new Vector3(t[9].AsSingle(), t[10].AsSingle(), t[11].AsSingle());
+						var hull = new ConvexObstacle { BoxIndex = natureStart + item["box"].AsInt32(), Planes = new ConvexObstacle.Plane[planes.Count] };
+						for (int i = 0; i < planes.Count; i++)
+						{
+							var p = planes[i].AsGodotArray();
+							var normal = normals * new Vector3(p[0].AsSingle(), p[1].AsSingle(), p[2].AsSingle()); float length = normal.Length();
+							float offset = (p[3].AsSingle() + normal.Dot(rockOrigin)) / length; normal /= length;
+							hull.Planes[i] = new ConvexObstacle.Plane(new Vec3(normal.X, normal.Y, normal.Z), offset);
+						}
+						data.Convexes.Add(hull);
+					}
+				GD.Print($"[WorldExporter] avec la nature : {data.Boxes.Count} enveloppes, {data.Convexes.Count} rochers convexes");
 			}
 
 			// bâtiments éditables dans Godot (Zones/A_Orion…) : les boîtes de collision (CollisionShape3D + BoxShape3D) posées dans les scènes
@@ -298,6 +318,291 @@ namespace Openesport.Online
 			Directory.CreateDirectory(Path.GetDirectoryName(path));
 			using (var fs = File.Create(path)) data.Save(fs);
 			GD.Print($"[WorldExporter] carte écrite : {path} ({new FileInfo(path).Length / 1024} Ko), {data.LootSpawns.Count} objets, empreinte {data.Checksum():X8}");
+		}
+
+		// ------------------------------------------------------------------ carte à relief maillé (Frontière V3)
+
+		/// <summary>
+		/// Carte dont le relief est un maillage construit par son script (Frontière V3, scripts/maps/frontiere_v3.gd) : la grille de hauteurs vient des triangles
+		/// du nœud « Relief », les obstacles de toutes les formes de collision des bâtiments, ponts, couverts, arbres et rochers, le butin des nœuds LootPoint (dossier Loot).
+		/// Le script fournit export_info() : demi-côté, hauteur mortelle (ravins, mer), zones praticables pour la zone du battle royale.
+		/// Écrit aussi le dessin de la carte (même nom, .png), calé sur l'étendue du fichier.
+		/// </summary>
+		private static void ExportRelief(Node scene, string output)
+		{
+			var info = scene.Call("export_info").AsGodotDictionary();
+			float half = info["half"].AsSingle(), sea = info["sea"].AsSingle();
+			var relief = scene.GetNode<MeshInstance3D>("Relief");
+			int n = (int)(2 * half / Cell) + 1;
+			var data = new WorldData { OriginX = -half, OriginZ = -half, CellSize = Cell, Width = n, Depth = n, Heights = new float[n * n] };
+			Array.Fill(data.Heights, float.NegativeInfinity);
+
+			// relief : chaque triangle pose sa hauteur sur les points de la grille qu'il couvre (le plus haut l'emporte : dessus des falaises)
+			var faces = relief.Mesh.GetFaces();
+			var xf = relief.GlobalTransform;
+			for (int t = 0; t + 2 < faces.Length; t += 3)
+			{
+				Vector3 a = xf * faces[t], b = xf * faces[t + 1], c = xf * faces[t + 2];
+				float area = (b.X - a.X) * (c.Z - a.Z) - (c.X - a.X) * (b.Z - a.Z);
+				if (MathF.Abs(area) < 1e-6f) continue;          // triangle vertical (paroi) : pas de dessus
+				int x0 = Math.Max(0, (int)MathF.Floor((MathF.Min(a.X, MathF.Min(b.X, c.X)) + half) / Cell));
+				int x1 = Math.Min(n - 1, (int)MathF.Ceiling((MathF.Max(a.X, MathF.Max(b.X, c.X)) + half) / Cell));
+				int z0 = Math.Max(0, (int)MathF.Floor((MathF.Min(a.Z, MathF.Min(b.Z, c.Z)) + half) / Cell));
+				int z1 = Math.Min(n - 1, (int)MathF.Ceiling((MathF.Max(a.Z, MathF.Max(b.Z, c.Z)) + half) / Cell));
+				for (int iz = z0; iz <= z1; iz++)
+					for (int ix = x0; ix <= x1; ix++)
+					{
+						float px = -half + ix * Cell, pz = -half + iz * Cell;
+						float w1 = ((b.X - px) * (c.Z - pz) - (c.X - px) * (b.Z - pz)) / area;
+						float w2 = ((c.X - px) * (a.Z - pz) - (a.X - px) * (c.Z - pz)) / area;
+						float w3 = 1f - w1 - w2;
+						const float eps = -1e-4f;
+						if (w1 < eps || w2 < eps || w3 < eps) continue;
+						float y = w1 * a.Y + w2 * b.Y + w3 * c.Y;
+						int i = iz * n + ix;
+						if (y > data.Heights[i]) data.Heights[i] = y;
+					}
+			}
+			int holes = 0;
+			for (int i = 0; i < data.Heights.Length; i++) if (float.IsNegativeInfinity(data.Heights[i])) { data.Heights[i] = sea; holes++; }
+			data.Quantize();
+			// montagnes : le relief nettement au-dessus du sol praticable est interdit (ni pose, ni grappin, ni atterrissage)
+			int forbidden = 0;
+			if (scene.HasMethod("ground_height_at"))
+				for (int iz = 0; iz < n; iz++)
+					for (int ix = 0; ix < n; ix++)
+					{
+						int i = iz * n + ix;
+						if (data.Heights[i] <= sea + 1f) continue;
+						float ground = scene.Call("ground_height_at", new Vector2(-half + ix * Cell, -half + iz * Cell)).AsSingle();
+						if (data.Heights[i] > ground + 4f) { data.SetForbidden(ix, iz, true); forbidden++; }
+					}
+			GD.Print($"[WorldExporter] relief interdit (montagnes) : {forbidden} points ({forbidden * Cell * Cell / 10000f:F1} ha)");
+			GD.Print($"[WorldExporter] relief maillé : grille {n}x{n} de {Cell} m, hauteurs {data.MinHeight:F1} à {data.MaxHeight:F1} m, {holes} points en mer");
+
+			// obstacles : toutes les formes de collision des corps statiques, sauf le relief lui-même
+			var reliefBodies = new HashSet<Node>();
+			foreach (var c in relief.GetChildren()) reliefBodies.Add(c);
+			int boxes = 0, convexes = 0;
+			void Walk(Node node)
+			{
+				foreach (var c in node.GetChildren())
+				{
+					if (reliefBodies.Contains(c) || c is LootPoint) continue;
+					if (c is CollisionShape3D cs && !cs.Disabled && cs.Shape != null && cs.GetParent() is StaticBody3D)
+						if (AddShape(cs, data)) convexes++; else boxes++;
+					Walk(c);
+				}
+			}
+			Walk(scene);
+			// arbres (groupe hook_tree) : leur feuillage est une prise du grappin seulement (on ne s'y cogne pas, les balles passent)
+			foreach (var node in scene.GetTree().GetNodesInGroup("hook_tree"))
+			{
+				if (node is not Node3D tree || !scene.IsAncestorOf(tree)) continue;
+				Godot.Aabb? all = null;
+				foreach (var m in tree.FindChildren("*", "MeshInstance3D", true, false))
+					if (m is MeshInstance3D mi && mi.Mesh != null) { var bb = mi.GlobalTransform * mi.GetAabb(); all = all == null ? bb : all.Value.Merge(bb); }
+				if (all == null) continue;
+				var box = all.Value; var center = box.GetCenter(); var size = box.Size * new Vector3(0.55f, 1f, 0.55f);
+				float bottom = tree.GlobalPosition.Y + MathF.Min(2.5f, box.Size.Y * 0.3f), top = box.End.Y;
+				if (top - bottom < 1f) continue;
+				data.HookBoxes.Add(new OpenEsport.Core.Aabb(new Vec3(center.X - size.X / 2, bottom, center.Z - size.Z / 2), new Vec3(center.X + size.X / 2, top, center.Z + size.Z / 2)));
+			}
+			GD.Print($"[WorldExporter] arbres : {data.HookBoxes.Count} couronnes où le grappin accroche");
+			GD.Print($"[WorldExporter] obstacles : {data.Boxes.Count} enveloppes ({convexes} en volumes convexes), {data.Panes.Count} vitres");
+
+			// butin : les nœuds LootPoint (dossier Loot), à déplacer, copier et multiplier dans l'éditeur
+			int off = 0, chests = 0, buried = 0;
+			foreach (var lp in LootPoint.FindAll(scene))
+			{
+				if (lp.Activation == LootPoint.ActivationEnum.Désactivé) { off++; continue; }
+				var g = lp.GlobalPosition;
+				float y = lp.SnapToTerrain ? data.HeightAt(g.X, g.Z) : g.Y;
+				var spawn = lp.ToSpawn(new Vec3(g.X, y, g.Z));
+				data.LootSpawns.Add(spawn);
+				if (spawn.IsChest) chests++;
+				foreach (var bx in data.Boxes)
+					if (g.X > bx.Min.X && g.X < bx.Max.X && g.Z > bx.Min.Z && g.Z < bx.Max.Z && y + 0.3f > bx.Min.Y && y + 0.3f < bx.Max.Y)
+					{
+						buried++;
+						GD.Print($"[WorldExporter]   dans un obstacle : {scene.GetPathTo(lp)} ({g.X:F1}, {y:F1}, {g.Z:F1}), boîte {bx.Min.X:F1},{bx.Min.Y:F1},{bx.Min.Z:F1} -> {bx.Max.X:F1},{bx.Max.Y:F1},{bx.Max.Z:F1}");
+						break;
+					}
+			}
+			GD.Print($"[WorldExporter] butin : {data.LootSpawns.Count} points ({chests} coffres), {off} désactivés" + (buried > 0 ? $", {buried} dans une enveloppe d'obstacle (à déplacer)" : ""));
+
+			// apparitions : SpawnPoint, puis les points de butin en plein air (hors battle royale)
+			var spawnNode = scene.GetNodeOrNull<Node3D>("SpawnPoint");
+			if (spawnNode != null) { var s = spawnNode.GlobalPosition; data.SpawnPoints.Add(new Vec3(s.X, data.HeightAt(s.X, s.Z), s.Z)); }
+			for (int i = 0; i < data.LootSpawns.Count && data.SpawnPoints.Count < 120; i += 7)
+			{
+				var p = data.LootSpawns[i].Pos;
+				data.SpawnPoints.Add(new Vec3(p.X + 1.5f, data.HeightAt(p.X + 1.5f, p.Z), p.Z));
+			}
+
+			// ravins et mer, zones praticables (battle royale)
+			data.Points.Add(new MapPoint { Kind = MapPointKind.DeathFloor, Pos = new Vec3(0, info["death_floor"].AsSingle(), 0) });
+			foreach (var v in info["play_areas"].AsGodotArray())
+			{
+				var a = v.AsVector3();
+				data.Points.Add(new MapPoint { Kind = MapPointKind.PlayArea, Pos = new Vec3(a.X, data.HeightAt(a.X, a.Y), a.Y), Radius = a.Z });
+			}
+
+			string path = ProjectSettings.GlobalizePath(output);
+			Directory.CreateDirectory(Path.GetDirectoryName(path));
+			using (var fs = File.Create(path)) data.Save(fs);
+			GD.Print($"[WorldExporter] carte écrite : {path} ({new FileInfo(path).Length / 1024} Ko), {data.LootSpawns.Count} objets, {data.Points.Count} points, empreinte {data.Checksum():X8}");
+			DrawMinimap(scene, data, info, output.GetBaseName() + ".png");
+		}
+
+		/// <summary>Une forme de collision devient une boîte alignée (boîte, cylindre, sphère…) ou, si elle est tournée ou en pente, une enveloppe convexe (plans d'appui) dans sa boîte.</summary>
+		private static bool AddShape(CollisionShape3D cs, WorldData data)
+		{
+			var xf = cs.GlobalTransform;
+			var points = new List<Vector3>();
+			var normals = new List<Vector3>();
+			switch (cs.Shape)
+			{
+				case BoxShape3D bs:
+				{
+					var h = bs.Size / 2f;
+					for (int k = 0; k < 8; k++) points.Add(new Vector3((k & 1) == 0 ? -h.X : h.X, (k & 2) == 0 ? -h.Y : h.Y, (k & 4) == 0 ? -h.Z : h.Z));
+					normals.AddRange(new[] { Vector3.Right, Vector3.Left, Vector3.Up, Vector3.Down, Vector3.Back, Vector3.Forward });
+					break;
+				}
+				case CylinderShape3D cy:
+					for (int k = 0; k < 8; k++) points.Add(new Vector3((k & 1) == 0 ? -cy.Radius : cy.Radius, (k & 2) == 0 ? -cy.Height / 2 : cy.Height / 2, (k & 4) == 0 ? -cy.Radius : cy.Radius));
+					break;
+				case CapsuleShape3D cp:
+					for (int k = 0; k < 8; k++) points.Add(new Vector3((k & 1) == 0 ? -cp.Radius : cp.Radius, (k & 2) == 0 ? -cp.Height / 2 : cp.Height / 2, (k & 4) == 0 ? -cp.Radius : cp.Radius));
+					break;
+				case SphereShape3D sp:
+					for (int k = 0; k < 8; k++) points.Add(new Vector3((k & 1) == 0 ? -sp.Radius : sp.Radius, (k & 2) == 0 ? -sp.Radius : sp.Radius, (k & 4) == 0 ? -sp.Radius : sp.Radius));
+					break;
+				case ConvexPolygonShape3D cv:
+					points.AddRange(cv.Points);
+					break;
+				case ConcavePolygonShape3D cc:
+				{
+					var f = cc.GetFaces();
+					points.AddRange(f);
+					for (int t = 0; t + 2 < f.Length; t += 3)
+					{
+						var nrm = (f[t + 1] - f[t]).Cross(f[t + 2] - f[t]);
+						if (nrm.LengthSquared() > 1e-10f) normals.Add(nrm.Normalized());
+					}
+					break;
+				}
+				default:
+					return false;
+			}
+			if (points.Count == 0) return false;
+			var world = new List<Vector3>(points.Count);
+			foreach (var p in points) world.Add(xf * p);
+			var mn = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+			var mx = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+			foreach (var p in world) { mn = mn.Min(p); mx = mx.Max(p); }
+			var box = new OpenEsport.Core.Aabb(new Vec3(mn.X, mn.Y, mn.Z), new Vec3(mx.X, mx.Y, mx.Z));
+			if (cs.IsInGroup("window_panes")) { data.Panes.Add(box); return false; }
+			data.Boxes.Add(box);
+
+			// directions des plans d'appui : les faces du volume (tournées comme lui), sinon 26 directions régulières
+			var basis = xf.Basis.Inverse().Transposed();
+			var dirs = new List<Vector3>();
+			void AddDir(Vector3 d)
+			{
+				d = d.Normalized();
+				foreach (var e in dirs) if (e.Dot(d) > 0.999f) return;
+				dirs.Add(d);
+			}
+			foreach (var nrm in normals) { AddDir(basis * nrm); if (dirs.Count > 40) break; }
+			if (normals.Count == 0 || dirs.Count > 40)
+			{
+				dirs.Clear();
+				for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) if (x != 0 || y != 0 || z != 0) AddDir(new Vector3(x, y, z));
+			}
+			// boîte alignée sur les axes : la boîte suffit
+			bool aligned = true;
+			foreach (var d in dirs) if (MathF.Abs(d.X) < 0.999f && MathF.Abs(d.Y) < 0.999f && MathF.Abs(d.Z) < 0.999f) { aligned = false; break; }
+			if (aligned) return false;
+			// les six faces de la boîte bornent toujours le volume (le format veut de 4 à 64 plans)
+			foreach (var axis in new[] { Vector3.Right, Vector3.Left, Vector3.Up, Vector3.Down, Vector3.Back, Vector3.Forward }) AddDir(axis);
+			if (dirs.Count > 64) dirs.RemoveRange(64, dirs.Count - 64);
+			var planes = new List<ConvexObstacle.Plane>();
+			foreach (var d in dirs)
+			{
+				float dist = float.MinValue;
+				foreach (var p in world) dist = MathF.Max(dist, d.Dot(p));
+				planes.Add(new ConvexObstacle.Plane(new Vec3(d.X, d.Y, d.Z), dist));
+			}
+			data.Convexes.Add(new ConvexObstacle { BoxIndex = data.Boxes.Count - 1, Planes = planes.ToArray() });
+			return true;
+		}
+
+		/// <summary>Dessin de la carte (minicarte et grande carte) : la même étendue que le fichier .world, donc calé sur la scène et sur la zone.</summary>
+		private static void DrawMinimap(Node scene, WorldData data, Godot.Collections.Dictionary info, string output)
+		{
+			const int size = 1024;
+			var colors = info["colors"].AsGodotArray();
+			var img = Image.CreateEmpty(size, size, false, Image.Format.Rgb8);
+			float span = data.MaxX - data.MinX;
+			Color forest = new Color(0.22f, 0.38f, 0.22f), trail = new Color(0.74f, 0.66f, 0.50f), rock = new Color(0.50f, 0.47f, 0.43f);
+			Color water = new Color(0.16f, 0.30f, 0.40f), seaColor = new Color(0.10f, 0.20f, 0.30f);
+			for (int py = 0; py < size; py++)
+				for (int px = 0; px < size; px++)
+				{
+					float x = data.MinX + (px + 0.5f) / size * span, z = data.MinZ + (py + 0.5f) / size * span;
+					int kind = scene.Call("terrain_kind_at", new Vector2(x, z)).AsInt32();
+					Color col;
+					if (kind == -4) col = seaColor;
+					else if (kind == -2) col = water;
+					else if (kind == -3) col = rock;
+					else
+					{
+						float d = scene.Call("path_distance_at", new Vector2(x, z)).AsSingle();
+						col = kind >= 0 ? forest.Lerp(colors[kind].AsColor(), 0.55f) : forest;
+						if (d < 6f) col = col.Lerp(trail, 0.85f);
+					}
+					// ombrage du relief et courbes de niveau
+					float h = data.HeightAt(x, z);
+					if (kind != -4 && kind != -2)
+					{
+						float gx = data.HeightAt(x + 2, z) - data.HeightAt(x - 2, z), gz = data.HeightAt(x, z + 2) - data.HeightAt(x, z - 2);
+						float shade = Math.Clamp(1f + (-gx - gz) * 0.06f, 0.55f, 1.3f);
+						col = new Color(col.R * shade, col.G * shade, col.B * shade);
+						if (((h % 10f) + 10f) % 10f < 0.6f) col = col.Darkened(0.12f);
+					}
+					img.SetPixel(px, py, col);
+				}
+			// bâtiments et ouvrages : le dessus des enveloppes (ni arbres ni petits objets)
+			int Px(float x) => Math.Clamp((int)((x - data.MinX) / span * size), 0, size - 1);
+			int Py(float z) => Math.Clamp((int)((z - data.MinZ) / span * size), 0, size - 1);
+			foreach (var b in data.Boxes)
+			{
+				float w = b.Max.X - b.Min.X, d = b.Max.Z - b.Min.Z, tall = b.Max.Y - b.Min.Y;
+				if (w * d < 6f || tall < 1.2f) continue;
+				var fill = tall > 2.5f ? new Color(0.13f, 0.14f, 0.17f) : new Color(0.30f, 0.30f, 0.33f);
+				for (int y = Py(b.Min.Z); y <= Py(b.Max.Z); y++)
+					for (int x = Px(b.Min.X); x <= Px(b.Max.X); x++) img.SetPixel(x, y, fill);
+			}
+			// ponts : tablier de 10 m au-dessus des ravins
+			if (info.ContainsKey("bridges"))
+				foreach (var v in info["bridges"].AsGodotArray())
+				{
+					var br = v.AsVector4();
+					var deck = new Color(0.62f, 0.40f, 0.22f);
+					float len = new Vector2(br.Z - br.X, br.W - br.Y).Length();
+					for (float t = 0; t <= len; t += span / size * 0.5f)
+						for (float w = -5f; w <= 5f; w += span / size * 0.5f)
+						{
+							var dir = new Vector2(br.Z - br.X, br.W - br.Y) / len;
+							float x = br.X + dir.X * t - dir.Y * w, z = br.Y + dir.Y * t + dir.X * w;
+							img.SetPixel(Px(x), Py(z), MathF.Abs(w) > 4.2f ? deck.Darkened(0.35f) : deck);
+						}
+				}
+			string path = ProjectSettings.GlobalizePath(output);
+			img.SavePng(path);
+			GD.Print($"[WorldExporter] dessin de la carte : {path}");
 		}
 
 		private static void ScatterLoot(WorldData data, Random rng, float centerX, float centerZ, float radius, int count)

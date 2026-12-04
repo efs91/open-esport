@@ -89,6 +89,8 @@ namespace Openesport.Online
 		public bool Awaiting { get; set; }
 		/// <summary>L'organisateur a arrêté l'étape : parties coupées, tout le monde au lobby.</summary>
 		public bool Halted { get; set; }
+		/// <summary>L'étape en cours (ou la première, avant le départ) se joue avec les légendes : le lobby fait choisir une légende.</summary>
+		public bool PhaseLegends { get; set; }
 		public bool LobbyOpen => State == "open" && LobbyAt > 0 && DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= LobbyAt;
 	}
 
@@ -144,6 +146,10 @@ namespace Openesport.Online
 		/// <summary>Des bots complètent les parties de l'étape (vide : battle royale et équipes tirées au sort oui, le reste non) ; au plus <see cref="MaxBots"/> par partie (0 : sans limite).</summary>
 		public bool? Bots { get; set; }
 		public int MaxBots { get; set; }
+		/// <summary>L'étape se joue avec les légendes (capacités tactique et ultime).</summary>
+		public bool Legends { get; set; }
+		/// <summary>Carte de l'étape ; vide = la carte du moment.</summary>
+		public string Map { get; set; } = "";
 
 		/// <summary>Des bots complètent-ils les parties ? (même règle que le service)</summary>
 		[System.Text.Json.Serialization.JsonIgnore] public bool FillBots => Bots ?? (Mode == "br" || Teams == "random");
@@ -414,6 +420,10 @@ namespace Openesport.Online
 			public string Tag, Mode, Opponent;
 			/// <summary>Série de manches : les adversaires du lobby.</summary>
 			public List<string> Players = new List<string>();
+			/// <summary>L'étape se joue avec les légendes.</summary>
+			public bool Legends;
+			/// <summary>Carte imposée par l'étape (vide : celle du moment).</summary>
+			public string Map = "";
 			public int TeamSize = 1;
 			public bool Ready, Duel;
 		}
@@ -437,6 +447,8 @@ namespace Openesport.Online
 					Opponent = r.TryGetProperty("opponent", out var op) && op.ValueKind == JsonValueKind.String ? op.GetString() : null,
 				};
 				if (r.TryGetProperty("players", out var pl) && pl.ValueKind == JsonValueKind.Array) foreach (var x in pl.EnumerateArray()) g.Players.Add(x.GetString());
+				g.Legends = r.TryGetProperty("legends", out var lg) && lg.ValueKind == JsonValueKind.True;
+				g.Map = r.TryGetProperty("map", out var mp) && mp.ValueKind == JsonValueKind.String ? mp.GetString() : "";
 				g.Tag = match ? $"D{r.GetProperty("tournament").GetInt64()}:{r.GetProperty("match").GetString()}"
 					: $"{r.GetProperty("tournament").GetInt64()}:{r.GetProperty("race").GetInt32()}:{r.GetProperty("lobby").GetInt32()}";
 				return (null, g);

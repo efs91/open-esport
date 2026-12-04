@@ -89,6 +89,47 @@ namespace Openesport.Online
 			}
 		}
 
+		private static int _legends = -1, _legend = -1;
+
+		/// <summary>Jouer avec les légendes (capacités tactique et ultime) plutôt qu'avec son personnage : choix du menu Multijoueur (mémorisé).</summary>
+		public static bool Legends
+		{
+			get
+			{
+				if (_legends < 0) { var cfg = new ConfigFile(); _legends = cfg.Load(Path) == Error.Ok ? ((bool)cfg.GetValue("match", "legends", false) ? 1 : 0) : 0; }
+				return _legends == 1;
+			}
+			set
+			{
+				_legends = value ? 1 : 0;
+				var cfg = new ConfigFile(); cfg.Load(Path); cfg.SetValue("match", "legends", value); cfg.Save(Path);
+			}
+		}
+
+		/// <summary>Légende choisie (<see cref="LegendId"/>, mémorisée) ; elle est envoyée au serveur, qui l'ignore si la partie se joue sans légendes.</summary>
+		public static byte Legend
+		{
+			get
+			{
+				if (_legend < 0) { var cfg = new ConfigFile(); _legend = cfg.Load(Path) == Error.Ok ? (int)cfg.GetValue("match", "legend", 1) : 1; }
+				return OpenEsport.Core.Legends.Valid((byte)_legend) ? (byte)_legend : (byte)1;
+			}
+			set
+			{
+				_legend = OpenEsport.Core.Legends.Valid(value) ? value : 1;
+				var cfg = new ConfigFile(); cfg.Load(Path); cfg.SetValue("match", "legend", _legend); cfg.Save(Path);
+			}
+		}
+
+		/// <summary>La prochaine partie (tournoi ou groupe) se joue avec les légendes : décidé par l'étape du tournoi ou le chef du groupe, pas par le menu.</summary>
+		public static bool? ForcedLegends;
+
+		/// <summary>Carte imposée à la prochaine partie (étape de tournoi) ; null = celle du moment, choisie par le matchmaking.</summary>
+		public static string ForcedMap;
+
+		/// <summary>La partie qu'on lance se joue-t-elle avec les légendes ?</summary>
+		public static bool PlayLegends => ForcedLegends ?? Legends;
+
 		private static int _loadout = -1;
 
 		/// <summary>Équipement de départ choisi dans le menu (hors battle royale) : numéro dans Loadouts.Kits (mémorisé).</summary>

@@ -29,6 +29,10 @@ namespace OpenEsport.Server
 			/// <summary>Collée à un joueur : elle le suit.</summary>
 			public ServerPlayer StuckTo;
 			public Vec3 StuckOffset;
+			/// <summary>Cartouche d'une capacité de légende (dôme, fumigène, balise) : elle agit au premier contact, sans explosion.</summary>
+			public AbilityKind Ability;
+			/// <summary>Numéro envoyé aux clients (type de grenade, ou cartouche de capacité).</summary>
+			public byte NetKind;
 		}
 
 		private struct FireZone
@@ -88,7 +92,7 @@ namespace OpenEsport.Server
 			if (stance == Stance.Plane || stance == Stance.Diving || stance == Stance.Downed) return;
 			if (Phased && Phase != MatchPhase.Playing) return;
 			if (Modal && _mode.Frozen(p)) return;
-			if (p.GrenadeCooldown > 0f) return;
+			if (p.GrenadeCooldown > 0f || Phasing(p)) return;
 			int slot = -1;
 			for (int i = 0; i < _grenades.Length; i++) if (!_grenades[i].Active) { slot = i; break; }
 			if (slot < 0 || !p.Inventory.RemoveOne(itemId)) return;
@@ -108,7 +112,7 @@ namespace OpenEsport.Server
 
 			_grenades[slot] = new Grenade
 			{
-				Active = true, Id = NextGrenadeId(), Def = def, Owner = p, Pos = origin,
+				Active = true, Id = NextGrenadeId(), Def = def, Owner = p, Pos = origin, NetKind = def.Kind,
 				Vel = dir * GrenadeDefs.ThrowSpeed + carry
 			};
 			// grenade lancée depuis la main : on reprend l'arme (ou on en sort une autre si c'était la dernière de ce type)
@@ -212,6 +216,7 @@ namespace OpenEsport.Server
 		private void Detonate(ref Grenade g, Vec3 pos)
 		{
 			g.Active = false;
+			if (g.Ability != AbilityKind.None) { AbilityLanded(g.Owner, g.Ability, pos, g.Vel); return; }
 			var def = g.Def;
 			var owner = g.Owner;
 			BroadcastExplosion(def.Kind, pos);
@@ -326,7 +331,7 @@ namespace OpenEsport.Server
 			{
 				if (!_grenades[i].Active) continue;
 				var g = _grenades[i];
-				_grenadeView.Add(new GrenadeInfo { Id = g.Id, Kind = g.Def.Kind, Stuck = g.Stuck, Pos = g.Pos, Vel = g.Vel });
+				_grenadeView.Add(new GrenadeInfo { Id = g.Id, Kind = g.NetKind, Stuck = g.Stuck, Pos = g.Pos, Vel = g.Vel });
 			}
 			for (int i = 0; i < _fires.Length; i++)
 			{

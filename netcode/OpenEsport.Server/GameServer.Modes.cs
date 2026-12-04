@@ -143,11 +143,7 @@ namespace OpenEsport.Server
 			_playStartTick = _tick;
 			_departed.Clear();
 			_countdown = -1f;
-			if (_opt.FillBots)
-			{
-				int guard = 0;
-				while (_players.Count < BotFillTarget && (_opt.MaxBots < 0 || BotCount < _opt.MaxBots) && guard++ < 200) { int before = _players.Count; AddBot(); if (_players.Count == before) break; }
-			}
+			FillBots();
 			foreach (var p in _players)
 			{
 				p.Alive = true; p.Health = 100f; p.Kills = 0; p.Deaths = 0; p.DamageDealt = 0f; p.Placement = 0; p.LastAttacker = null; p.OutTick = 0;

@@ -20,6 +20,8 @@ namespace OpenEsport.Server
 		private sealed class BotBrain
 		{
 			public ushort Seq;
+			/// <summary>Délai avant de réfléchir de nouveau à ses capacités de légende.</summary>
+			public float AbilityTimer;
 			public readonly Random Rng;
 			public float Skill;
 			public float Yaw, Pitch;
@@ -27,6 +29,14 @@ namespace OpenEsport.Server
 			public int StrafeDir = 1;
 			public ServerPlayer Target;
 			public int LootIdx = -1;
+			public float LootTimer, RescueTimer, DomeWait;
+			public bool RescueNeedsProtection;
+			public int IgnoredLoot = -1;
+			public uint IgnoreLootUntil;
+			public bool StockAmmo;
+			public ServerPlayer Rescue;
+			public ServerPlayer RescueThreat;
+			public uint RescueStartTick;
 			public bool DiveForward;
 			public Vec3 Goal;
 			public bool HasGoal;
@@ -51,6 +61,8 @@ namespace OpenEsport.Server
 			public float AimYawErr, AimPitchErr, AimTimer; // erreurs de visée en mètres à la cible
 			/// <summary>Temps depuis lequel la cible n'est plus en vue ; délai pendant lequel il ne recule plus (coincé contre un mur) ; blocages successifs en combat.</summary>
 			public float SinceSeen, NoRetreat, GrenadeTimer;
+			/// <summary>Délai avant de reconsidérer un soin.</summary>
+			public float HealTimer, ShareTimer;
 			public int FightStuck;
 
 			public BotBrain(int seed, float skill)
@@ -149,10 +161,40 @@ namespace OpenEsport.Server
 			bot.State = PlayerMovement.Spawn(Modal ? ModalSpawn(bot) : PickSpawn(), _world);
 			bot.Appearance = RandomAppearance(7919 * (slot + 1) + n);
 			bot.Brain = new BotBrain(7919 * (slot + 1) + n, _opt.BotSkill);
+			bot.Legend = ChooseLegend(0, bot.Team, bot);
 			GiveStartingLoadout(bot);
 			_slots[slot] = bot;
 			_players.Add(bot);
 			BroadcastRoster();
+		}
+
+		/// <summary>
+		/// Capacités d'un bot en combat : tactique pour se protéger (vide, dôme, fumée, drone) quand il est touché, ultime de zone (frappe, feu roulant,
+		/// capsule) vers un adversaire à moyenne distance. Un appui dure un tick (la simulation déclenche sur l'appui).
+		/// </summary>
+		private Buttons BotAbilities(ServerPlayer p, BotBrain b, float horiz, float dt)
+		{
+			b.AbilityTimer -= dt;
+			if (b.AbilityTimer > 0f) return Buttons.None;
+			b.AbilityTimer = 1f;
+			var id = (LegendId)p.Legend;
+			if (p.State.UltAiming) { b.AbilityTimer = 0.1f; return Buttons.Fire; }       // tyrolienne en main : on la pose
+			bool hurt = p.Health + p.Shield < 90f;
+			if (p.State.TacCharges > 0)
+			{
+				bool use = id switch
+				{
+					LegendId.Vesper => p.Health + p.Shield < 60f,
+					LegendId.Halden => hurt,
+					LegendId.Solace => hurt || TeammateHurtNear(p, 25f),         // dès qu'un coéquipier proche est blessé
+					LegendId.Kestrel => hurt || b.Rng.Next(4) == 0,
+					_ => false,
+				};
+				if (use) return Buttons.Tactical;
+			}
+			if (p.State.UltCharge >= 1f && b.SinceSeen < 0.3f && horiz > 14f && horiz < 40f && (id == LegendId.Halden || id == LegendId.Kestrel || (id == LegendId.Solace && hurt)))
+				return Buttons.Ultimate;
+			return Buttons.None;
 		}
 
 		/// <summary>Apparence au hasard d'un bot : peau, morphologie, tenue. Les octets sont lus modulo par le client.</summary>
@@ -223,9 +265,12 @@ namespace OpenEsport.Server
 		private void ThinkBots(float dt)
 		{
 			_pathBudget = 2;
+			_lootSearchBudget = 4;
+			_rescueSearchBudget = 4;
+			_botDecisionDeadline = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 1000;
 			for (int i = 0; i < _players.Count; i++)
 			{
-				var p = _players[i];
+				var p = _players[(i + (int)(_tick % (uint)_players.Count)) % _players.Count];
 				if (p.IsBot && p.Alive && !p.Downed && (!Phased || Phase == MatchPhase.Playing))
 				{
 					// un bot qui plante ne doit jamais faire sauter le tick des autres joueurs
@@ -255,6 +300,9 @@ namespace OpenEsport.Server
 
 		private void Think(ServerPlayer p, BotBrain b, float dt)
 		{
+			b.LootTimer -= dt;
+			b.RescueTimer -= dt;
+			b.DomeWait -= dt;
 			b.ThinkTimer -= dt;
 			if (b.ThinkTimer <= 0f)
 			{
@@ -305,8 +353,18 @@ namespace OpenEsport.Server
 			if (order != null) leader = null;
 			if (defend && b.Target != null && FlatDistance(b.Target.State.Pos, order.Pos) > DefendLeash) b.Target = null;      // il ne poursuit pas un adversaire loin du ping
 			bool regroup = leader != null && leaderDist > FollowAbandonDistance; // trop loin : plus de combat ni de butin, on le rejoint
+			if (TryBotRescue(p, b, dt, zoneRun)) return;
+			if (b.Target != null && b.Target.Alive && !inv.BombInHand)
+			{
+				int preferred = BotCombatSlot(p, FlatDistance(pos, b.Target.State.Pos));
+				if (preferred >= 0 && preferred != inv.ActiveSlot) slot = preferred + 1;
+			}
 
-			bool fighting = !regroup && b.Target != null && b.Target.Alive && weapon != null;
+			bool fighting = b.Target != null && b.Target.Alive && weapon != null
+				&& (!regroup || FlatDistance(pos, b.Target.State.Pos) < 20f)
+				&& (!zoneRun || FlatDistance(pos, b.Target.State.Pos) < 12f);
+			// blessé, il s'éloigne davantage du joueur qu'il suit pour aller chercher un soin
+			bool healHunt = b.LootIdx >= 0 && b.LootIdx < _lootHigh && _loot[b.LootIdx].Active && ItemDefs.Get(_loot[b.LootIdx].Item.ItemId)?.Kind == ItemKind.Consumable;
 			bool holdCover = false;      // caché derrière son abri, accroupi : il est immobile exprès
 			bool yieldLoot = b.LootIdx >= 0 && b.LootIdx < _lootHigh && HumanClaims(p, _loot[b.LootIdx].Pos);      // son butin est celui que regarde un coéquipier humain : il le lui laisse
 			if (!fighting) b.Hiding = false;
@@ -351,9 +409,11 @@ namespace OpenEsport.Server
 				if (b.StrafeTimer <= 0f) { b.StrafeDir = -b.StrafeDir; b.StrafeTimer = 0.5f + (float)b.Rng.NextDouble() * 1.0f; }
 				strafe = b.StrafeDir;
 				forward = horiz > (def.Range > 100 ? 40f : 15f) ? 1f : (horiz < 6f ? -1f : 0f);
+				if (def.Melee) forward = horiz > def.Range * 0.8f ? 1f : 0f;
 				if (b.NoRetreat > 0f && forward < 0f) forward = 0f;      // coincé contre un mur : il ne recule plus
 
 				// tirer, puis se mettre à couvert : à découvert un moment, puis il court derrière un obstacle proche, s'accroupit, attend, et ressort
+				if (!b.Hiding && p.Health < 50f && b.HealTimer <= 0f && BotBestHeal(p) != 0 && b.ExposeTimer > 0.3f) b.ExposeTimer = 0.3f;      // blessé, avec de quoi se soigner : à couvert tout de suite
 				if (!b.Hiding)
 				{
 					if (b.SinceSeen <= 0.6f) b.ExposeTimer -= dt;
@@ -368,6 +428,7 @@ namespace OpenEsport.Server
 				else
 				{
 					b.HideTimer -= dt;
+					if (p.UseId != 0) b.HideTimer = MathF.Max(b.HideTimer, 0.3f);      // il reste à l'abri jusqu'à la fin du soin
 					if (b.HideTimer <= 0f) { b.Hiding = false; b.ExposeTimer = 1.1f + (float)b.Rng.NextDouble() * 1.4f; }
 				}
 				if (b.Hiding)
@@ -400,10 +461,11 @@ namespace OpenEsport.Server
 					else { b.PauseTimer = 0.15f + (float)b.Rng.NextDouble() * 0.4f * (1.2f - b.Skill); b.BurstTimer = b.PauseTimer; }
 				}
 				bool inBurst = b.PauseTimer <= 0f;
-				if (inBurst && !b.Hiding && b.SinceSeen <= 0.6f && !p.Reloading && weapon.Magazine > 0 && (def.Automatic || b.Toggle)) buttons |= Buttons.Fire;
+				if (inBurst && !b.Hiding && b.SinceSeen <= 0.6f && !p.Reloading && (def.Melee || weapon.Magazine > 0) && (def.Automatic || b.Toggle)) buttons |= Buttons.Fire;
 				if (b.Rng.Next(120) == 0) buttons |= Buttons.Crouch;
 				b.GrenadeTimer -= dt;
 				if (b.GrenadeTimer <= 0f && b.SinceSeen < 0.3f) { b.GrenadeTimer = 3f; TryBotGrenade(p, b, horiz, d.Y); }
+				if (p.Legend != 0) buttons |= BotAbilities(p, b, horiz, dt);
 			}
 			else if (defend)
 			{
@@ -452,18 +514,23 @@ namespace OpenEsport.Server
 					if (mHold == Buttons.None) strafe = 0.5f * b.StrafeDir;
 				}
 			}
-			else if (!regroup && !yieldLoot && (leader == null || leaderDist < FollowLootDistance) && b.LootIdx >= 0 && b.LootIdx < _lootHigh && _loot[b.LootIdx].Active)
+			else if (!zoneRun && !regroup && !yieldLoot && (leader == null || leaderDist < (healHunt ? 30f : FollowLootDistance)) && b.LootIdx >= 0 && b.LootIdx < _lootHigh && _loot[b.LootIdx].Active)
 			{
 				Vec3 d = _loot[b.LootIdx].Pos - pos;
 				float horiz = MathF.Sqrt(d.X * d.X + d.Z * d.Z);
 				var steer = horiz < 4f ? _loot[b.LootIdx].Pos : Steer(p, b, _loot[b.LootIdx].Pos, dt);
-				if (b.PathFailed) { b.LootIdx = -1; b.PathFailed = false; }      // objet inaccessible : on l'oublie
+				if (b.PathFailed) { IgnoreBotLoot(b); b.PathFailed = false; }
 				desiredYaw = MathF.Atan2(-(steer.X - pos.X), -(steer.Z - pos.Z));
 				if (horiz < 2.4f)
 				{
 					forward = 0f;
 					desiredPitch = -0.7f; // il faut regarder l'objet pour le ramasser
 					if (b.Toggle) buttons |= Buttons.Interact;
+					if (b.LootIdx >= 0 && ItemDefs.Get(_loot[b.LootIdx].Item.ItemId)?.Kind == ItemKind.Weapon)
+					{
+						int replace = BotWeaponReplacement(p, _loot[b.LootIdx].Item);
+						if (replace >= 0) slot = replace + 1;
+					}
 				}
 				else buttons |= Buttons.Sprint;
 			}
@@ -508,6 +575,17 @@ namespace OpenEsport.Server
 				if (b.JumpTimer <= 0f) { b.JumpTimer = 3f + (float)b.Rng.NextDouble() * 6f; if (b.Toggle) buttons |= Buttons.Jump; }
 			}
 
+			// Solace : hors combat aussi, elle envoie son drone dès qu'il est prêt et qu'un coéquipier en a besoin, et partage ses soins
+			if (!fighting && p.Legend == (byte)LegendId.Solace)
+			{
+				buttons |= BotAbilities(p, b, 0f, dt) & Buttons.Tactical;
+				BotShareHeals(p, b, dt);
+			}
+
+			// soins : hors combat (personne en vue depuis un moment), ou à l'abri pendant un combat. Un tir ou un rechargement interromprait le soin.
+			if (p.UseId != 0) buttons &= ~(Buttons.Fire | Buttons.Reload);
+			else if (BotTryHeal(p, b, fighting && !holdCover, dt)) buttons &= ~(Buttons.Fire | Buttons.Reload);
+
 			// coincé ? (il veut avancer mais ne bouge pas) : on recalcule le chemin, puis il saute, puis il change de but
 			b.StuckTimer += dt;
 			if (b.StuckTimer >= 1f)
@@ -526,7 +604,7 @@ namespace OpenEsport.Server
 					b.StuckCount++;
 					b.RepathTimer = 0f; b.SteerTimer = 0f;
 					if (b.StuckCount >= 2) buttons |= Buttons.Jump;
-					if (b.StuckCount >= 4) { b.HasGoal = false; b.LootIdx = -1; b.Path.Clear(); b.StuckCount = 0; }
+					if (b.StuckCount >= 4) { b.HasGoal = false; IgnoreBotLoot(b); b.Path.Clear(); b.StuckCount = 0; }
 				}
 				else b.StuckCount = 0;
 				b.LastPos = pos;
@@ -539,7 +617,7 @@ namespace OpenEsport.Server
 			b.Yaw += Math.Clamp(delta, -maxTurn, maxTurn);
 			b.Pitch += Math.Clamp(desiredPitch - b.Pitch, -maxTurn, maxTurn);
 
-			if (weapon != null && def != null && !def.Melee && def.MagazineSize > 0 && !p.Reloading && b.Toggle
+			if (weapon != null && def != null && !def.Melee && def.MagazineSize > 0 && !p.Reloading && b.Toggle && p.UseId == 0
 				&& (weapon.Magazine == 0 || (!fighting && weapon.Magazine < def.MagazineSize / 2)))
 				buttons |= Buttons.Reload;
 
@@ -595,7 +673,7 @@ namespace OpenEsport.Server
 				{
 					Vec3 to = victim.State.Pos + new Vec3(0, 1.0f, 0) - eye;
 					float dist = to.Length();
-					bool seen = dist > 0.01f && dist < 90f && !(_world.Raycast(eye, to / dist, dist, out float wall) && wall < dist - 0.5f);
+					bool seen = dist > 0.01f && dist < 90f && !(_world.Raycast(eye, to / dist, dist, out float wall) && wall < dist - 0.5f) && !GadgetBlocksSight(eye, eye + to);
 					if (seen) b.SinceSeen = 0f;
 					b.Target = victim; b.LootIdx = -1;
 					return;
@@ -655,6 +733,7 @@ namespace OpenEsport.Server
 				Vec3 to = o.State.Pos + new Vec3(0, 1.0f, 0) - eye;
 				float dist = to.Length();
 				if (_world.Raycast(eye, to / dist, dist, out float wall) && wall < dist - 0.5f) continue;
+				if (GadgetBlocksSight(eye, eye + to)) continue;          // dans la fumée : il ne le voit pas
 				bestD2 = d2;
 				best = o;
 			}
@@ -670,49 +749,10 @@ namespace OpenEsport.Server
 
 		private void SeekLoot(ServerPlayer p, BotBrain b, Vec3 pos)
 		{
-			var scratch = _lootScratch;
-			// objet utile à proximité
-			var inv = p.Inventory;
-			// munitions voulues : pour chacune de ses armes dont la réserve est basse (deux types au plus)
-			byte ammoA = 0, ammoB = 0;
-			bool anyUsable = false, freeSlot = false;
-			for (int wi = 0; wi < inv.Weapons.Length; wi++)
-			{
-				var w = inv.Weapons[wi];
-				if (w == null) { freeSlot = true; continue; }
-				var wd = WeaponDefs.Get(w.WeaponId);
-				if (wd == null) continue;
-				if (BotUsable(p, w)) anyUsable = true;
-				if (wd.AmmoType != 0 && inv.GetAmmo(wd.AmmoType) < wd.MagazineSize * 2)
-				{
-					if (ammoA == 0) ammoA = wd.AmmoType; else if (ammoA != wd.AmmoType) ammoB = wd.AmmoType;
-				}
-			}
-			bool needWeapon = !anyUsable;                 // plus rien pour tirer : arme ou munitions, vite
-			bool wantWeapon = needWeapon || freeSlot;
-			bool wantBackpack = inv.BackpackLevel < 3;
-
-			scratch.Clear();
-			_lootGrid.Query(pos.X, pos.Z, needWeapon ? 130f : 70f, scratch);
-			int bestIdx = -1;
-			float bestLoot = float.MaxValue;
-			for (int i = 0; i < scratch.Count; i++)
-			{
-				int idx = scratch[i] - LootIdBase;
-				if (idx < 0 || idx >= _lootHigh || !_loot[idx].Active) continue;
-				var def = ItemDefs.Get(_loot[idx].Item.ItemId);
-				if (def == null) continue;
-				bool wanted = (wantWeapon && def.Kind == ItemKind.Weapon && WorthTaking(inv, def.Id, _loot[idx].Item.Magazine))
-					|| (def.Kind == ItemKind.Ammo && def.AmmoType != 0 && (def.AmmoType == ammoA || def.AmmoType == ammoB))
-					|| (def.Kind == ItemKind.Backpack && wantBackpack && def.BackpackLevel > inv.BackpackLevel)
-					|| (def.Kind == ItemKind.Optic && !needWeapon && inv.Items.Count < inv.Capacity)
-					|| (def.Kind == ItemKind.Grenade && !needWeapon && inv.CountOf(def.Id) < def.StackSize && (inv.CountOf(def.Id) > 0 || inv.Items.Count < inv.Capacity));
-				if (!wanted) continue;
-				if (HumanClaims(p, _loot[idx].Pos)) continue;      // un coéquipier humain regarde cet objet (ou est dessus) : on le lui laisse
-				float d2 = Vec3.DistanceSquared(_loot[idx].Pos, pos);
-				if (d2 < bestLoot) { bestLoot = d2; bestIdx = idx; }
-			}
-			b.LootIdx = bestIdx;
+			if (b.LootTimer > 0f || _lootSearchBudget <= 0 || System.Diagnostics.Stopwatch.GetTimestamp() >= _botDecisionDeadline) return;
+			_lootSearchBudget--;
+			b.LootTimer = 0.6f + (float)b.Rng.NextDouble() * 0.4f;
+			ChooseBotLoot(p, b, pos);
 		}
 	}
 }

@@ -53,6 +53,9 @@ public partial class InputManager : Node
 		public const string DROP_BOMB = "drop_bomb";
 		public const string PING = "ping";
 		public const string GRENADE_MENU = "grenade_menu";
+		/// <summary>Légendes : capacité tactique et capacité ultime.</summary>
+		public const string TACTICAL = "legend_tactical";
+		public const string ULTIMATE = "legend_ultimate";
 	}
 
 	// Configuration par défaut des touches
@@ -412,7 +415,10 @@ public partial class InputManager : Node
 			{ Actions.SHOOT, new InputEventMouseButton { ButtonIndex = MouseButton.Left } },
 			{ Actions.AIM, new InputEventMouseButton { ButtonIndex = MouseButton.Right } },
 			{ Actions.RELOAD, new InputEventKey { Keycode = Key.R } },
-			{ Actions.SWITCH_WEAPON, new InputEventKey { Keycode = Key.A } },
+			{ Actions.SWITCH_WEAPON, new InputEventKey() },      // plus de touche par défaut (la molette et 1 / 2 changent d'arme) : A sert à la tactique des légendes
+			// légendes : mêmes touches physiques que les jeux du genre en AZERTY (tactique A, ultime W)
+			{ Actions.TACTICAL, new InputEventKey { Keycode = Key.A } },
+			{ Actions.ULTIMATE, new InputEventKey { Keycode = Key.W } },
 			{ Actions.UI_CANCEL, new InputEventKey { Keycode = Key.Escape } },
 			{ Actions.DEBUG_F1, new InputEventKey { Keycode = Key.F1 } },
 			{ Actions.INGAME_MENU_F2, new InputEventKey { Keycode = Key.F2 } },

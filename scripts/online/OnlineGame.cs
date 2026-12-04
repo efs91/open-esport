@@ -16,7 +16,7 @@ namespace Openesport.Online
 	/// </summary>
 	public partial class OnlineGame : Node, IInventoryNetwork
 	{
-		public const string DefaultWorldPath = "res://assets/maps/frontiere01.world";
+		public const string DefaultWorldPath = "res://assets/maps/frontierev3.world";
 
 		/// <summary>Fichier .world (relief et obstacles pour le serveur et la prédiction) qui accompagne une scène de carte : res://assets/maps/&lt;nom de la scène en minuscules&gt;.world.</summary>
 		public static string WorldPathFor(string mapScenePath) => "res://assets/maps/" + mapScenePath.GetFile().GetBaseName().ToLowerInvariant() + ".world";
@@ -33,6 +33,13 @@ namespace Openesport.Online
 		private Node _worldRoot;
 
 		private readonly Dictionary<ushort, RemotePlayer> _remotes = new();
+		private GadgetView _gadgetView;
+		private ShotCollision _shotCollision;
+		private ShotImpacts _shotImpacts;
+		private RockImpactGeometry _rockImpactGeometry;
+		/// <summary>Mon grappin : dessiné d'après ma prédiction (sans attendre le serveur).</summary>
+		private GrappleLine _myGrapple;
+		private ZiplinePreview _zipPreview;
 		private readonly Dictionary<ushort, GroundItem> _loot = new();
 		private readonly Dictionary<ushort, LootChest> _chests = new();
 		// obstacles des coffres présents (ils dépendent du tirage de la partie : on les pose dans la collision quand le coffre arrive, comme le serveur)
@@ -116,6 +123,12 @@ namespace Openesport.Online
 			AddChild(_radial);
 			_preview = new GrenadePreview { Name = "TrajectoireGrenade" };
 			worldRoot.AddChild(_preview);
+			_gadgetView = new GadgetView { Name = "ObjetsLegendes", PlayerHand = id => _remotes.TryGetValue(id, out var r) && GodotObject.IsInstanceValid(r) && r.Visible ? r.HandPosition : null };
+			worldRoot.AddChild(_gadgetView);
+			_myGrapple = new GrappleLine { Name = "MonGrappin", Visible = false };
+			worldRoot.AddChild(_myGrapple);
+			_zipPreview = new ZiplinePreview { Name = "ApercuTyrolienne", Visible = false };
+			worldRoot.AddChild(_zipPreview);
 			_pingView = new PingView { Name = "Pings" };
 			worldRoot.AddChild(_pingView);
 			_pingView.Sync(_pings);
@@ -126,6 +139,10 @@ namespace Openesport.Online
 			_worldCollision = world;
 			BindWindows(worldRoot);
 			Client = new GameClient(world, checksum, updateTimeMs: 1);
+			_shotCollision = new ShotCollision(world) { Gadgets = Client.Gadgets };
+			_rockImpactGeometry = RockImpactGeometry.Load(worldPath);
+			_shotImpacts = new ShotImpacts { Name = "ImpactsDeBalles", Collision = _shotCollision };
+			worldRoot.AddChild(_shotImpacts);
 			var mapTex = GD.Load<Texture2D>(worldPath.GetBaseName() + ".png");    // dessin de la carte (tools/map/gen_minimap.py)
 			if (mapTex != null) _hud.SetMap(mapTex, world.Data.MinX, world.Data.MaxX, world.Data.MinZ, world.Data.MaxZ);
 			_mapName = worldPath.GetFile().GetBaseName();
@@ -143,6 +160,7 @@ namespace Openesport.Online
 			};
 			Client.InventoryChanged += () => _inventory.ApplyServerInventory(Client.Inventory);
 			Client.GrenadesChanged += () => _grenadeView.Apply(Client.Grenades);
+			Client.GadgetsChanged += () => { _shotCollision.Gadgets = Client.Gadgets; _gadgetView.Me = Client.PlayerId; _gadgetView.MyTeam = MyTeam; _gadgetView.Apply(Client.Gadgets); };
 			Client.RosterChanged += RebuildRoster;
 			Client.Disconnected += reason => { _disconnectReason = reason; _hud.SetStatus(I18n.T("Déconnecté : {0}", I18n.T(reason)), 0f); };
 			_hud.OnLeave = LeaveToMenu;
@@ -157,7 +175,11 @@ namespace Openesport.Online
 			// reprise de partie : retenue tant qu'on y joue (voir MatchSettings.TryResume)
 			Client.Joined += () => { if (!Spectating) MatchSettings.RememberMatch(host, port); _resumeClock = 0f; };
 			if (Spectating) Client.ConnectSpectator(host, port, AccountClient.Token);          // observateur d'un tournoi : on regarde sans jouer
-			else Client.Connect(host, port, playerName, CharacterAppearance.Current.Pack(), AccountClient.Token);
+			else
+			{
+				Client.Legend = MatchSettings.Legend;          // le serveur l'ignore si la partie se joue sans légendes
+				Client.Connect(host, port, playerName, CharacterAppearance.Current.Pack(), AccountClient.Token);
+			}
 		}
 
 		private float _resumeClock;
@@ -268,6 +290,42 @@ namespace Openesport.Online
 		public void RequestSlot(int slot) { _slotRequest = slot < 0 ? 3 : slot + 1; }
 		public void SendCommand(CommandType type, int arg) { Client?.SendCommand(type, (byte)arg); }
 
+		private LegendPickOverlay _legendPick;
+
+		/// <summary>Parties avec légendes : l'écran de choix reste ouvert pendant la phase de choix, puis la souris revient au jeu.</summary>
+		private void UpdateLegendPick(MatchStatus m)
+		{
+			bool picking = m.Phase == MatchPhase.Picking && !Spectating;
+			bool open = _legendPick != null && GodotObject.IsInstanceValid(_legendPick);
+			if (picking && !open)
+			{
+				_legendPick = new LegendPickOverlay { Name = "LegendPick", Send = id => Client?.SendCommand(CommandType.PickLegend, id) };
+				AddChild(_legendPick);
+				open = true;
+			}
+			if (!open) return;
+			if (!picking) { _legendPick.QueueFree(); _legendPick = null; Input.MouseMode = Input.MouseModeEnum.Captured; return; }
+			_legendPick.Refresh(Client.Roster, Client.PlayerId, MyTeam, m.Countdown);
+		}
+
+		private PresentationOverlay _presentation;
+
+		/// <summary>Juste avant le départ : cartes joueur de mon équipe, puis l'équipe championne ; l'écran se ferme quand la partie démarre.</summary>
+		private void UpdatePresentation(MatchStatus m)
+		{
+			bool presenting = m.Phase == MatchPhase.Presenting && !Spectating;
+			bool open = _presentation != null && GodotObject.IsInstanceValid(_presentation);
+			if (presenting && !open)
+			{
+				_presentation = new PresentationOverlay { Name = "Presentation" };
+				AddChild(_presentation);
+				open = true;
+			}
+			if (!open) return;
+			if (!presenting) { _presentation.QueueFree(); _presentation = null; PlayerBannerCard.ForgetCache(); return; }
+			_presentation.Refresh(Client.Roster, Client.PlayerId, MyTeam, m, Client.ModeKnown ? Client.Mode.Mode : GameMode.BattleRoyale);
+		}
+
 		// ------------------------------------------------------------------ connexion
 
 		private ulong _joinedAtMs;
@@ -327,7 +385,7 @@ namespace Openesport.Online
 				case EventType.Ping: OnPing(e); break;
 				case EventType.KillFeed:
 				{
-					var weapon = e.C == 0 ? "poings" : e.C == 250 ? "zone" : ItemDatabase.Get(ItemDefs.Get(e.C)?.Name)?.DisplayName ?? ItemDefs.Get(e.C)?.Name ?? "?";
+					var weapon = e.C == 0 ? "poings" : e.C == 250 ? "zone" : e.C == 251 ? "chute" : ItemDatabase.Get(ItemDefs.Get(e.C)?.Name)?.DisplayName ?? ItemDefs.Get(e.C)?.Name ?? "?";
 					_hud.AddFeed($"{NameOf(e.A)}  ➜  {NameOf(e.B)}   [{weapon}]");
 					break;
 				}
@@ -353,11 +411,9 @@ namespace Openesport.Online
 			}
 			else if (_remotes.TryGetValue(e.A, out var remote)) { muzzle = remote.MuzzlePosition; remote.Noise(3.0, 150f); }
 			else muzzle = origin;
-			// partie de la bouche du canon, dirigée vers le point que visait le tireur à 60 m (comme en partie standard)
-			Vector3 aim = origin + dir * 60f;
-			Vector3 d = (aim - muzzle).Normalized();
-			if (d.Dot(dir) < 0.9f) d = dir;
-			ShotTracer.Spawn(_worldRoot, muzzle, d, ShotTracer.ColorFor(WeaponDefs.Get(e.C)?.AmmoType ?? 0), WeaponDefs.Get(e.C)?.Speed ?? 0f, (ShotAppearance)e.D);
+			// Collision depuis l'origine du tir serveur ; seul le départ visuel se décale vers la bouche du canon.
+			ShotTracer.Spawn(_worldRoot, muzzle, dir, ShotTracer.ColorFor(WeaponDefs.Get(e.C)?.AmmoType ?? 0), WeaponDefs.Get(e.C)?.Speed ?? 0f, (ShotAppearance)e.D,
+				_shotCollision, _shotImpacts, origin, _rockImpactGeometry);
 			if (e.D != 0) WalkerFired(e.A);
 			// un seul coup de feu pour tous les plombs d'une cartouche
 			if (WeaponDefs.Get(e.C)?.Pellets > 1)
@@ -380,7 +436,7 @@ namespace Openesport.Online
 			if (Client.State != NetState.Playing) return;
 			if (Spectating) { SpectatorPhysics(); return; }
 
-			bool inLobby = Client.MatchKnown && Client.Match.Phase == MatchPhase.Lobby;
+			bool inLobby = Client.MatchKnown && (Client.Match.Phase == MatchPhase.Lobby || Client.Match.Phase == MatchPhase.Picking || Client.Match.Phase == MatchPhase.Presenting);      // choix des légendes : on ne bouge pas non plus
 			bool active = Input.MouseMode == Input.MouseModeEnum.Captured && Client.Alive && !inLobby;
 			float forward = 0f, strafe = 0f;
 			var buttons = Buttons.None;
@@ -395,8 +451,11 @@ namespace Openesport.Online
 				bool airborne = Client.Predicted.Stance == Stance.Plane || Client.Predicted.Stance == Stance.Diving;
 				if (!airborne && (Input.IsActionPressed(InputManager.Actions.SPRINT) || _player.WantsSprint)) buttons |= Buttons.Sprint; // sprint « bascule » comme en solo
 				if (airborne && Input.IsKeyPressed(Key.Tab)) buttons |= Buttons.PassLead;     // chef de saut : passer le commandement
-				if (Input.IsActionPressed(InputManager.Actions.SHOOT) && !InputManager.ClickGuard && !InputManager.UiBlock && !airborne) buttons |= Buttons.Fire;
+				if (Input.IsActionPressed(InputManager.Actions.SHOOT) && !InputManager.ClickGuard && !InputManager.UiBlock && !airborne && !LegendSim.PhaseActive(Client.Predicted)) buttons |= Buttons.Fire;
 				if (Input.IsActionPressed(InputManager.Actions.RELOAD)) buttons |= Buttons.Reload;
+				// légendes : la simulation déclenche sur l'appui (le serveur décide si la capacité est prête)
+				if (Client.Predicted.Legend != 0 && Input.IsActionPressed(InputManager.Actions.TACTICAL)) buttons |= Buttons.Tactical;
+				if (Client.Predicted.Legend != 0 && Input.IsActionPressed(InputManager.Actions.ULTIMATE)) buttons |= Buttons.Ultimate;
 				// maintenir E : réanimer (battle royale) ou désamorcer la bombe (Sabotage) ; ailleurs, E n'envoie qu'un appui bref (ramassage, vitre…)
 				if ((Client.Match.CanRevive || CanDefuse()) && Input.IsActionPressed(InputManager.Actions.INTERACT)) buttons |= Buttons.Interact;
 				if (_weapons.IsAiming) buttons |= Buttons.Aim;
@@ -414,7 +473,8 @@ namespace Openesport.Online
 			InputManager.AirborneLock = Client.Predicted.Stance == Stance.Plane || Client.Predicted.Stance == Stance.Diving;
 			// pas d'inventaire dans l'avion, en chute libre, ni pendant le compte à rebours qui précède l'avion (battle royale)
 			InventoryUI.Locked = InputManager.AirborneLock
-				|| Client.ModeKnown && Client.Mode.Mode == GameMode.BattleRoyale && Client.Match.Phase == MatchPhase.Lobby && Client.Match.Countdown > 0;
+				|| Client.ModeKnown && Client.Mode.Mode == GameMode.BattleRoyale && Client.Match.Phase == MatchPhase.Lobby && Client.Match.Countdown > 0
+				|| Client.MatchKnown && (Client.Match.Phase == MatchPhase.Picking || Client.Match.Phase == MatchPhase.Presenting);
 			_player.NetworkVelocity = new Vector3(Client.Predicted.Vel.X, Client.Predicted.Vel.Y, Client.Predicted.Vel.Z);
 			Client.InteractTarget = FindInteractTarget();
 			if (Client.Match.CanRevive && Input.IsActionPressed(InputManager.Actions.INTERACT)) Client.InteractTarget = PlayerInput.NoTarget;     // rien à ramasser : on réanime
@@ -960,6 +1020,31 @@ namespace Openesport.Online
 		/// Gère tout ce qui entoure la partie : écran d'attente et briefing (la carte et la trajectoire de l'avion), compte à rebours du largage,
 		/// troisième personne en chute libre, état « à terre », statistiques (vivants, éliminations, dégâts) et écran de fin.
 		/// </summary>
+		/// <summary>
+		/// Mon grappin (d'après ma prédiction) : la corde part de la main gauche, sous la caméra ; et le réticule de Tether : un cercle bleu
+		/// quand une surface est à portée de corde, gris sinon.
+		/// </summary>
+		private void UpdateMyGrapple(in PlayerState st, float delta)
+		{
+			var cam = _head?.GetNodeOrNull<Camera3D>("Camera");
+			// canon à tyrolienne en main : aperçu du câble (même calcul que le serveur), le clic le pose au lieu de tirer
+			_weapons.FireBlocked = st.UltAiming;
+			if (st.UltAiming && cam != null && _worldCollision != null)
+			{
+				var f0 = -cam.GlobalBasis.Z;
+				bool ok = LegendSim.ZiplinePlan(_worldCollision, st, new Vec3(f0.X, f0.Y, f0.Z), out var za, out var zb);
+				_zipPreview.Show(new Vector3(za.X, za.Y, za.Z), new Vector3(zb.X, zb.Y, zb.Z), ok);
+			}
+			else _zipPreview.Visible = false;
+			bool tether = st.Legend == (byte)LegendId.Tether && Client.Alive && !_loading && st.Stance != Stance.Plane && st.Stance != Stance.Diving && st.Stance != Stance.Downed;
+			if (cam == null || !tether) { _myGrapple.Visible = false; Crosshair.GrappleIndicator = 0; return; }
+			var hand = _camBack > 0.5f ? _player.GlobalPosition + Vector3.Up * LegendSim.GrappleHandHeight : cam.GlobalTransform * new Vector3(-0.2f, -0.3f, -0.45f);
+			_myGrapple.Set(hand, new Vector3(st.GrappleAt.X, st.GrappleAt.Y, st.GrappleAt.Z), new Vector3(st.GrappleDir.X, st.GrappleDir.Y, st.GrappleDir.Z), st.GrapplePhase, delta);
+			if (LegendSim.HookOut(st) || st.TacCharges == 0 || _worldCollision == null) { Crosshair.GrappleIndicator = 0; return; }
+			var o = cam.GlobalPosition; var f = -cam.GlobalBasis.Z;
+			Crosshair.GrappleIndicator = _worldCollision.Raycast(new Vec3(o.X, o.Y, o.Z), new Vec3(f.X, f.Y, f.Z), Legends.F("legend.tether.grappleRange"), out _) ? 2 : 1;
+		}
+
 		private void UpdateDropPhase(Vec3 view, float delta)
 		{
 			var st = Client.Predicted;
@@ -971,6 +1056,10 @@ namespace Openesport.Online
 			if (_joinedAt < 0) _joinedAt = now;
 
 			if (_loading && _weapons.WarmUpDone && now - _joinedAt > 0.8) _loading = false;
+			// légendes : capacités à l'écran ; mon grappin, d'après ma prédiction
+			_hud.Abilities.Set(st, Client.Alive && !_loading && st.Stance != Stance.Plane);
+			_weapons.SetArmsLegend(st.Legend);
+			UpdateMyGrapple(st, delta);
 
 			if (plane) { _flightFrom = st.PlaneFrom; _flightTo = st.PlaneTo; _flightKnown = true; }
 			// à l'arrivée dans l'avion, on regarde dans le sens du vol : vers la carte
@@ -994,6 +1083,8 @@ namespace Openesport.Online
 			else if (briefing) overlayText = I18n.T("L'avion arrive sur la carte dans {0} s   —   choisis où sauter", Mathf.Max(0, Mathf.CeilToInt(st.PlaneEnter - st.FlightT)));
 			bool overlay = _loading || lobby || briefing;
 			if (overlay != _overlayOn || overlayText != _overlayText) { _overlayOn = overlay; _overlayText = overlayText; _hud.SetLoading(overlay, overlayText); }
+			UpdateLegendPick(m);
+			UpdatePresentation(m);
 
 			// consignes de chute
 			string text = "";
@@ -1043,7 +1134,7 @@ namespace Openesport.Online
 
 			// vue : arme rangée dans l'avion, en chute et à terre ; caméra à la troisième personne en chute
 			_weapons.Visible = !(plane || dive || down);
-			_weapons.HideViewmodels = plane || dive || down;      // ni arme ni bras avant d'être au sol
+			_weapons.HideViewmodels = plane || dive || down || st.UltAiming;      // canon à tyrolienne en main : l'arme est rangée      // ni arme ni bras avant d'être au sol
 			var cam = _head.GetNodeOrNull<Camera3D>("Camera");
 			_camBack = Mathf.Lerp(_camBack, dive ? 5.2f : 0f, 1f - Mathf.Exp(-6f * delta));
 			if (cam != null) cam.Position = new Vector3(0f, _camBack * 0.12f, _camBack);
@@ -1054,6 +1145,7 @@ namespace Openesport.Online
 				{
 					_selfBody = new RemotePlayer { Id = 0xFFFE, Name = "SelfBody" };
 					_worldRoot.AddChild(_selfBody);
+					_selfBody.SetLegend(Client.Predicted.Legend);
 					_selfBody.SetLook(CharacterAppearance.Current.Pack());
 				}
 				// le corps suit la trajectoire (cap figé compris) : cap = direction de la vitesse, inclinaison = vitesse de chute
@@ -1273,7 +1365,7 @@ namespace Openesport.Online
 							radar.Add(new MapMark { Pos = wp, Friendly = false, Alpha = Mathf.Clamp((float)(remote.NoiseUntil - nowSec) / 0.8f, 0.25f, 1f) });
 					}
 					bool hasLook = _roster.TryGetValue(e.Id, out var look);
-					if (hasLook) remote.SetLook(look.Appearance);
+					if (hasLook) { remote.SetLegend(look.Legend); remote.SetLook(look.Appearance); }
 					if (friendly)
 						_mateCache[e.Id] = new MateView
 						{
@@ -1348,7 +1440,7 @@ namespace Openesport.Online
 			{
 				if (r.Team != MyTeam || r.Id == Client.PlayerId || r.Id == _follow) continue;
 				if (!_mateCache.TryGetValue(r.Id, out var mv)) mv = new MateView { Id = r.Id, Name = r.Name, Health = 100, Bot = r.IsBot };
-				mv.Name = r.Name; mv.Appearance ??= r.Appearance;
+				mv.Name = r.Name; mv.Appearance ??= r.Appearance; mv.Legend = r.Legend;
 				mates.Add(mv);
 			}
 			_hud.SetTeam(mates);

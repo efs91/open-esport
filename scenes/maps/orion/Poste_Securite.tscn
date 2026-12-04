@@ -482,10 +482,6 @@ shape = SubResource("s6")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.05, 1.5, 2)
 shape = SubResource("s5")
 
-[node name="Box_22" type="CollisionShape3D" parent="Colliders"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.675, -0.05)
-shape = SubResource("s9")
-
 [node name="Box_23" type="CollisionShape3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 2.675, -0.05)
 shape = SubResource("s10")
@@ -537,10 +533,6 @@ shape = SubResource("s13")
 [node name="Box_35" type="CollisionShape3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 5.775, 12)
 shape = SubResource("s14")
-
-[node name="Box_36" type="CollisionShape3D" parent="Colliders"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 3.675, -0.05)
-shape = SubResource("s9")
 
 [node name="Box_37" type="CollisionShape3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 5.675, -0.05)
@@ -598,10 +590,6 @@ shape = SubResource("s9")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 5.675, 12.05)
 shape = SubResource("s10")
 
-[node name="Box_51" type="CollisionShape3D" parent="Colliders"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 6.675, 0)
-shape = SubResource("s13")
-
 [node name="Box_52" type="CollisionShape3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 8.775, 0)
 shape = SubResource("s14")
@@ -629,10 +617,6 @@ shape = SubResource("s13")
 [node name="Box_58" type="CollisionShape3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 8.775, 12)
 shape = SubResource("s14")
-
-[node name="Box_59" type="CollisionShape3D" parent="Colliders"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 6.675, 0)
-shape = SubResource("s13")
 
 [node name="Box_60" type="CollisionShape3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8.775, 0)
@@ -677,10 +661,6 @@ shape = SubResource("s13")
 [node name="Box_70" type="CollisionShape3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 8.775, 0)
 shape = SubResource("s14")
-
-[node name="Box_71" type="CollisionShape3D" parent="Colliders"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 6.675, 6)
-shape = SubResource("s11")
 
 [node name="Box_72" type="CollisionShape3D" parent="Colliders"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 8.775, 6)

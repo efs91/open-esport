@@ -146,6 +146,22 @@ namespace OpenEsport.Tests
 		}
 
 		[Fact]
+		public void Legends_And_Classic_Games_Get_Separate_Servers()
+		{
+			var (svc, launcher, cts, mm) = Start();
+			try
+			{
+				Assert.StartsWith("MM!WAIT", svc.HandleRequest(Matchmaking.BuildRequest(GameMode.TeamDeathmatch, 2)));
+				Assert.StartsWith("MM!WAIT", svc.HandleRequest(Matchmaking.BuildRequest(GameMode.TeamDeathmatch, 2, legends: true)));
+				Assert.Equal(2, launcher.Launched.Count);                             // pas le même serveur
+				Assert.False(launcher.Launched[0].Legends);
+				Assert.True(launcher.Launched[1].Legends);
+				Assert.Contains("legendes", launcher.Launched[1].Name);
+			}
+			finally { cts.Cancel(); svc.StopAll(); }
+		}
+
+		[Fact]
 		public void Stage_Halted_By_The_Organiser_Stops_Only_That_Tournament_Servers()
 		{
 			var (svc, launcher, cts, mm) = Start();
@@ -238,7 +254,7 @@ namespace OpenEsport.Tests
 			var netArgs = lNet.BuildRunArgs(new ServerSpec { Name = "open-esport-trio-27105", Port = 27105, TeamSize = 3, Players = 30, MinPlayers = 1, LobbyCountdown = 5, IdleExitSeconds = 120 });
 			Assert.Equal("open-esport", netArgs[netArgs.IndexOf("--network") + 1]);
 			Assert.Equal("br", args[args.IndexOf("--mode") + 1]); Assert.Contains("--exit-when-over", args);
-			Assert.Contains("/data/frontiere01.world", args);
+			Assert.Contains("/data/frontierev3.world", args);      // Frontière V3 par défaut
 			// un autre mode : sa carte, son nom
 			var ctl = l.BuildRunArgs(new ServerSpec { Name = "open-esport-ctl-8-27107", Port = 27107, Mode = OpenEsport.Core.GameMode.Control, TeamSize = 8, Players = 16, MinPlayers = 1, LobbyCountdown = 5, IdleExitSeconds = 120 });
 			Assert.Equal("ctl", ctl[ctl.IndexOf("--mode") + 1]);

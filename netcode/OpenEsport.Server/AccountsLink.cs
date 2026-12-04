@@ -15,6 +15,10 @@ namespace OpenEsport.Server
 		/// <summary>Groupe du joueur (0 = aucun) : les membres d'un même groupe sont rangés dans la même équipe.</summary>
 		public long PartyId;
 		public int PartySize;
+		/// <summary>Sa dernière partie enregistrée (null : aucune).</summary>
+		public Core.LastResult Last;
+		/// <summary>Personnage choisi sur le compte (0 = aucun) : sa carte joueur, et ses statistiques en fin de partie.</summary>
+		public long CharacterId;
 	}
 
 	/// <summary>Un joueur dans le rapport de fin de partie envoyé au service de comptes.</summary>
@@ -28,6 +32,9 @@ namespace OpenEsport.Server
 		public long Damage { get; set; }
 		/// <summary>Temps passé dans la partie (s) : jusqu'à son élimination en battle royale, jusqu'à son départ ou la fin sinon.</summary>
 		public int Seconds { get; set; }
+		/// <summary>Légende jouée (0 = son personnage) et personnage du compte : la carte qui reçoit la partie.</summary>
+		public int Legend { get; set; }
+		public long Character { get; set; }
 	}
 
 	/// <summary>
@@ -62,13 +69,25 @@ namespace OpenEsport.Server
 				using var res = await _http.SendAsync(Request("/internal/verify", new { token }));
 				if (!res.IsSuccessStatusCode) return (null, false);
 				var root = JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
-				return (new VerifiedAccount { AccountId = root.GetProperty("accountId").GetInt64(), Login = root.GetProperty("login").GetString(), PartyId = root.TryGetProperty("partyId", out var pid) ? pid.GetInt64() : 0, PartySize = root.TryGetProperty("partySize", out var ps) ? ps.GetInt32() : 0 }, false);
+				return (new VerifiedAccount { AccountId = root.GetProperty("accountId").GetInt64(), Login = root.GetProperty("login").GetString(), PartyId = root.TryGetProperty("partyId", out var pid) ? pid.GetInt64() : 0, PartySize = root.TryGetProperty("partySize", out var ps) ? ps.GetInt32() : 0, Last = ReadLast(root),
+					CharacterId = root.TryGetProperty("character", out var ch) && ch.ValueKind == JsonValueKind.Object && ch.TryGetProperty("id", out var cid) && cid.ValueKind == JsonValueKind.Number ? cid.GetInt64() : 0 }, false);
 			}
 			catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is JsonException)
 			{
 				Log($"Service de comptes injoignable : {e.Message}");
 				return (null, true);
 			}
+		}
+
+		private static Core.LastResult ReadLast(JsonElement root)
+		{
+			if (!root.TryGetProperty("last", out var l) || l.ValueKind != JsonValueKind.Object) return null;
+			long Num(string k) => l.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt64() : 0;
+			return new Core.LastResult
+			{
+				Won = l.TryGetProperty("won", out var w) && w.ValueKind == JsonValueKind.True,
+				Placement = (int)Num("placement"), Players = (int)Num("players"), Kills = (int)Num("kills"), Damage = Num("damage"), At = Num("at"),
+			};
 		}
 
 		/// <summary>
@@ -86,6 +105,8 @@ namespace OpenEsport.Server
 			public bool? Bots;
 			/// <summary>Bots au plus dans la partie (0 : sans limite).</summary>
 			public int MaxBots;
+			/// <summary>L'étape se joue avec les légendes.</summary>
+			public bool Legends;
 			public Dictionary<long, long> Groups = new Dictionary<long, long>();
 			public Dictionary<long, int> Sides = new Dictionary<long, int>();
 
@@ -97,6 +118,7 @@ namespace OpenEsport.Server
 				if (root.TryGetProperty("loadout", out var l) && l.ValueKind == JsonValueKind.String) g.Loadout = l.GetString();
 				if (root.TryGetProperty("teamSize", out var ts) && ts.ValueKind == JsonValueKind.Number) g.TeamSize = ts.GetInt32();
 				if (root.TryGetProperty("scoreLimit", out var sl) && sl.ValueKind == JsonValueKind.Number) g.ScoreLimit = sl.GetInt32();
+				if (root.TryGetProperty("legends", out var lg) && (lg.ValueKind == JsonValueKind.True || lg.ValueKind == JsonValueKind.False)) g.Legends = lg.GetBoolean();
 				if (root.TryGetProperty("bots", out var bots) && bots.ValueKind is JsonValueKind.True or JsonValueKind.False) g.Bots = bots.GetBoolean();
 				if (root.TryGetProperty("maxBots", out var mb) && mb.ValueKind == JsonValueKind.Number) g.MaxBots = mb.GetInt32();
 				if (root.TryGetProperty("accounts", out var acc)) foreach (var a in acc.EnumerateArray()) g.Accounts.Add(a.GetInt64());
@@ -195,10 +217,10 @@ namespace OpenEsport.Server
 		}
 
 		/// <summary>Envoie le rapport d'une partie en arrière-plan (jusqu'à 4 essais espacés).</summary>
-		public void ReportMatch(string matchId, string mode, int teamSize, int winnerTeam, int playerCount, List<ReportedPlayer> players)
+		public void ReportMatch(string matchId, string mode, int teamSize, int winnerTeam, int playerCount, List<ReportedPlayer> players, bool legends = false)
 		{
 			if (players.Count == 0) return;
-			var body = new { matchId, mode, teamSize, winnerTeam, playerCount, players };
+			var body = new { matchId, mode, teamSize, winnerTeam, playerCount, players, legends };
 			_ = Task.Run(async () =>
 			{
 				int[] waits = { 0, 3, 10, 30 };

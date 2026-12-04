@@ -36,6 +36,14 @@ namespace Openesport.Online
 					A(LegendEntry.Shape.Line, C(205, 180, 130), "Sentier");
 					A(LegendEntry.Shape.Area, C(132, 120, 108), "Relief, rochers");
 					break;
+				case "frontierev3":
+					A(LegendEntry.Shape.Area, C(126, 166, 150), "Secteur : Orion, Delta, Massif central, Citadelle, Nama");
+					A(LegendEntry.Shape.Square, C(33, 36, 43), "Bâtiment");
+					A(LegendEntry.Shape.Line, C(189, 168, 128), "Chemin");
+					A(LegendEntry.Shape.Line, C(158, 102, 56), "Pont");
+					A(LegendEntry.Shape.Area, C(41, 77, 102), "Ravin : chute mortelle");
+					A(LegendEntry.Shape.Area, C(128, 120, 110), "Falaises, rochers");
+					break;
 				case "relais":
 					A(LegendEntry.Shape.Area, C(92, 96, 106), "Sol : rez-de-chaussée");
 					A(LegendEntry.Shape.Area, C(58, 110, 190), "Étage 1");

@@ -1,0 +1,57 @@
+[gd_scene load_steps=7 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Yellow"]
+albedo_color = Color(0.82, 0.55, 0.2, 1)
+roughness = 0.74
+
+[sub_resource type="StandardMaterial3D" id="Steel"]
+albedo_color = Color(0.27, 0.33, 0.37, 1)
+roughness = 0.69
+
+[sub_resource type="BoxMesh" id="Post"]
+material = SubResource("Yellow")
+size = Vector3(0.24, 3.65, 0.24)
+
+[sub_resource type="BoxMesh" id="Crossbeam"]
+material = SubResource("Steel")
+size = Vector3(8.7, 0.39, 0.55)
+
+[sub_resource type="BoxMesh" id="Scale"]
+material = SubResource("Steel")
+size = Vector3(4.5, 0.09, 6.1)
+
+[sub_resource type="BoxShape3D" id="PostShape"]
+size = Vector3(0.24, 3.65, 0.24)
+
+[node name="PosteDePesage" type="StaticBody3D"]
+
+[node name="PoteauOuest" type="MeshInstance3D" parent="."]
+position = Vector3(-4.2, 1.83, -1.35)
+mesh = SubResource("Post")
+
+[node name="CollisionOuest" type="CollisionShape3D" parent="."]
+position = Vector3(-4.2, 1.83, -1.35)
+shape = SubResource("PostShape")
+
+[node name="PoteauEst" type="MeshInstance3D" parent="."]
+position = Vector3(4.2, 1.83, -1.35)
+mesh = SubResource("Post")
+
+[node name="CollisionEst" type="CollisionShape3D" parent="."]
+position = Vector3(4.2, 1.83, -1.35)
+shape = SubResource("PostShape")
+
+[node name="Traverse" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.6, -1.35)
+mesh = SubResource("Crossbeam")
+
+[node name="Plateforme" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.09, 0)
+mesh = SubResource("Scale")
+
+[node name="Panneau" type="Label3D" parent="."]
+position = Vector3(0, 3.62, -1.058)
+pixel_size = 0.012
+font_size = 46
+outline_size = 3
+text = "DELTA   /   PESAGE"

@@ -44,6 +44,13 @@ public static class FpsArms
 		if (skeleton == null || source == null)
 			return false;
 
+		// Bras déjà posés (changement de légende) : remplacés
+		foreach (var previous in skeleton.GetChildren().OfType<MeshInstance3D>().Where(m => m.Name.ToString().StartsWith("CharacterArms")).ToList())
+		{
+			skeleton.RemoveChild(previous);
+			previous.QueueFree();
+		}
+
 		// Bras d'origine : le maillage skinné fils du squelette
 		var oldArms = skeleton.GetChildren().OfType<MeshInstance3D>().FirstOrDefault(m => m.Skin != null && m.Name != "CharacterArms");
 		float fov = 70.0f;

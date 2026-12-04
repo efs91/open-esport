@@ -7,6 +7,8 @@ public sealed class SavedCharacter
 {
 	public string Name;
 	public CharacterAppearance Appearance;
+	/// <summary>Identifiant sur le compte (0 = pas encore enregistré, ou bibliothèque locale) : ses cartes joueur et leurs statistiques y sont attachées.</summary>
+	public long Id;
 }
 
 /// <summary>
@@ -44,7 +46,7 @@ public static class CharacterLibrary
 			try
 			{
 				if (c.Id == profile.SelectedCharacter) selected = Characters.Count;
-				Characters.Add(new SavedCharacter { Name = c.Name, Appearance = CharacterAppearance.FromDict(Json.ParseString(c.Appearance).AsGodotDictionary()) });
+				Characters.Add(new SavedCharacter { Id = c.Id, Name = c.Name, Appearance = CharacterAppearance.FromDict(Json.ParseString(c.Appearance).AsGodotDictionary()) });
 			}
 			catch (Exception e) { GD.PrintErr("[CharacterLibrary] personnage du compte illisible : " + e.Message); }
 		}

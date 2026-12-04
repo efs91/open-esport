@@ -29,10 +29,12 @@ namespace OpenEsport.Accounts
 		/// <summary>API de ManageComp (tournois) : adresse et clé, sinon variables MANAGECOMP_URL et MANAGECOMP_API_KEY. <see cref="ManageCompHandler"/> remplace le réseau (tests).</summary>
 		public string ManageCompUrl, ManageCompKey;
 		public System.Net.Http.HttpMessageHandler ManageCompHandler;
+		/// <summary>Règles de progression et succès (progression.json, onglet « Progression » du panneau Open Esport) ; par défaut, celui livré à côté du service.</summary>
+		public string ProgressionPath;
 	}
 
 	public sealed class RegisterRequest { public string Login { get; set; } public string Password { get; set; } }
-	public sealed class CharacterRequest { public string Name { get; set; } public string Appearance { get; set; } }
+	public sealed class CharacterRequest { public long Id { get; set; } public string Name { get; set; } public string Appearance { get; set; } }
 	public sealed class VerifyRequest { public string Token { get; set; } }
 	/// <summary>Création d'un tournoi : la configuration complète (page du jeu), ou l'ancienne forme courte (titre, date, manches…).</summary>
 	public sealed class TournamentRequest
@@ -85,6 +87,8 @@ namespace OpenEsport.Accounts
 		public static WebApplication Build(AccountsOptions o, AccountStore store = null)
 		{
 			store ??= new AccountStore(o.DbPath);
+			var progression = new ProgressionSource(o.ProgressionPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "progression.json"));
+			store.Progression = () => progression.Current;
 			var parties = new PartyBook();
 			var comp = ManageCompLink.FromEnvironment();
 			string mcUrl = o.ManageCompUrl ?? Environment.GetEnvironmentVariable("MANAGECOMP_URL"), mcKey = o.ManageCompKey ?? Environment.GetEnvironmentVariable("MANAGECOMP_API_KEY");
@@ -197,6 +201,44 @@ namespace OpenEsport.Accounts
 				return Results.Json(Profile(store.FindById(id)));
 			});
 
+			// niveaux (général et par mode × classique / légendes) et succès du joueur connecté
+			app.MapGet("/api/progress", (HttpContext ctx) =>
+			{
+				long id = Account(ctx);
+				if (id == 0) return Error(401, "Session expirée : reconnecte-toi.");
+				return Results.Json(store.Progress(id));
+			});
+
+			IResult ReadBanner(HttpContext ctx, long? targetId, string mode, bool? legends, string subject)
+			{
+				long viewer = Account(ctx);
+				if (viewer == 0) return Error(401, "Session expirée : reconnecte-toi.");
+				if (!Modes.TryParse(mode ?? "br", out var selectedMode)) return Error(400, "Mode inconnu.");
+				var banner = store.Banner(targetId ?? viewer, selectedMode, legends, subject);
+				return banner == null ? Error(404, "Joueur introuvable.") : Results.Json(banner);
+			}
+
+			// subject : la carte voulue (« legend:vesper », « char:12 ») ; sans : celle du personnage choisi
+			app.MapGet("/api/banner", (HttpContext ctx, string mode, bool? legends, string subject) => ReadBanner(ctx, null, mode, legends, subject));
+			app.MapGet("/api/players/{id:long}/banner", (HttpContext ctx, long id, string mode, bool? legends, string subject) =>
+				ReadBanner(ctx, id, mode, legends, subject));
+			app.MapGet("/api/banner/options", (HttpContext ctx) =>
+			{
+				long id = Account(ctx);
+				return id == 0 ? Error(401, "Session expirée : reconnecte-toi.") : Results.Json(store.BannerSettings(id, ctx.Request.Query["subject"].FirstOrDefault(), ctx.Request.Query["mode"].FirstOrDefault()));
+			});
+			app.MapPut("/api/banner", async (HttpContext ctx) =>
+			{
+				long id = Account(ctx);
+				if (id == 0) return Error(401, "Session expirée : reconnecte-toi.");
+				if (!ctx.Request.HasJsonContentType()) return Error(400, "Carte joueur illisible.");
+				BannerLoadout loadout;
+				try { loadout = await ctx.Request.ReadFromJsonAsync<BannerLoadout>(); }
+				catch (System.Text.Json.JsonException) { return Error(400, "Carte joueur illisible."); }
+				// subject et mode : la présentation d'une seule carte ; sans : celle de base du compte
+				string error = store.SetBanner(id, loadout, ctx.Request.Query["subject"].FirstOrDefault(), ctx.Request.Query["mode"].FirstOrDefault());
+				return error == null ? Results.NoContent() : Error(400, error);
+			});
 
 			// tournois annoncés (publiés dans ManageComp) : visibles sans compte, même depuis l'écran de connexion.
 			// Le jeu les interroge toutes les quelques secondes en donnant la révision qu'il connaît : rien n'a changé, la réponse tient en une ligne.
@@ -412,14 +454,16 @@ namespace OpenEsport.Accounts
 			{
 				long acc = Account(ctx); if (acc == 0) return Error(401, "Session expirée : reconnecte-toi.");
 				var req = await ctx.Request.ReadFromJsonAsync<CharacterListRequest>();
-				var list = new System.Collections.Generic.List<(string, string)>();
+				var list = new System.Collections.Generic.List<(long, string, string)>();
 				foreach (var c in req?.Characters ?? new System.Collections.Generic.List<CharacterRequest>())
 				{
 					string name = CleanName(c?.Name);
 					if (name == null || !GoodAppearance(c.Appearance)) return Error(400, "Personnage invalide (nom de 1 à 24 caractères).");
-					list.Add((name, c.Appearance));
+					list.Add((c.Id, name, c.Appearance));
 				}
-				return store.ReplaceCharacters(acc, list, req?.Selected ?? 0) ? Results.Ok() : Error(409, "Tu as atteint le nombre maximal de personnages.");
+				// les personnages gardent leur identifiant (leurs cartes y sont attachées) : le jeu reçoit ceux des nouveaux
+				var ids = store.ReplaceCharacters(acc, list, req?.Selected ?? 0);
+				return ids != null ? Results.Json(new { ids }) : Error(409, "Tu as atteint le nombre maximal de personnages.");
 			});
 
 			app.MapPost("/api/characters", async (HttpContext ctx) =>
@@ -498,7 +542,9 @@ namespace OpenEsport.Accounts
 				if (acc == 0) return Error(401, "Jeton invalide.");
 				var a = store.FindById(acc);
 				var ch = store.Characters(acc).FirstOrDefault(c => c.Id == a.SelectedCharacter) ?? store.Characters(acc).FirstOrDefault();
-				return Results.Json(new { accountId = a.Id, login = a.Login, partyId = parties.PartyOf(a.Id), partySize = parties.SizeOf(a.Id), character = ch == null ? null : new { id = ch.Id, name = ch.Name, appearance = ch.Appearance } });
+				var last = store.LastMatch(acc);      // dernier résultat : l'équipe championne présentée avant le départ
+				return Results.Json(new { accountId = a.Id, login = a.Login, partyId = parties.PartyOf(a.Id), partySize = parties.SizeOf(a.Id), character = ch == null ? null : new { id = ch.Id, name = ch.Name, appearance = ch.Appearance },
+					last = last == null ? null : new { won = last.Won, placement = last.Placement, players = last.Players, kills = last.Kills, damage = last.Damage, at = last.At } });
 			});
 
 			app.MapGet("/internal/tournament/{id:long}/lobby/{lobby:int}", async (HttpContext ctx, long id, int lobby) =>

@@ -1,0 +1,22 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/nama_extraction.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/maps/nama/Station_Extraction.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/maps/nama/Derrick.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/maps/nama/Abri_1.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/maps/nama/Abri_2.tscn" id="5"]
+
+[node name="CarriereDeNama" type="Node3D"]
+script = ExtResource("1")
+
+[node name="StationExtraction" parent="." instance=ExtResource("2")]
+position = Vector3(-25, 0.035, -29)
+
+[node name="Derrick" parent="." instance=ExtResource("3")]
+position = Vector3(2, 0.035, -26)
+
+[node name="AtelierOuest" parent="." instance=ExtResource("4")]
+position = Vector3(-33, 0.035, 22)
+
+[node name="AtelierEst" parent="." instance=ExtResource("5")]
+position = Vector3(29, 0.035, 39)

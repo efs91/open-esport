@@ -42,6 +42,7 @@ namespace OpenEsport.Matchmaker
 						case "--balance": balance = Next(); break;
 						case "--zones": opt.Zones = Next(); break;
 						case "--zones-file": opt.ZonesFile = Next(); break;
+						case "--maps": opt.MapsFile = Next(); break;
 						case "--cpus": cpus = Next(); break;
 						case "--memory": memory = Next(); break;
 						case "--server-dll": serverDll = Next(); break;
@@ -146,6 +147,7 @@ Options :
   --balance FICHIER     réglages du jeu (balance.json) montés dans chaque conteneur
   --zones NOM           zones du battle royale : apex (par défaut) ou fortnite
   --zones-file FICHIER  zones créées avec le panneau Godot (data/zones/*.json), montées dans chaque conteneur (prioritaire sur --zones)
+  --maps FICHIER        carte en cours et rotation de chaque mode (maps.json, panneau Godot) ; relu dès qu'il change
   --network NOM         réseau Docker du matchmaking : les serveurs de partie le rejoignent et sont sondés par leur nom (fiable) au lieu des ports publiés
   --accounts-url URL    service de comptes transmis aux serveurs de partie (ou variable OE_ACCOUNTS_URL) ; la clé vient de la variable OE_ACCOUNTS_KEY. Avec lui, il faut un compte pour jouer
   --cpus N --memory M   limites de chaque conteneur (2 / 1g)

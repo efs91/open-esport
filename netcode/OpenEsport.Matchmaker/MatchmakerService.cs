@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -32,6 +33,8 @@ namespace OpenEsport.Matchmaker
 		/// <summary>Zones du battle royale : nom d'un préréglage (apex, fortnite) ou fichier JSON créé avec le panneau Godot (data/zones/*.json).</summary>
 		public string Zones = "apex";
 		public string ZonesFile;
+		/// <summary>Carte en cours de chaque mode et rotation (maps.json, réglé dans le panneau Open Esport) : relu dès qu'il change. Vide : cartes par défaut.</summary>
+		public string MapsFile;
 		public int AdminPort = 27080;
 		public string AdminBind = "127.0.0.1";
 		public string AdminToken;
@@ -52,6 +55,10 @@ namespace OpenEsport.Matchmaker
 		public long Tournament; public int TournamentRace, TournamentLobby;
 		/// <summary>Match de duel (clé ManageComp) : partie par équipes réservée aux deux camps, sans bots.</summary>
 		public string TournamentMatch;
+		/// <summary>Partie avec légendes (option --legends du serveur).</summary>
+		public bool Legends;
+		/// <summary>Carte du serveur (identifiant de <see cref="Maps"/>) ; vide = celle par défaut du mode.</summary>
+		public string Map;
 	}
 
 	/// <summary>Lance et arrête des serveurs de partie : dans des conteneurs Docker (<see cref="DockerLauncher"/>) ou, pour le développement, en processus.</summary>
@@ -104,6 +111,35 @@ namespace OpenEsport.Matchmaker
 		public Action<string> Log = s => Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {s}");
 
 		public int ServerCount { get { lock (_servers) return _servers.Count; } }
+
+		private MapRotation _rotation = new MapRotation();
+		private DateTime _rotationStamp = DateTime.MinValue, _rotationChecked = DateTime.MinValue;
+
+		/// <summary>Rotation des cartes, relue quand le fichier change (au plus une vérification toutes les 2 s).</summary>
+		public MapRotation Rotation
+		{
+			get
+			{
+				if (string.IsNullOrEmpty(_opt.MapsFile) || DateTime.UtcNow < _rotationChecked) return _rotation;
+				_rotationChecked = DateTime.UtcNow.AddSeconds(2);
+				try
+				{
+					var stamp = File.Exists(_opt.MapsFile) ? File.GetLastWriteTimeUtc(_opt.MapsFile) : DateTime.MinValue;
+					if (stamp != _rotationStamp)
+					{
+						_rotationStamp = stamp;
+						_rotation = MapRotation.Load(_opt.MapsFile);
+						var now = DateTime.UtcNow;
+						Log("Cartes en cours : " + string.Join(", ", Modes.All.Select(m => $"{m.Key} = {_rotation.Current(m.Mode, now).Key}")));
+					}
+				}
+				catch (Exception e) { Log("Fichier des cartes illisible : " + e.Message); }
+				return _rotation;
+			}
+		}
+
+		/// <summary>La carte d'une nouvelle partie : celle imposée par la demande (étape de tournoi) si elle se joue dans ce mode, sinon celle du moment.</summary>
+		public MapInfo MapFor(GameMode mode, string requested) => (string.IsNullOrEmpty(requested) ? null : Maps.Get(requested, mode)) ?? Rotation.Current(mode, DateTime.UtcNow);
 		public IReadOnlyList<GameServerInfo> Servers { get { lock (_servers) return _servers.ToList(); } }
 
 		public MatchmakerService(MatchmakerOptions options, IServerLauncher launcher)
@@ -354,10 +390,10 @@ namespace OpenEsport.Matchmaker
 			lock (_servers)
 			{
 				var groups = _servers.Where(s => s.Ready && s.Spec.Tournament == 0)
-					.GroupBy(s => (s.Spec.Mode, s.Spec.TeamSize))
+					.GroupBy(s => (s.Spec.Mode, s.Spec.TeamSize, s.Spec.Legends))
 					.Select(g =>
 					{
-						var lg = new LiveGroup { Mode = g.Key.Mode, TeamSize = g.Key.TeamSize, Running = g.Count(s => s.Phase == MatchPhase.Playing) };
+						var lg = new LiveGroup { Mode = g.Key.Mode, TeamSize = g.Key.TeamSize, Legends = g.Key.Legends, Running = g.Count(s => s.Phase == MatchPhase.Playing) };
 						foreach (var s in g.Where(s => s.Phase == MatchPhase.Lobby && s.Humans > 0).OrderByDescending(s => s.Humans))
 							lg.Lobbies.Add(new LiveLobby { Humans = s.Humans, Needed = s.Needed, Max = s.Max, Countdown = s.Countdown });
 						return lg;
@@ -381,6 +417,8 @@ namespace OpenEsport.Matchmaker
 			// un groupe réserve autant de places que de membres (le chef demande pour tout le monde)
 			int party = p.Length >= 5 && int.TryParse(p[4], out int n) ? Math.Clamp(n, 1, MatchConfig.MaxTeamSize) : 1;
 			string label = Modes.Label(mode, teamSize);
+			bool legends = p.Length >= 7 && p[6] == "L";
+			string requestedMap = Matchmaking.MapOf(p);
 
 			// partie de tournoi : « MM?|version|taille|mode|groupe|T tournoi:manche:lobby » — tous les joueurs du lobby vont sur le même serveur, réservé à eux ;
 			// « …|TD tournoi:clé » : un match de poule ou de tableau. Le mode et la taille des équipes sont ceux de la phase (le serveur les vérifie auprès du service de comptes).
@@ -390,27 +428,30 @@ namespace OpenEsport.Matchmaker
 				{
 					var d = p[5].Substring(2).Split(':');
 					if (d.Length != 2 || !long.TryParse(d[0], out long did) || did <= 0 || d[1].Length == 0 || d[1].Length > 12 || !d[1].All(char.IsLetterOrDigit)) return Matchmaking.ReplyTag + "ERR|Demande de duel invalide";
-					return HandleDuelRequest(did, d[1], mode, Math.Clamp(rawTeamSize, 1, 5), from);
+					return HandleDuelRequest(did, d[1], mode, Math.Clamp(rawTeamSize, 1, 5), from, legends, requestedMap);
 				}
 				var t = p[5].Substring(1).Split(':');
 				if (t.Length != 3 || !long.TryParse(t[0], out long tid) || !int.TryParse(t[1], out int trace) || !int.TryParse(t[2], out int tlobby) || tid <= 0 || trace < 0 || tlobby < 0)
 					return Matchmaking.ReplyTag + "ERR|Demande de tournoi invalide";
-				return HandleTournamentRequest(tid, trace, tlobby, mode, Math.Clamp(rawTeamSize, 1, 5), from);
+				return HandleTournamentRequest(tid, trace, tlobby, mode, Math.Clamp(rawTeamSize, 1, 5), from, legends, requestedMap);
 			}
 
+			var map = MapFor(mode, null);
 			lock (_servers)
 			{
 				// 1) une salle d'attente du bon mode, prête, avec de la place : on remplit la plus pleine ;
-				//    sinon (Deathmatch, Team Deathmatch, Capture du drapeau) une partie en cours avec de la place et au moins une minute à jouer
-				var open = _servers.Where(s => s.Spec.Mode == mode && s.Spec.TeamSize == teamSize && Joinable(s, party) == null && (s.Phase == MatchPhase.Lobby || s.TimeLeft >= 60))
+				//    sinon (Deathmatch, Team Deathmatch, Capture du drapeau) une partie en cours avec de la place et au moins une minute à jouer.
+				//    Une salle vide sur une carte qui n'est plus celle du moment ne reçoit plus personne (rotation) ; une salle où l'on attend garde ses joueurs.
+				var open = _servers.Where(s => s.Spec.Mode == mode && s.Spec.TeamSize == teamSize && s.Spec.Legends == legends && Joinable(s, party) == null && (s.Phase == MatchPhase.Lobby || s.TimeLeft >= 60)
+						&& (Maps.Resolve(s.Spec.Map, mode).Key == map.Key || s.Humans + s.PendingCount > 0))
 					.OrderBy(s => s.Phase == MatchPhase.Lobby ? 0 : 1).ThenByDescending(s => s.Humans + s.PendingCount).FirstOrDefault();
 				if (open != null)
 				{
 					for (int i = 0; i < party; i++) open.Pending.Add(DateTime.UtcNow);
-					return $"{Matchmaking.ReplyTag}OK|{_opt.PublicHost}|{open.Spec.Port}|{open.Humans + open.PendingCount}|{open.Needed}|{teamSize}";
+					return $"{Matchmaking.ReplyTag}OK|{_opt.PublicHost}|{open.Spec.Port}|{open.Humans + open.PendingCount}|{open.Needed}|{teamSize}|{Maps.Resolve(open.Spec.Map, mode).Key}";
 				}
 				// 2) un serveur du bon mode est déjà en train de démarrer : on attend
-				if (_servers.Any(s => !s.Ready && s.Spec.Mode == mode && s.Spec.TeamSize == teamSize))
+				if (_servers.Any(s => !s.Ready && s.Spec.Mode == mode && s.Spec.TeamSize == teamSize && s.Spec.Legends == legends && Maps.Resolve(s.Spec.Map, mode).Key == map.Key))
 					return Matchmaking.ReplyTag + "WAIT|Préparation d'une partie " + label + "…";
 				// 3) sinon on en lance un
 				int port = FreePort();
@@ -418,13 +459,13 @@ namespace OpenEsport.Matchmaker
 				if (!LaunchAllowed(from)) { Log($"Trop de lancements depuis {from} : demande refusée"); return Matchmaking.ReplyTag + "ERR|Tous les serveurs sont occupés, réessaie dans un instant"; }
 				var spec = new ServerSpec
 				{
-					Name = $"open-esport-{Modes.Name(mode, teamSize)}-{port}", Port = port, Mode = mode, TeamSize = teamSize, Players = mode == GameMode.BattleRoyale ? _opt.Players : Modes.Get(mode).PlayersFor(teamSize),
-					MinPlayers = _opt.MinPlayers, LobbyCountdown = _opt.LobbyCountdown, IdleExitSeconds = _opt.IdleExitSeconds, Zones = _opt.Zones
+					Name = $"open-esport-{Modes.Name(mode, teamSize)}{(legends ? "-legendes" : "")}-{port}", Port = port, Mode = mode, TeamSize = teamSize, Legends = legends, Players = mode == GameMode.BattleRoyale ? _opt.Players : Modes.Get(mode).PlayersFor(teamSize),
+					MinPlayers = _opt.MinPlayers, LobbyCountdown = _opt.LobbyCountdown, IdleExitSeconds = _opt.IdleExitSeconds, Zones = _opt.Zones, Map = map.Key
 				};
 				try { _launcher.Launch(spec); }
 				catch (Exception e) { Log($"Lancement de {spec.Name} impossible : {e.Message}"); return Matchmaking.ReplyTag + "ERR|Impossible de lancer un serveur de partie : " + e.Message.Replace('|', '/'); }
 				_servers.Add(new GameServerInfo { Spec = spec });
-				Log($"Serveur lancé : {spec.Name} ({label}, {spec.Players} joueurs)");
+				Log($"Serveur lancé : {spec.Name} ({label}, {spec.Players} joueurs, carte {map.Label})");
 				return Matchmaking.ReplyTag + "WAIT|Lancement d'une partie " + label + "…";
 			}
 		}
@@ -433,8 +474,9 @@ namespace OpenEsport.Matchmaker
 		/// La partie d'une manche de tournoi : le serveur du lobby s'il existe, sinon on le lance — battle royale, deathmatch, ou un mode à deux équipes.
 		/// Le service de comptes dit au serveur s'il complète le lobby avec des bots.
 		/// </summary>
-		private string HandleTournamentRequest(long tournament, int race, int lobby, GameMode mode, int teamSize, IPAddress from)
+		private string HandleTournamentRequest(long tournament, int race, int lobby, GameMode mode, int teamSize, IPAddress from, bool legends = false, string requestedMap = null)
 		{
+			var map = MapFor(mode, requestedMap);
 			if (mode == GameMode.Duel) return Matchmaking.ReplyTag + "ERR|Mode de jeu inattendu pour une manche de tournoi";
 			lock (_servers)
 			{
@@ -446,14 +488,14 @@ namespace OpenEsport.Matchmaker
 				if (!LaunchAllowed(from)) { Log($"Trop de lancements depuis {from} : demande refusée"); return Matchmaking.ReplyTag + "ERR|Tous les serveurs sont occupés, réessaie dans un instant"; }
 				var spec = new ServerSpec
 				{
-					Name = $"open-esport-tournoi-{Modes.Get(mode).Key}-{tournament}-{race}-{lobby}-{port}", Port = port, Mode = mode, TeamSize = teamSize, Players = mode == GameMode.BattleRoyale ? _opt.Players : mode == GameMode.Deathmatch ? Modes.Get(mode).PlayersFor(1) : 2 * teamSize,
+					Name = $"open-esport-tournoi-{Modes.Get(mode).Key}-{tournament}-{race}-{lobby}-{port}", Port = port, Mode = mode, TeamSize = teamSize, Legends = legends, Players = mode == GameMode.BattleRoyale ? _opt.Players : mode == GameMode.Deathmatch ? Modes.Get(mode).PlayersFor(1) : 2 * teamSize,
 					MinPlayers = _opt.MinPlayers, LobbyCountdown = _opt.LobbyCountdown, IdleExitSeconds = _opt.IdleExitSeconds, Zones = _opt.Zones,
-					Tournament = tournament, TournamentRace = race, TournamentLobby = lobby
+					Tournament = tournament, TournamentRace = race, TournamentLobby = lobby, Map = map.Key
 				};
 				try { _launcher.Launch(spec); }
 				catch (Exception e) { Log($"Lancement de {spec.Name} impossible : {e.Message}"); return Matchmaking.ReplyTag + "ERR|Impossible de lancer un serveur de partie : " + e.Message.Replace('|', '/'); }
 				_servers.Add(new GameServerInfo { Spec = spec });
-				Log($"Serveur de tournoi lancé : {spec.Name}");
+				Log($"Serveur de tournoi lancé : {spec.Name} (carte {map.Label})");
 				return Matchmaking.ReplyTag + "WAIT|Lancement de ta manche de tournoi…";
 			}
 		}
@@ -462,8 +504,9 @@ namespace OpenEsport.Matchmaker
 		/// Un match de poule ou de tableau : un serveur réservé aux deux camps (<paramref name="teamSize"/> joueurs chacun), sans bots —
 		/// 1 VS 1, Team Deathmatch, Capture du drapeau, Sabotage ou Contrôle.
 		/// </summary>
-		private string HandleDuelRequest(long tournament, string key, GameMode mode, int teamSize, IPAddress from)
+		private string HandleDuelRequest(long tournament, string key, GameMode mode, int teamSize, IPAddress from, bool legends = false, string requestedMap = null)
 		{
+			var map = MapFor(mode, requestedMap);
 			if (!Modes.Get(mode).TwoTeams) return Matchmaking.ReplyTag + "ERR|Mode de jeu inattendu pour un match de tournoi";
 			if (mode == GameMode.Duel) teamSize = 1;
 			lock (_servers)
@@ -476,13 +519,13 @@ namespace OpenEsport.Matchmaker
 				if (!LaunchAllowed(from)) { Log($"Trop de lancements depuis {from} : demande refusée"); return Matchmaking.ReplyTag + "ERR|Tous les serveurs sont occupés, réessaie dans un instant"; }
 				var spec = new ServerSpec
 				{
-					Name = $"open-esport-match-{Modes.Get(mode).Key}-{tournament}-{key}-{port}", Port = port, Mode = mode, TeamSize = teamSize, Players = teamSize * 2,
-					MinPlayers = 1, LobbyCountdown = _opt.LobbyCountdown, IdleExitSeconds = _opt.IdleExitSeconds, Zones = _opt.Zones, Tournament = tournament, TournamentMatch = key
+					Name = $"open-esport-match-{Modes.Get(mode).Key}-{tournament}-{key}-{port}", Port = port, Mode = mode, TeamSize = teamSize, Legends = legends, Players = teamSize * 2,
+					MinPlayers = 1, LobbyCountdown = _opt.LobbyCountdown, IdleExitSeconds = _opt.IdleExitSeconds, Zones = _opt.Zones, Tournament = tournament, TournamentMatch = key, Map = map.Key
 				};
 				try { _launcher.Launch(spec); }
 				catch (Exception e) { Log($"Lancement de {spec.Name} impossible : {e.Message}"); return Matchmaking.ReplyTag + "ERR|Impossible de lancer un serveur de partie : " + e.Message.Replace('|', '/'); }
 				_servers.Add(new GameServerInfo { Spec = spec });
-				Log($"Serveur de duel lancé : {spec.Name}");
+				Log($"Serveur de duel lancé : {spec.Name} (carte {map.Label})");
 				return Matchmaking.ReplyTag + "WAIT|Lancement de ton match de tournoi…";
 			}
 		}

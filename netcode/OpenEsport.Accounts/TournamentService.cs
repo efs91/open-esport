@@ -893,7 +893,7 @@ namespace OpenEsport.Accounts
 			}
 			else if (cfg.TeamSize > 1)
 				foreach (var a in accounts) groups[a.ToString()] = refOf[a];
-			return new { race = t.Race, races = t.Races, mode = phase.GameMode, teamSize, scoreLimit = phase.GameMode == "br" ? 0 : phase.MaxScore, bots = phase.FillBots, maxBots = phase.FillBots ? phase.MaxBots : 0, accounts, groups, sides };
+			return new { race = t.Race, races = t.Races, mode = phase.GameMode, teamSize, scoreLimit = phase.GameMode == "br" ? 0 : phase.MaxScore, bots = phase.FillBots, maxBots = phase.FillBots ? phase.MaxBots : 0, legends = phase.Legends, accounts, groups, sides };
 		}
 
 		// ------------------------------------------------------------------ matchs (poules, tableau)
@@ -955,7 +955,7 @@ namespace OpenEsport.Accounts
 				return new
 				{
 					a = players.Where(p => p.Reference == m.RefA).Select(p => p.Account).ToList(), b = players.Where(p => p.Reference == m.RefB).Select(p => p.Account).ToList(),
-					scoreLimit = phase.MaxScore, teamSize = phase.PlayTeamSize(cfg.TeamSize), mode = phase.GameMode, loadout = phase.GameMode == "1v1" ? phase.Loadout : "", bots = phase.FillBots && phase.GameMode != "1v1", maxBots = phase.FillBots ? phase.MaxBots : 0,
+					scoreLimit = phase.MaxScore, teamSize = phase.PlayTeamSize(cfg.TeamSize), mode = phase.GameMode, loadout = phase.GameMode == "1v1" ? phase.Loadout : "", bots = phase.FillBots && phase.GameMode != "1v1", maxBots = phase.FillBots ? phase.MaxBots : 0, legends = phase.Legends,
 				};
 			}
 			catch (ManageCompException) { return null; }
@@ -1052,7 +1052,7 @@ namespace OpenEsport.Accounts
 					}
 					else _dispatched.TryAdd((t.Id, key), DateTime.UtcNow);
 					bool a = m.RefA == mine;
-					return new { kind = "duel", tournament = t.Id, match = key, side = a ? 0 : 1, mine = a ? m.NameA : m.NameB, opponent = a ? m.NameB : m.NameA, teamSize, mode = phase.GameMode, ready = now };
+					return new { kind = "duel", tournament = t.Id, match = key, side = a ? 0 : 1, mine = a ? m.NameA : m.NameB, opponent = a ? m.NameB : m.NameA, teamSize, mode = phase.GameMode, ready = now, legends = phase.Legends, map = phase.Map ?? "" };
 				}
 				catch (ManageCompException) { return null; }
 			}
@@ -1063,7 +1063,7 @@ namespace OpenEsport.Accounts
 			var refOf = _store.TournamentEntries(t.Id).ToDictionary(e => e.Account, e => e.Reference);
 			int myRef = refOf.GetValueOrDefault(account);
 			var players = lobbies.Where(kv => kv.Value == lobby && kv.Key != account && (cfg.TeamSize <= 1 || refOf.GetValueOrDefault(kv.Key) != myRef)).Select(kv => Login(kv.Key)).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
-			return new { kind = "br", tournament = t.Id, race = t.Race, races = t.Races, lobby, teamSize, mode = phase.GameMode, ready = !over, players };
+			return new { kind = "br", tournament = t.Id, race = t.Race, races = t.Races, lobby, teamSize, mode = phase.GameMode, ready = !over, players, legends = phase.Legends, map = phase.Map ?? "" };
 		}
 
 		// ------------------------------------------------------------------ affichage
@@ -1103,6 +1103,7 @@ namespace OpenEsport.Accounts
 				phase = t.Phase, phases = cfg.Phases.Count, phaseName = phase == null ? "" : PhaseName(cfg, t.Phase), phaseMode = phase?.GameMode ?? "", phaseKind = phase?.Kind ?? "",
 				race = t.Race, races = t.Races, phaseRace = phase != null && phase.IsLobby ? Math.Min(localRace + 1, phase.Races) : 0, phaseRaces = phase != null && phase.IsLobby ? phase.Races : 0,
 				scoreLimit = phase?.MaxScore ?? t.ScoreLimit, lobbySize = phase?.LobbySize ?? t.LobbySize, awaiting = t.State == "running" && t.Awaiting, halted = t.State == "running" && t.Halted,
+				phaseLegends = (phase ?? cfg.Phases.FirstOrDefault(p => !p.IsSplit))?.Legends ?? false,
 			};
 		}
 

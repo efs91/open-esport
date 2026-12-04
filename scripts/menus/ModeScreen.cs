@@ -17,6 +17,9 @@ namespace Openesport.Menus
 
 		private GameMode _mode;
 		private int _teamSize;
+		/// <summary>Jouer avec les légendes (capacités) ou avec son personnage.</summary>
+		private bool _legends;
+		private Button _go;
 		private Label _description, _sizeTitle;
 		private HBoxContainer _sizes;
 		private readonly System.Collections.Generic.Dictionary<GameMode, Button> _modeButtons = new();
@@ -34,12 +37,14 @@ namespace Openesport.Menus
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 			_mode = MatchSettings.Mode;
 			_teamSize = MatchSettings.TeamSize;
+			_legends = MatchSettings.Legends;
 
 			var root = new Control { Theme = MenuStyle.SharedTheme };
 			root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
 			AddChild(root);
 			root.AddChild(MenuStyle.Backdrop());
-			var center = new CenterContainer();
+			// la carte est centrée et réduite à la main (FitToWindow) : un CenterContainer la replacerait sans tenir compte de la réduction
+			var center = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
 			center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
 			root.AddChild(center);
 			var box = new VBoxContainer { CustomMinimumSize = new Vector2(760, 0) };
@@ -83,6 +88,21 @@ namespace Openesport.Menus
 			_sizes.AddThemeConstantOverride("separation", 8);
 			box.AddChild(_sizes);
 
+			// façon de jouer : avec son personnage, ou avec une légende et ses capacités (dans tous les modes)
+			var styleTitle = new Label { Text = I18n.T("Façon de jouer"), HorizontalAlignment = HorizontalAlignment.Center };
+			box.AddChild(styleTitle);
+			var styles = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+			styles.AddThemeConstantOverride("separation", 8);
+			var styleGroup = new ButtonGroup();
+			foreach (var (legends, label) in new[] { (false, I18n.T("Classique : mon personnage")), (true, I18n.T("Légendes : capacités tactique et ultime")) })
+			{
+				bool l = legends;
+				var b = new Button { Text = label, ToggleMode = true, ButtonGroup = styleGroup, ButtonPressed = l == _legends, CustomMinimumSize = new Vector2(300, 42) };
+				b.Pressed += () => { _legends = l; UpdateGo(); RefreshLive(); };
+				styles.AddChild(b);
+			}
+			box.AddChild(styles);
+
 			_liveText = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0, 44), Modulate = new Color(0.75f, 0.85f, 0.95f) };
 			_liveText.AddThemeFontSizeOverride("font_size", 15);
 			box.AddChild(_liveText);
@@ -90,31 +110,39 @@ namespace Openesport.Menus
 			_live = new MatchmakerLiveClient();
 			_live.Start(mmHost, mmPort);
 
-			var go = new Button { ThemeTypeVariation = "MenuPrimary", Text = I18n.T("Continuer : choisir mon personnage"), CustomMinimumSize = new Vector2(0, 52) };
+			var go = _go = new Button { ThemeTypeVariation = "MenuPrimary", CustomMinimumSize = new Vector2(0, 52) };
 			go.AddThemeFontSizeOverride("font_size", 20);
-			go.Pressed += () => { MatchSettings.Mode = _mode; MatchSettings.TeamSize = _teamSize; var next = OnContinue; QueueFree(); next?.Invoke(); };
+			go.Pressed += () => { MatchSettings.Mode = _mode; MatchSettings.TeamSize = _teamSize; MatchSettings.Legends = _legends; MatchSettings.ForcedLegends = null; var next = OnContinue; QueueFree(); next?.Invoke(); };
 			box.AddChild(go);
+			UpdateGo();
 			var back = new Button { Text = I18n.T("Retour"), CustomMinimumSize = new Vector2(0, 40) };
 			back.Pressed += () => { var cb = OnBack; QueueFree(); cb?.Invoke(); };
 			box.AddChild(back);
 
 			SelectMode(_mode);
+			_card.Modulate = new Color(1, 1, 1, 0);       // invisible jusqu'à ce qu'elle soit placée et réduite (sinon elle saute à la première image)
+			FitToWindow();
 		}
+
+		private void UpdateGo() { if (IsInstanceValid(_go)) _go.Text = _legends ? I18n.T("Continuer : trouver une partie") : I18n.T("Continuer : choisir mon personnage"); }      // avec légendes : la légende se choisit dans la partie
 
 		/// <summary>La carte se réduit au besoin pour tenir en hauteur dans la fenêtre (« Continuer » et « Retour » toujours visibles).</summary>
 		private void FitToWindow()
 		{
 			if (!IsInstanceValid(_card)) return;
-			float need = _card.GetCombinedMinimumSize().Y;
-			float have = GetViewport().GetVisibleRect().Size.Y * 0.96f;
-			float s = need > have ? have / need : 1f;
-			_card.PivotOffset = _card.Size / 2f;
+			var need = _card.GetCombinedMinimumSize();
+			var screen = GetViewport().GetVisibleRect().Size;
+			float s = Mathf.Min(1f, Mathf.Min(screen.Y * 0.96f / Mathf.Max(need.Y, 1f), screen.X * 0.96f / Mathf.Max(need.X, 1f)));
+			_card.Size = need;
+			_card.PivotOffset = Vector2.Zero;
 			_card.Scale = new Vector2(s, s);
+			_card.Position = ((screen - need * s) / 2f).Round();
 		}
 
 		public override void _Process(double delta)
 		{
 			FitToWindow();
+			if (IsInstanceValid(_card)) _card.Modulate = Colors.White;
 			_live?.Poll();
 			_liveRefresh -= delta;
 			if (_liveRefresh <= 0) { _liveRefresh = 0.25; RefreshLive(); }
@@ -142,8 +170,8 @@ namespace Openesport.Menus
 			if (groups == null) { _liveText.Text = I18n.T("Recherche des parties en ligne…"); return; }
 			// le détail du mode et de la taille d'équipe choisis : parties en cours et chaque salle d'attente occupée
 			int ts = Modes.ValidTeamSize(_mode, _teamSize);
-			var mine = groups.Find(g => g.Mode == _mode && g.TeamSize == ts);
-			var lines = new System.Collections.Generic.List<string> { $"{GameText.Label(_mode, ts)} — " + I18n.T("Parties en cours : {0}", mine?.Running ?? 0) };
+			var mine = groups.Find(g => g.Mode == _mode && g.TeamSize == ts && g.Legends == _legends);
+			var lines = new System.Collections.Generic.List<string> { $"{GameText.Label(_mode, ts)}{(_legends ? " · " + I18n.T("Légendes") : "")} — " + I18n.T("Parties en cours : {0}", mine?.Running ?? 0) };
 			if (mine == null || mine.Lobbies.Count == 0) lines.Add(I18n.T("Personne n'attend en ce moment : lance une partie !"));
 			else
 				foreach (var l in mine.Lobbies)

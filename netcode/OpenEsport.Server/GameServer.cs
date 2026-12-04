@@ -20,6 +20,14 @@ namespace OpenEsport.Server
 		/// <summary>Si &gt; 0, les joueurs apparaissent tous dans ce rayon autour du centre de la carte (scénario de test « chute au même endroit »).</summary>
 		public float SpawnClusterRadius;
 		public int StatsIntervalSeconds = 5;
+		/// <summary>Partie avec légendes : chaque joueur joue la légende qu'il a choisie (capacités tactique et ultime). Sans : son personnage, sans capacité.</summary>
+		public bool Legends;
+		/// <summary>Parties avec légendes : durée maximale (s) du choix des légendes, entre la salle d'attente et le départ (fini plus tôt quand tous les humains ont choisi).</summary>
+		public float LegendPickSeconds = 30f;
+		/// <summary>Quand tous les humains ont choisi : le compte à rebours du choix est ramené à cette durée (s) s'il en restait plus.</summary>
+		public float LegendPickFinalSeconds = 10f;
+		/// <summary>Présentation avant le départ (0 = aucune) : cartes joueur de son équipe pendant <see cref="TeamCardsSeconds"/>, puis l'équipe championne pendant <see cref="ChampionSeconds"/>.</summary>
+		public float TeamCardsSeconds, ChampionSeconds;
 		/// <summary>Rejuge les tirs sur les positions vues par le tireur. À ne désactiver que pour comparer.</summary>
 		public bool LagCompensation = true;
 		/// <summary>Donne à chaque joueur un fusil, des munitions et un sac niveau 3 (essais de charge : les robots n'ont pas à ramasser).</summary>
@@ -258,6 +266,7 @@ namespace OpenEsport.Server
 			_playerGrid.Build();
 			StepProjectiles(dt);
 			StepGrenades(dt);
+			StepGadgets(dt);
 			if (_lootDirty) RebuildLootGrid();
 
 			if (_tick % (uint)_m.SnapshotDivisor == 0) SendSpectatorSnapshots();
@@ -428,6 +437,7 @@ namespace OpenEsport.Server
 			string name = _reader.ReadString();
 			var appearance = Messages.ReadAppearance(_reader);
 			string token = _reader.ReadString();
+			byte legend = _reader.BitsRemaining >= 8 ? _reader.ReadByte() : (byte)0;
 			if (_reader.Overflow) return;
 			if (peer.Tag != null) return;                                   // déjà entré, ou vérification de son compte en cours
 			// partie commencée : seul un joueur qui revient (vérifié avec son compte) peut encore entrer
@@ -439,13 +449,13 @@ namespace OpenEsport.Server
 				if (string.IsNullOrEmpty(token)) { Reject(peer, "Compte requis : connecte-toi."); return; }
 				var pending = new object();
 				peer.Tag = pending;
-				_ = VerifyThenJoin(peer, pending, appearance, token);
+				_ = VerifyThenJoin(peer, pending, appearance, token, legend);
 				return;
 			}
-			CompleteJoin(peer, name, appearance, 0);
+			CompleteJoin(peer, name, appearance, 0, legend: legend);
 		}
 
-		private async System.Threading.Tasks.Task VerifyThenJoin(NetPeer peer, object pending, byte[] appearance, string token)
+		private async System.Threading.Tasks.Task VerifyThenJoin(NetPeer peer, object pending, byte[] appearance, string token, byte legend)
 		{
 			var (account, unreachable) = await _accounts.VerifyAsync(token);
 			_mainThreadActions.Enqueue(() =>
@@ -464,15 +474,17 @@ namespace OpenEsport.Server
 				}
 				if (back != null) { Reattach(peer, back); return; }
 				foreach (var h in _humans) if (h.AccountId == account.AccountId) { Reject(peer, "Ce compte est déjà connecté."); return; }
-				CompleteJoin(peer, account.Login, appearance, account.AccountId, account.PartyId, account.PartySize);
+				CompleteJoin(peer, account.Login, appearance, account.AccountId, account.PartyId, account.PartySize, legend);
+				var joined = _humans.Find(h => h.AccountId == account.AccountId);
+				if (joined != null) { joined.Last = account.Last; joined.CharacterId = account.CharacterId; BroadcastRoster(); }
 			});
 		}
 
 		/// <summary>Peut-on entrer maintenant ? En salle d'attente toujours ; en cours de partie seulement en Deathmatch, Team Deathmatch et Capture du drapeau, hors tournoi.</summary>
 		private bool CanJoinNow => !Phased || Phase == MatchPhase.Lobby
-			|| (Phase == MatchPhase.Playing && Modal && Modes.JoinInProgress(_opt.Mode) && _opt.Tournament == 0);
+			|| ((Phase == MatchPhase.Playing || Phase == MatchPhase.Picking || Phase == MatchPhase.Presenting) && Modal && Modes.JoinInProgress(_opt.Mode) && _opt.Tournament == 0);
 
-		private void CompleteJoin(NetPeer peer, string name, byte[] appearance, long accountId, long partyId = 0, int partySize = 0)
+		private void CompleteJoin(NetPeer peer, string name, byte[] appearance, long accountId, long partyId = 0, int partySize = 0, byte legend = 0)
 		{
 			if (!CanJoinNow) { Reject(peer, "Partie déjà commencée"); return; }
 
@@ -487,6 +499,7 @@ namespace OpenEsport.Server
 			(partyId, partySize) = TournamentParty(accountId, partyId, partySize);        // tournoi : l'équipe vient de l'inscription, pas du groupe en jeu
 			if (partyId != 0 && partySize > 1 && !_partyWait.ContainsKey(partyId)) _partyWait[partyId] = (partySize, DateTime.UtcNow.AddSeconds(PartyWaitSeconds));
 			var p = new ServerPlayer { Id = (ushort)slot, JoinTick = _tick, Peer = peer, Name = SanitizeName(name, slot), Team = (byte)(_tournamentSide.TryGetValue(accountId, out int side) ? side : JoinTeam(partyId)), Appearance = appearance, AccountId = accountId, PartyId = partyId };
+			p.Legend = ChooseLegend(legend, p.Team, p);
 			Vec3 spawn = Modal ? ModalSpawn(p) : PickSpawn();
 			p.State = (_opt.Dropship && !Royale) ? NewFlight() : PlayerMovement.Spawn(spawn, _world);
 			p.Yaw = 0;
@@ -571,7 +584,7 @@ namespace OpenEsport.Server
 		private void BroadcastRoster()
 		{
 			var entries = new List<RosterEntry>(_players.Count);
-			foreach (var q in _players) entries.Add(new RosterEntry { Id = q.Id, Team = q.Team, Name = q.Name, IsBot = q.IsBot, Appearance = q.Appearance });
+			foreach (var q in _players) entries.Add(new RosterEntry { Id = q.Id, Team = q.Team, Name = q.Name, IsBot = q.IsBot, Appearance = q.Appearance, Legend = q.Legend, AccountId = (uint)Math.Clamp(q.AccountId, 0, uint.MaxValue), CharacterId = (uint)Math.Clamp(q.CharacterId, 0, uint.MaxValue) });
 			_tmp.Reset();
 			Messages.WriteRoster(_tmp, entries);
 			foreach (var q in _humans) q.Peer.Send(_tmp.Buffer, 0, _tmp.ByteLength, DeliveryMethod.ReliableOrdered);
@@ -617,7 +630,7 @@ namespace OpenEsport.Server
 				Flags = flags, Health = (byte)Math.Clamp((int)MathF.Ceiling(p.Health), 0, 100),
 				Shield = (byte)Math.Clamp((int)MathF.Ceiling(p.Shield), 0, 127), ShieldTier = (byte)(p.Inventory.ShieldTier + 1),
 				Zip = (byte)(s.Stance == Stance.Zipping ? 1 : s.Stance == Stance.Climbing ? 2 : s.Stance == Stance.Plane ? 3 : s.Stance == Stance.Diving ? 4 : s.Stance == Stance.Downed ? 5 : 0),
-				Weapon = p.Inventory.ActiveWeaponId, Team = p.Team, Gait = (byte)((int)(p.Gait * 32f) & 31)
+				Weapon = p.Inventory.ActiveWeaponId, Team = p.Team, Gait = (byte)((int)(p.Gait * 32f) & 31), Fx = LegendFxOf(p)
 			};
 		}
 

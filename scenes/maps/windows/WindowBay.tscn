@@ -12,10 +12,10 @@ roughness = 0.12
 
 [sub_resource type="BoxShape3D" id="shape"]
 resource_local_to_scene = true
-size = Vector3(0.08, 1, 4)
+size = Vector3(0.08, 1.8, 4)
 
 [sub_resource type="BoxMesh" id="sill"]
-size = Vector3(0.4, 1.35, 4)
+size = Vector3(0.4, 0.55, 4)
 material = SubResource("metal")
 
 [sub_resource type="BoxMesh" id="header"]
@@ -23,7 +23,7 @@ size = Vector3(0.4, 0.65, 4)
 material = SubResource("metal")
 
 [sub_resource type="BoxMesh" id="pane"]
-size = Vector3(0.08, 1, 4)
+size = Vector3(0.08, 1.8, 4)
 material = SubResource("glass")
 
 [sub_resource type="BoxMesh" id="rail"]
@@ -31,21 +31,28 @@ size = Vector3(0.20, 0.09, 4)
 material = SubResource("metal")
 
 [sub_resource type="BoxMesh" id="post"]
-size = Vector3(0.20, 0.82, 0.09)
+size = Vector3(0.20, 1.62, 0.09)
 material = SubResource("metal")
+
+[sub_resource type="BoxShape3D" id="sill_shape"]
+size = Vector3(0.4, 0.55, 4)
 
 [node name="WindowBay" type="StaticBody3D"]
 
 [node name="Sill" type="MeshInstance3D" parent="."]
-position = Vector3(-2, 0.675, 0)
+position = Vector3(-2, 0.275, 0)
 mesh = SubResource("sill")
+
+[node name="SillCollision" type="CollisionShape3D" parent="."]
+position = Vector3(-2, 0.275, 0)
+shape = SubResource("sill_shape")
 
 [node name="Header" type="MeshInstance3D" parent="."]
 position = Vector3(-2, 2.675, 0)
 mesh = SubResource("header")
 
 [node name="Pane" type="CollisionShape3D" parent="." groups=["window_panes"]]
-position = Vector3(-2, 1.85, 0)
+position = Vector3(-2, 1.45, 0)
 shape = SubResource("shape")
 
 [node name="Glass" type="MeshInstance3D" parent="Pane"]
@@ -56,11 +63,11 @@ mesh = SubResource("pane")
 visible = false
 
 [node name="Top" type="MeshInstance3D" parent="Pane/Reinforcement"]
-position = Vector3(0, 0.455, 0)
+position = Vector3(0, 0.855, 0)
 mesh = SubResource("rail")
 
 [node name="Bottom" type="MeshInstance3D" parent="Pane/Reinforcement"]
-position = Vector3(0, -0.455, 0)
+position = Vector3(0, -0.855, 0)
 mesh = SubResource("rail")
 
 [node name="Left" type="MeshInstance3D" parent="Pane/Reinforcement"]

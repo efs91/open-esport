@@ -23,6 +23,18 @@ Le dossier `assets/skins/newskins` fournit dix tenues et leurs accessoires indé
 
 Côté Godot : `scripts/online/` (partie en ligne, autres joueurs, interface), `scripts/modules/character/` (corps entier, bras FPS), `tools/` (export de carte, animations).
 
+## Cartes joueur
+
+`PlayerBannerClient.GetAsync(mode, legends, accountId)` charge la carte du compte connecté ou d’un autre joueur. La réponse fournit le portrait, les trois emplacements de badges, les chemins des textures, la couleur d’accent, les niveaux et les totaux de victoires, éliminations et dégâts. Sans filtre classique/légendes, les totaux viennent de l’historique agrégé par mode. Avec filtre, ils viennent de la piste de progression correspondante. Le niveau par mode est renseigné pour une piste précise.
+
+`PlayerBannerClient.GetOptionsAsync()` fournit les cadres, les thèmes, les légendes, les badges débloqués et la personnalisation active. `SaveAsync(loadout)` enregistre les choix du compte. Les trois emplacements acceptent chacun un identifiant de succès débloqué ou `null`. La couleur d’accent facultative est au format `#RRGGBB`. Le serveur refuse les badges verrouillés et les doublons.
+
+Routes authentifiées : `GET /api/banner`, `GET /api/players/{id}/banner`, `GET /api/banner/options` et `PUT /api/banner`. Les deux premières acceptent `mode` et `legends`. Le portrait classique fournit l’apparence du personnage sélectionné, au même format que le profil. Le portrait légende fournit le chemin de sa texture. Une silhouette est fournie lorsqu’aucun personnage n’est sélectionné.
+
+Les fonds et cadres PNG sont des couches indépendantes de 1 024 × 1 536. Les cadres ont un canal alpha et le centre est réservé au portrait à gauche, aux badges et aux statistiques à droite. Pour composer les deux cadres sur le même gabarit, garder les éléments importants dans la zone commune entre 18 % et 82 % de la largeur et entre 14 % et 86 % de la hauteur. Les 28 succès de base ont chacun un SVG transparent dans `assets/ui/player_banners/badges/`. Un symbole identifie le mode, le métal distingue participation et victoire, et les accents distinguent les pistes classique et légendes. Les chemins sont fournis dans le champ `Icon` des badges. Les succès personnalisés peuvent réutiliser ces visuels ou les badges génériques selon leurs critères.
+
+La carte fournit aussi `GeneralLevelBadge` et, si une piste est choisie, `ModeLevelBadge`. Chaque badge fournit `Icon`, `DisplayLevel` et `Stars`. Le SVG contient le cadre et les étoiles. Le chiffre `DisplayLevel` est à poser au centre. Les multiples de 500 affichent 500 avec une étoile par tranche de 500, jusqu'à cinq étoiles. Le badge reste à cinq étoiles et 500 au-delà du niveau 2 500. Il est calculé à la lecture, indépendamment des trois badges de succès équipables.
+
 ## Commandes
 
 ```
@@ -89,6 +101,12 @@ Les valeurs de déplacement par défaut sont proches d'Apex Legends : 4 m/s en d
 **Delta par acquittement.** Le serveur compare chaque entité à la dernière version que le client a confirmée (champ de bits des 32 derniers snapshots), pas à la dernière envoyée : un paquet perdu est renvoyé tout seul, et un monde immobile ne coûte presque rien. Un budget de 960 octets par paquet (limite de LiteNetLib : 1020), des priorités qui montent avec l'attente (pas de famine des joueurs éloignés), et jusqu'à 3 paquets par snapshot quand beaucoup d'entités ont bougé.
 
 **Bots.** Les parties non pleines sont complétées par des bots côté serveur (`--fill-bots`). Ils passent par la même simulation que les humains. Un humain qui arrive prend la place d'un bot (de préférence dans une équipe qui compte déjà des humains).
+
+Avec ou sans légendes, les bots ouvrent les coffres et cherchent deux armes complémentaires (moyenne/longue distance et proximité/mêlée). Une fois équipés, ils limitent les améliorations à 12 m et recherchent les munitions sous deux chargeurs de réserve, jusqu'à quatre (minimum adapté aux pompes et snipers). Ils conservent le rôle des armes lors des remplacements et libèrent les munitions devenues inutiles. Le combat et le déplacement vers la zone interrompent le loot.
+
+En Battle Royale, un bot peut rejoindre un allié à terre à moins de 30 m et réanimer si les deux positions sont couvertes, sans blessure depuis deux secondes ni danger local détecté. Un seul bot se réserve le sauvetage ; il laisse la place à un humain qui réanime déjà. Solace peut lancer sa réanimation autonome derrière son mur puis se défendre. Halden peut déployer son dôme, mais attend qu'il couvre réellement les deux personnages ; sans charge disponible, il applique les conditions ordinaires.
+
+Les décisions de loot sont espacées de 0,6 à 1 seconde, plafonnées à quatre recherches par tick et 128 objets évalués par recherche. Les décisions de sauvetage sont espacées de 0,3 à 0,5 seconde, avec quatre recherches par tick et douze menaces examinées au maximum. Ces recherches optionnelles ne démarrent plus après la première milliseconde de traitement des bots ; une recherche déjà commencée se termine. L'ordre des bots tourne pour partager ce budget. Les listes de travail sont réutilisées, les coffres sont réservés brièvement entre bots et les chemins utilisent le budget de navigation existant.
 
 ## Mesures
 
@@ -168,8 +186,13 @@ Plugin d'éditeur `addons/open_esport_config` (onglet « Open Esport » à côt�
 ## Modes de jeu
 
 Menu Multijoueur > page « Mode de jeu » : Battle Royale, Deathmatch, Team Deathmatch, Capture du drapeau, Sabotage, Contrôle, 1 VS 1. Chaque mode a sa taille d'équipe et sa carte
-(`assets/maps/relais.world` pour les deux modes Deathmatch, `drapeau.world`, `sabotage.world`, `controle.world`, `duel.world`, et `frontiere01.world` pour le battle royale ; à copier toutes dans `MAPS_DIR` sur le serveur). Le serveur se lance avec `--mode br|dm|tdm|ctf|sab|ctl|1v1`
+(`assets/maps/relais.world` pour les deux modes Deathmatch, `drapeau.world`, `sabotage.world`, `controle.world`, `duel.world`, et `frontierev3.world` pour le battle royale,
+`frontiere01.world` restant disponible). Le serveur se lance avec `--mode br|dm|tdm|ctf|sab|ctl|1v1`
 (le matchmaking le fait : demande `MM?|version|taille|mode`, conteneur `open-esport-<mode>-<taille>-<port>`). Un seul humain suffit pour démarrer, des bots complètent les équipes.
+
+**Carte en cours et rotation** : panneau Open Esport de Godot, onglet « Cartes en jeu » → `netcode/maps.json`, lu par le matchmaking (`--maps`, relu dès qu'il change).
+Une carte par mode pour tout le monde, ou plusieurs qui se succèdent toutes les X minutes ou heures ; chaque nouveau serveur part sur la carte du moment
+(une salle où l'on attend garde la sienne). Une étape de tournoi peut imposer sa carte (éditeur de tournoi). Le jeu demande sa carte au serveur (`STATUS`, dernier champ) avant de la charger.
 
 | Mode | Équipes | Règles par défaut (réglables : panneau Godot, groupes « Modes de jeu » et « Sabotage ») |
 |---|---|---|
@@ -200,6 +223,39 @@ En Capture du drapeau et en Contrôle, on choisit sa classe avec C. Le Sabotage 
 - la vie (pas le bouclier) remonte seule 5 s après la dernière blessure, 1 PV toutes les 0,3 s ; une élimination rend 50 PV (sans dépasser 100) ;
 - tremplins (`JumpPad` : vol en cloche vers un point, sans correction en l'air) et téléporteurs (`Teleporter` : sortie et direction) sont dans le fichier de carte (format 9) et simulés par `PlayerMovement`, donc prédits par le client ;
 - les bots utilisent une navigation à plusieurs niveaux (`LayeredNav` : sols superposés, escaliers, sauts de rebord, tremplins et téléporteurs) et vont chercher armes, soins et boucliers.
+
+### Légendes (façon de jouer, dans tous les modes)
+
+Une partie se joue soit **classique** (son personnage, sans capacité), soit **avec légendes** (option `--legends` du serveur ; le matchmaking sépare les deux :
+dernier champ `L` de la demande `MM?…`, suffixe `+L` dans la liste des parties en ligne ; en tournoi, chaque étape a son réglage `Legends`).
+Cinq légendes (`Core/Game/Legends.cs`), une tactique (touche A en AZERTY) et un ultime (W) qui se recharge avec le temps :
+
+| Légende | Tactique | Ultime |
+|---|---|---|
+| Vesper (éclaireuse du vide) | traversée du vide : intouchable, plus rapide, sans tirer | faille entre le point de départ et l'arrivée (jusqu'à 75 m), empruntable par tous |
+| Halden (rempart) | dôme qui arrête les balles dans les deux sens | frappe d'obus sur une zone (balise) |
+| Kestrel (artilleuse) | lance-fumigènes, deux charges (la fumée aveugle les bots) | feu roulant : des rangs d'obus avancent sur une bande |
+| Tether (robot éclaireur) | grappin physique (voir plus bas), recharge selon la longueur de corde | canon à tyrolienne : aperçu translucide du câble, le tir le pose, l'ultime ou une arme annule (`ZiplinePlan`, même calcul client/serveur) |
+| Solace (médecin) | drone de soin ; passive : réanimation plus rapide, autonome, derrière un mur | capsule de ravitaillement (balise) |
+
+- **Déplacement partagé** : recharges, grappin, vitesse dans le vide ou pendant la pose d'une faille sont dans `PlayerState` et `LegendSim` (simulés à l'identique
+  par le serveur et la prédiction du client). Les failles et tyrolienne posées sont ajoutées au monde des deux côtés (`StaticWorld.SetRift`, `SetExtraZip`).
+- **Objets** (`GameServer.Legends.cs`) : dômes, fumées, frappes, drones, murs, capsules ; envoyés aux clients proches 20 fois par seconde (`MsgType.Gadgets`).
+  Les cartouches (dôme, fumigène, balises) volent comme des grenades.
+- **Grappin de Tether** (`LegendSim.StepHook` / `StepGrapple`, état `GrapplePhase`) : le crochet vole (70 m/s) et accroche la première surface à moins de
+  21 m (longueur de corde) ; raté, il revient au poignet (recharge courte). Accroché : la corde rentre et tire fort si l'on regarde le point, faiblement
+  sinon : la corde ne rentre plus sous le rayon de balancier (3,5 m) et l'on tourne autour du point. On décolle à l'accroche ; la corde lâche, élan gardé
+  (`PlayerState.Launched` : pas de freinage en l'air jusqu'à l'atterrissage), à l'arrivée en regardant le point, au bout de 5 s, après un quart de tour
+  autour du point (lancer en cloche), au saut (élan bonus juste après l'accroche), accroupi, au tir ou au second appui. Pas de tir accroché.
+  Réticule : cercle bleu quand une surface est à portée. Crochet modélisé (`assets/legends/tether/grapple_hook.glb`) et corde (`GrappleLine`) vus par tous.
+- **Réglages** : tout est dans `balance.json` (`legend.<nom>.*` : recharges, durées, rayons, dégâts, portées…), onglet Réglages du panneau Open Esport (une rubrique par légende).
+- **Modèles** : `assets/legends/<nom>/<nom>.glb`, générés et riggés avec Meshy (un seul matériau : un skin = une autre texture), puis repris dans Blender :
+  doigts ajoutés (trois phalanges par doigt, poids pris sur la main ; noms `LeftHandIndex1`…), taille alignée sur le personnage du kit. Importés vers le squelette
+  humanoïde de Godot (`GeneralSkeleton`) pour rejouer les animations du jeu. Attention, chez Meshy `Spine02` est le bas du dos (carte : Spine → Spine02,
+  Chest → Spine01, UpperChest → Spine) et les pieds sont exclus de « Fix Silhouette » (sinon ils pointent vers le bas).
+  Scripts Blender (via l'extension MCP, port 9876) : `tools/blender/legends/` (doigts et taille, bras FPS, crochet du grappin).
+- **Bras à la première personne** : `<nom>_fps_arms.glb`, les bras de la légende posés sur le squelette des armes FPS (mêmes os et mêmes matrices de liaison que
+  `fps_arms.glb`) ; `WeaponManager.SetArmsLegend` les met sur les armes et sur les mains nues (`FistsViewmodel`).
 
 ### Cartes des modes
 

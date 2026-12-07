@@ -45,6 +45,8 @@ namespace OpenEsport.Server
 			public readonly List<Vec3> Path = new List<Vec3>();
 			public int PathIdx;
 			public Vec3 PathGoal, SteerPoint, LastPos;
+			/// <summary>Point visé dans la zone (gardé tant que le cercle visé ne change pas) et ce cercle (x, z, rayon).</summary>
+			public Vec3 ZoneGoal, ZoneCircle = new Vec3(float.NaN, 0f, 0f);
 			public float RepathTimer, SteerTimer, StuckTimer;
 			public int StuckCount;
 			public bool PathFailed;

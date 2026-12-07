@@ -201,8 +201,16 @@ namespace OpenEsport.Server
 			bool outsideNow = !_zone.Inside(p.State.Pos.X, p.State.Pos.Z);
 			// il part vers la prochaine zone dès qu'elle est annoncée, sans attendre d'être touché ; avec une marge pour ne pas rester au bord
 			if (!outsideNow && dist <= cr * 0.8f) return false;
-			float a = (float)(b.Rng.NextDouble() * Math.PI * 2.0), rr = cr * 0.55f * MathF.Sqrt((float)b.Rng.NextDouble());
-			goal = new Vec3(cx + MathF.Cos(a) * rr, 0, cz + MathF.Sin(a) * rr);
+			// le point visé est tiré une fois par cercle : le retirer à chaque tick relançait sans cesse la recherche de chemin
+			// (lag) et ramenait le bot au début d'un nouveau chemin, ou tout droit vers la zone, à travers les montagnes
+			var c = b.ZoneCircle;
+			if (float.IsNaN(c.X) || MathF.Abs(c.X - cx) > 1f || MathF.Abs(c.Y - cz) > 1f || MathF.Abs(c.Z - cr) > 1f)
+			{
+				float a = (float)(b.Rng.NextDouble() * Math.PI * 2.0), rr = cr * 0.55f * MathF.Sqrt((float)b.Rng.NextDouble());
+				b.ZoneGoal = new Vec3(cx + MathF.Cos(a) * rr, 0, cz + MathF.Sin(a) * rr);
+				b.ZoneCircle = new Vec3(cx, cz, cr);
+			}
+			goal = b.ZoneGoal;
 			return true;
 		}
 

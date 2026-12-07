@@ -14,6 +14,8 @@ namespace OpenEsport.Core
 		public const float Coarse = 5f;
 		/// <summary>En deçà, on cherche d'abord le chemin case par case (plus précis près des obstacles).</summary>
 		private const float ShortTrip = 70f;
+		/// <summary>Limite de la recherche fine pour un trajet court (au-delà, la carte des routes prend le relais).</summary>
+		private const int ShortExpansions = 6000;
 
 		private readonly INav _fine;
 		private readonly float _x0, _z0;
@@ -87,8 +89,11 @@ namespace OpenEsport.Core
 		public bool FindPath(Vec3 from, Vec3 to, List<Vec3> path, int maxExpansions = 40000)
 		{
 			float dx = to.X - from.X, dz = to.Z - from.Z;
-			if (dx * dx + dz * dz < ShortTrip * ShortTrip && _fine.FindPath(from, to, path, maxExpansions)) return true;
-			return Roads(from, to, path) || _fine.FindPath(from, to, path, maxExpansions);
+			bool shortTrip = dx * dx + dz * dz < ShortTrip * ShortTrip;
+			if (shortTrip && _fine.FindPath(from, to, path, Math.Min(maxExpansions, ShortExpansions))) return true;
+			// long trajet : la carte des routes seulement (une recherche fine sur toute la carte échouerait de toute façon, après un long calcul)
+			if (Roads(from, to, path)) return true;
+			return !shortTrip ? false : _fine.FindPath(from, to, path, Math.Min(maxExpansions, ShortExpansions));
 		}
 
 		private int Cell(float x, float z)
@@ -130,11 +135,14 @@ namespace OpenEsport.Core
 			_open.Clear();
 			_g[start] = 0f; _stamp[start] = _run; _parent[start] = -1;
 			_open.Enqueue(start, 0f);
-			bool found = false;
+			// but injoignable (autre îlot, au milieu d'un relief) : on va à la case atteinte la plus proche du but, jamais tout droit vers lui
+			int closest = start; float closestH = float.MaxValue;
 			while (_open.TryDequeue(out int cur, out _))
 			{
-				if (cur == goal) { found = true; break; }
+				if (cur == goal) { closest = goal; break; }
 				int cx = cur % _w, cz = cur / _w;
+				float ch = (cx - gx) * (cx - gx) + (cz - gz) * (cz - gz);
+				if (ch < closestH) { closestH = ch; closest = cur; }
 				byte links = _links[cur];
 				for (int k = 0; k < 8; k++)
 				{
@@ -147,18 +155,19 @@ namespace OpenEsport.Core
 					_open.Enqueue(ni, ng + (hx + hz) + (1.4142f - 2f) * Math.Min(hx, hz));
 				}
 			}
-			if (!found) return false;
+			if (closest == start && start != goal) return false;
 			_pts.Clear();
-			for (int c = goal; c >= 0; c = _parent[c]) _pts.Add(_rep[c]);
+			for (int c = closest; c >= 0; c = _parent[c]) _pts.Add(_rep[c]);
 			_pts.Add(new Vec3(from.X, 0f, from.Z));
 			_pts.Reverse();
-			_pts.Add(new Vec3(to.X, 0f, to.Z));
+			if (closest == goal) _pts.Add(new Vec3(to.X, 0f, to.Z));
 			// tirer au cordeau sur la grille fine : on garde le point le plus lointain encore joignable en ligne droite
 			int i = 0;
 			while (i < _pts.Count - 1)
 			{
-				int j = Math.Min(_pts.Count - 1, i + 40);
-				while (j > i + 1 && !_fine.LineClear(_pts[i], _pts[j])) j--;
+				// du plus loin au plus près, en divisant l'écart par deux : peu de tests même sur un long chemin
+				int j = Math.Min(_pts.Count - 1, i + 32);
+				while (j > i + 1 && !_fine.LineClear(_pts[i], _pts[j])) j = i + (j - i) / 2;
 				path.Add(_pts[j]);
 				i = j;
 			}

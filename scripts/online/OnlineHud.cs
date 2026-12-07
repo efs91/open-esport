@@ -45,12 +45,17 @@ namespace Openesport.Online
 			var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
 			root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 			AddChild(root);
+			_root = root;
+			// au-dessus du HUD : ce qui reste affiché quand le HUD est caché (mort)
+			var deadRoot = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+			deadRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+			AddChild(deadRoot);
 
 			_flash = new ColorRect { Color = new Color(0.8f, 0.05f, 0.05f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
 			_flash.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 			root.AddChild(_flash);
 
-			_status = MakeLabel(root, 22, Colors.White);
+			_status = MakeLabel(root, 16, Colors.White);
 			_status.AnchorLeft = 0; _status.AnchorRight = 1; _status.OffsetTop = 6; _status.OffsetBottom = 34;
 			_status.HorizontalAlignment = HorizontalAlignment.Center;
 
@@ -66,7 +71,7 @@ namespace Openesport.Online
 			_holdRing.OffsetLeft = -40; _holdRing.OffsetRight = 40; _holdRing.OffsetTop = -40; _holdRing.OffsetBottom = 40;
 			root.AddChild(_holdRing);
 
-			_dead = MakeLabel(root, 40, new Color(1f, 0.4f, 0.35f));
+			_dead = MakeLabel(deadRoot, 30, new Color(1f, 0.4f, 0.35f));
 			_dead.AnchorLeft = 0; _dead.AnchorRight = 1; _dead.AnchorTop = 0.35f; _dead.AnchorBottom = 0.35f; _dead.OffsetBottom = 60;
 			_dead.HorizontalAlignment = HorizontalAlignment.Center;
 			_dead.Visible = false;
@@ -318,7 +323,7 @@ namespace Openesport.Online
 		/// <summary>Modes à scores : les scores et le bandeau d'annonce occupent le haut de l'écran, le message d'état passe plus bas.</summary>
 		public void MoveStatusForMode()
 		{
-			_status.AnchorTop = 0.46f; _status.AnchorBottom = 0.46f; _status.OffsetTop = 0; _status.OffsetBottom = 30;
+			_status.AnchorTop = 0.7f; _status.AnchorBottom = 0.7f; _status.OffsetTop = 0; _status.OffsetBottom = 24;
 		}
 
 		/// <summary>Grenade choisie et son nombre (vide : aucune grenade dans le sac).</summary>
@@ -352,6 +357,11 @@ namespace Openesport.Online
 			_vitals.Set(health, shield, tier, usingId, progress);
 			_useBar.Set(usingId, progress);
 		}
+
+		private Control _root;
+
+		/// <summary>Cache tout le HUD (mort) ; le message de mort reste.</summary>
+		public void SetHudHidden(bool hidden) { if (_root != null && _root.Visible == hidden) _root.Visible = !hidden; }
 
 		public void SetDead(bool dead) { _dead.Visible = dead; _dead.Text = I18n.T("ÉLIMINÉ — réapparition…"); }
 
@@ -751,8 +761,10 @@ namespace Openesport.Online
 		{
 			var vp = Size;
 			DrawRect(new Rect2(Vector2.Zero, vp), new Color(0.02f, 0.03f, 0.05f, Loading ? 1f : 0.82f));
-			float side = Mathf.Min(vp.X, vp.Y) * 0.88f;
-			var origin = new Vector2((vp.X - side) / 2f, (vp.Y - side) / 2f + 10f);
+			// écran d'attente : la ligne sous la carte (joueurs, départ dans…) doit rester dans l'écran
+			float reserve = Loading && !string.IsNullOrEmpty(LoadingText) ? 64f : 0f;
+			float side = Mathf.Min(vp.X, vp.Y - reserve) * 0.88f;
+			var origin = new Vector2((vp.X - side) / 2f, (vp.Y - reserve - side) / 2f + 10f);
 			_origin = origin; _side = side;
 			if (Tex != null) DrawTextureRect(Tex, new Rect2(origin, new Vector2(side, side)), false);
 			DrawRect(new Rect2(origin, new Vector2(side, side)), new Color(1, 1, 1, 0.9f), false, 3f);
@@ -788,7 +800,7 @@ namespace Openesport.Online
 			string title = Loading ? (ShowFlight ? I18n.T("CHARGEMENT  —  trajectoire de l'avion en jaune, vous êtes dessus") : I18n.T("CHARGEMENT  —  la carte de la partie")) : I18n.T("CARTE   (M pour fermer)");
 			DrawString(ThemeDB.FallbackFont, new Vector2(origin.X, origin.Y - 8), title, HorizontalAlignment.Left, -1, 17, Colors.White);
 			if (Loading && !string.IsNullOrEmpty(LoadingText))
-				DrawString(ThemeDB.FallbackFont, new Vector2(origin.X, origin.Y + side + 28), LoadingText, HorizontalAlignment.Left, -1, 20, new Color(1f, 0.93f, 0.55f));
+				DrawString(ThemeDB.FallbackFont, new Vector2(origin.X, origin.Y + side + 30), LoadingText, HorizontalAlignment.Left, side, 18, new Color(1f, 0.93f, 0.55f));
 			DrawLegend(origin, side, vp);
 		}
 

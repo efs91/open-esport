@@ -283,6 +283,7 @@ public partial class WeaponManager : Node3D
 		}
 
 		_switching = true;
+		_queuedShotMs = 0;
 		_ads = false;
 		if (Openesport.Utils.GameSettings.Aim == Openesport.Utils.AimMode.Switch) _aimWanted = false;     // « basculer » : changer d'arme sort de la visée
 		_isReloading = false;
@@ -296,7 +297,12 @@ public partial class WeaponManager : Node3D
 		};
 
 		if (_stateMachine != null)
-			_stateMachine.Travel("hide");
+		{
+			// en plein rechargement (ou tir, coup) : l'arbre d'animation n'a de passage vers « hide » que depuis « idle », Travel attendrait la fin
+			// du rechargement ; on range l'arme tout de suite (le serveur a déjà arrêté le rechargement)
+			if (_stateMachine.GetCurrentNode() == "idle") _stateMachine.Travel("hide");
+			else _stateMachine.Start("hide");
+		}
 		else
 			FinishHide();
 	}
@@ -774,12 +780,48 @@ public partial class WeaponManager : Node3D
 		else if (_isAuto && _weaponDef != null && Time.GetTicksMsec() - _firePressedMs < _weaponDef.TapSeconds * 1000f)
 			return;
 
+		// arme semi-automatique : un clic plus rapide que la cadence ne tire pas (ni animation, ni son), comme sur le serveur ; un clic
+		// juste un peu en avance (SemiClickBuffer) part dès que l'arme est prête, comme le coup que le serveur garde en attente
+		if (!_isAuto && !_wasShooting && interval > 0f && LastFireMs > 0)
+		{
+			ulong since = Time.GetTicksMsec() - LastFireMs;
+			if (since < interval)
+			{
+				_wasShooting = true;
+				if (interval - since <= SemiClickBufferMs) _queuedShotMs = LastFireMs + (ulong)interval;
+				return;
+			}
+		}
+
 		// Pour les armes automatiques, on tire tant que le bouton est maintenu
 		// Pour les armes semi-automatiques, on ne tire qu'une fois par appui
 		if (_isAuto || !_wasShooting)
 		{
-			_canShoot = false;
 			_wasShooting = true;
+			FireOnce(interval);
+		}
+	}
+
+	/// <summary>Avance tolérée sur la cadence d'une arme semi-automatique (ms), comme GameServer.SemiClickBuffer.</summary>
+	private const float SemiClickBufferMs = 250f;
+	/// <summary>Coup d'une arme semi-automatique cliqué un peu trop tôt : il part à cet instant (Time.GetTicksMsec), 0 s'il n'y en a pas.</summary>
+	private ulong _queuedShotMs;
+
+	/// <summary>Le coup en attente part dès que la cadence le permet (s'il est encore possible : même arme, prête, pas en rechargement).</summary>
+	private void FireQueuedShot()
+	{
+		if (_queuedShotMs == 0 || Time.GetTicksMsec() < _queuedShotMs) return;
+		_queuedShotMs = 0;
+		if (_weapon == null || _switching || _isReloading || _isAuto || _isMelee || (_maxMagazine > 0 && _magazine <= 0) || !IsGameplayInputActive() || _fireBlocked) return;
+		float interval = _weaponDef != null && _weaponDef.RoundsPerMinute > 0 ? 60000f / _weaponDef.RoundsPerMinute : 0f;
+		FireOnce(interval);
+	}
+
+	/// <summary>Un coup : animation (et son des bras), recul ; hors ligne, la balle et le chargeur.</summary>
+	private void FireOnce(float interval)
+	{
+		{
+			_canShoot = false;
 			ulong now = Time.GetTicksMsec();
 			// rafale tenue : on avance d'un intervalle exact (pas de dérive due aux images), sinon on repart de maintenant
 			LastFireMs = Online && _isAuto && interval > 0f && LastFireMs > 0 && now - LastFireMs < interval * 2f ? LastFireMs + (ulong)interval : now;
@@ -1025,6 +1067,7 @@ public partial class WeaponManager : Node3D
 			_fists.Attacking = _weapon == null && !_usingSupply && _bombHeld == null && _holdingFire; // à mains nues, tenir le clic = boxer (pas avec la bombe en main : le clic la pose)
 		}
 
+		FireQueuedShot();
 		if (_weapon != null && !_switching)
 		{
 			// en ligne : le serveur recharge, on le montre dès que l'arme est prête à jouer l'animation
@@ -1034,7 +1077,8 @@ public partial class WeaponManager : Node3D
 				BeginReload(Mathf.Max(1, GetReserve(CurrentAmmoType())));
 			}
 			// chargeur vide en tenant la détente (même en pleine rafale) : le rechargement part tout seul
-			if (_holdingFire && !_isMelee && !_isReloading && _maxMagazine > 0 && _magazine <= 0 && IsReadyForAction() && GetReserve(CurrentAmmoType()) > 0)
+			// (hors ligne, sans même tirer : une arme vide qu'on sort se recharge seule ; en ligne, c'est le serveur qui le fait)
+			if ((_holdingFire || !Online) && !_isMelee && !_isReloading && _maxMagazine > 0 && _magazine <= 0 && IsReadyForAction() && GetReserve(CurrentAmmoType()) > 0)
 				Reload();
 			// visée demandée pendant le rechargement : elle reprend dès que l'arme est prête
 			if (_aimWanted && !_ads && !_isMelee && !_isReloading && IsReadyForAction() && IsGameplayInputActive())

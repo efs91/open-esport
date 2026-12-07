@@ -258,6 +258,16 @@ namespace Openesport.Online
 		public string Host { get; set; } = "";
 		public int Port { get; set; }
 	}
+	/// <summary>Inscrits absents d'une partie après l'attente du départ (vu par l'organisateur). <see cref="Started"/> : la partie s'est jouée sans eux ; sinon elle est annulée.</summary>
+	public sealed class NoShowDto
+	{
+		public string Key { get; set; } = "";
+		public string Match { get; set; } = "";
+		public int Race { get; set; }
+		public int Lobby { get; set; }
+		public bool Started { get; set; }
+		public List<string> Players { get; set; } = new List<string>();
+	}
 	public sealed class ChatLineDto { public long Id { get; set; } public long At { get; set; } public string Login { get; set; } = ""; public string Text { get; set; } = ""; }
 	/// <summary>Le lobby d'un tournoi : détail (règles, classement provisoire, déroulé), parties en cours, tchat, présents, observateurs.</summary>
 	public sealed class TournamentLobbyDto
@@ -269,6 +279,7 @@ namespace Openesport.Online
 		public List<string> Observers { get; set; } = new List<string>();
 		public bool Observer { get; set; }
 		public bool CanChat { get; set; }
+		public List<NoShowDto> NoShows { get; set; }
 	}
 
 	public sealed class TournamentsDto
@@ -407,9 +418,9 @@ namespace Openesport.Online
 		}
 
 		/// <summary>join, leave, checkin ; start, cancel, opencheckin et openlobby (organisateur) ; invite et kick (chef d'équipe, <paramref name="login"/>) ; accept et decline (invité, <paramref name="reference"/> : l'équipe).</summary>
-		public static async Task<string> TournamentActionAsync(long id, string action, string login = null, int reference = 0)
+		public static async Task<string> TournamentActionAsync(long id, string action, string login = null, int reference = 0, string key = null)
 		{
-			var (code, body) = await AccountClient.SendAsync(HttpMethod.Post, $"/api/tournaments/{id}/{action}", new { login, reference });
+			var (code, body) = await AccountClient.SendAsync(HttpMethod.Post, $"/api/tournaments/{id}/{action}", new { login, reference, key });
 			if (code == 200 && action == "checkin") SoundBank.PlayUi("tournoi_checkin");
 			if (code != 200) SoundBank.PlayUi("ui_erreur", -4f);
 			return code == 200 ? null : AccountClient.ErrorOf(code, body);

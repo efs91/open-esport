@@ -18,6 +18,7 @@ namespace Openesport.Utils
 			"Service de comptes injoignable : réessaie dans un instant.",
 			"Session invalide : reconnecte-toi.",
 			"Ce compte est déjà connecté.",
+			"Adversaire absent : retour au lobby du tournoi.",
 
 			// matchmaking
 			"Demande invalide",

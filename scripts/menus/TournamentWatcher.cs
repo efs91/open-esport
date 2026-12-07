@@ -8,9 +8,9 @@ namespace Openesport.Menus
 {
 	/// <summary>
 	/// Toujours actif, en menu comme en partie : tient la liste des tournois à jour (toutes les 3 s, le service ne répond en entier que si quelque chose a changé)
-	/// et emmène les inscrits au lobby de leur tournoi dès qu'il ouvre : 3 minutes avant le départ, ou quand l'organisateur l'ouvre, ou tout de suite si l'heure
-	/// est passée sans que le tournoi soit lancé. En partie, un bandeau prévient 30 s avant : on peut alors se désinscrire
-	/// et continuer sa partie, ou partir tout de suite. Après une partie de tournoi (jouée ou regardée), il ramène au lobby du tournoi.
+	/// et propose aux inscrits de rejoindre le lobby de leur tournoi dès qu'il ouvre : 3 minutes avant le départ, ou quand l'organisateur l'ouvre, ou tout de suite
+	/// si l'heure est passée sans que le tournoi soit lancé. Un bandeau demande d'abord (au menu comme en partie) : rejoindre, ou se désinscrire ;
+	/// sans réponse au bout de 30 s, on y va. Après une partie de tournoi (jouée ou regardée), il ramène au lobby du tournoi.
 	/// </summary>
 	public partial class TournamentWatcher : Node
 	{
@@ -40,7 +40,7 @@ namespace Openesport.Menus
 		private CanvasLayer _banner;
 		private Label _bannerText;
 		private long _bannerFor;
-		private bool _bannerRunning;
+		private bool _bannerRunning, _bannerInGame;
 
 		public override void _Ready()
 		{
@@ -114,16 +114,24 @@ namespace Openesport.Menus
 			if (next == null) { HideBanner(); return; }
 			if (!InGame)
 			{
-				HideBanner();
-				if (next.State == "open" && now < next.LobbyAt) return;
-				Handled(next.Id);
-				if (TournamentLobbyScreen.OpenId != next.Id && !Launching) { Openesport.Online.SoundBank.PlayUi("tournoi_lobby"); TournamentLobbyScreen.Open(this, next.Id); }
+				// au menu : à l'ouverture du lobby (ou tournoi lancé), on demande d'abord : rejoindre ou se désinscrire, 30 s pour répondre, puis on y va
+				if (next.State == "open" && now < next.LobbyAt) { HideBanner(); return; }
+				if (TournamentLobbyScreen.OpenId == next.Id) { Handled(next.Id); HideBanner(); return; }
+				if (Launching) return;
+				if (!_deadline.TryGetValue(next.Id, out long menuDeadline) || _bannerInGame)
+				{
+					_deadline[next.Id] = menuDeadline = now + WarnSeconds;
+					Openesport.Online.SoundBank.PlayUi("tournoi_lobby");
+				}
+				ShowBanner(next, Math.Max(0, menuDeadline - now), next.StartAt - now);
+				if (menuDeadline - now > 0) return;
+				Join(next.Id);
 				return;
 			}
 			// déjà dans une partie (ou en observateur) de ce tournoi : on reviendra au lobby à la fin
 			if (ReturnToLobby == next.Id) { Handled(next.Id); HideBanner(); return; }
 			// en partie : préavis de 30 s (à compter de l'ouverture prévue, ou du moment où on apprend l'ouverture ou le rappel), puis départ vers le lobby
-			if (!_deadline.TryGetValue(next.Id, out long deadline))
+			if (!_deadline.TryGetValue(next.Id, out long deadline) || !_bannerInGame && _banner != null)
 			{
 				_deadline[next.Id] = deadline = Math.Max(next.State == "open" ? next.LobbyAt : 0, now + WarnSeconds);
 				Openesport.Online.SoundBank.PlayUi("tournoi_rappel");      // le bandeau apparaît en partie
@@ -150,7 +158,14 @@ namespace Openesport.Menus
 		private void ShowBanner(GameTournamentDto g, long moveIn, long left)
 		{
 			bool running = g.State == "running";
-			if (_banner == null || !IsInstanceValid(_banner) || _bannerFor != g.Id || _bannerRunning != running) BuildBanner(g);
+			if (_banner == null || !IsInstanceValid(_banner) || _bannerFor != g.Id || _bannerRunning != running || _bannerInGame != InGame) BuildBanner(g);
+			if (!InGame)
+			{
+				_bannerText.Text = running
+					? I18n.T("« {0} » a commencé : rejoins le lobby du tournoi. Tu y vas dans {1} s.", g.Title, moveIn)
+					: I18n.T("« {0} » débute : rejoins le lobby du tournoi ou désinscris-toi. Tu y vas dans {1} s.", g.Title, moveIn);
+				return;
+			}
 			_bannerText.Text = running
 				? I18n.T("« {0} » est en cours : l'organisateur te rappelle au lobby du tournoi. Tu le rejoins dans {1} s (ta partie sera quittée).", g.Title, moveIn)
 				: left > 0 && left <= MoveSeconds + WarnSeconds
@@ -163,6 +178,7 @@ namespace Openesport.Menus
 			HideBanner();
 			_bannerFor = g.Id;
 			_bannerRunning = g.State == "running";
+			_bannerInGame = InGame;
 			long id = g.Id;
 			_banner = new CanvasLayer { Layer = 120, ProcessMode = ProcessModeEnum.Always };
 			var box = new VBoxContainer { Theme = MenuStyle.SharedTheme };
@@ -174,9 +190,10 @@ namespace Openesport.Menus
 			var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 			row.AddThemeConstantOverride("separation", 10);
 			// tournoi en cours : on ne se désinscrit plus, on peut seulement rester (jusqu'au prochain rappel)
-			var stay = new Button { Text = _bannerRunning ? I18n.T("Rester dans ma partie (F8)") : I18n.T("Me désinscrire et continuer ma partie (F8)") };
+			var stay = new Button { Text = !_bannerInGame ? (_bannerRunning ? I18n.T("Plus tard (F8)") : I18n.T("Me désinscrire (F8)"))
+				: _bannerRunning ? I18n.T("Rester dans ma partie (F8)") : I18n.T("Me désinscrire et continuer ma partie (F8)") };
 			stay.Pressed += () => Stay(id);
-			var go = new Button { Text = I18n.T("Y aller maintenant (F9)") };
+			var go = new Button { Text = _bannerInGame ? I18n.T("Y aller maintenant (F9)") : I18n.T("Rejoindre (F9)") };
 			go.Pressed += () => GoNow(id);
 			row.AddChild(stay);
 			row.AddChild(go);
@@ -211,8 +228,17 @@ namespace Openesport.Menus
 			RefreshNow();
 		}
 
+		/// <summary>Au menu : direction le lobby du tournoi.</summary>
+		private void Join(long id)
+		{
+			HideBanner();
+			Handled(id);
+			if (TournamentLobbyScreen.OpenId != id) TournamentLobbyScreen.Open(this, id);
+		}
+
 		private void GoNow(long id)
 		{
+			if (!InGame) { Join(id); return; }
 			HideBanner();
 			Handled(id);
 			ReturnToLobby = id;
@@ -222,7 +248,7 @@ namespace Openesport.Menus
 		private void HideBanner()
 		{
 			if (_banner != null && IsInstanceValid(_banner)) _banner.QueueFree();
-			_banner = null; _bannerText = null; _bannerFor = 0; _bannerRunning = false;
+			_banner = null; _bannerText = null; _bannerFor = 0; _bannerRunning = _bannerInGame = false;
 		}
 
 		private static string Clock(long seconds) { seconds = Math.Max(0, seconds); return $"{seconds / 60}:{seconds % 60:00}"; }

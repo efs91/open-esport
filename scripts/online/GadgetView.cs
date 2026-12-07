@@ -190,8 +190,8 @@ namespace Openesport.Online
 				case GadgetKind.Strike:
 				case GadgetKind.Barrage:
 					// les obus tombent : la zone s'allume
-					if (e.Node.GetNodeOrNull<MeshInstance3D>("Sol") is { MaterialOverride: StandardMaterial3D m })
-						m.AlbedoColor = m.AlbedoColor with { A = e.Info.Value > 0 ? 0.38f : 0.16f };
+					if (e.Node.GetNodeOrNull<Decal>("Sol") is { } sol)
+						sol.Modulate = sol.Modulate with { A = e.Info.Value > 0 ? 1f : 0.6f };
 					break;
 				case GadgetKind.HealDrone:
 					if (e.Node is Hover hover) hover.Base = V(e.Info.Pos);
@@ -286,14 +286,13 @@ void fragment() {
 			return root;
 		}
 
-		/// <summary>Zone bombardée : disque rouge au sol (orange si elle est à notre équipe) et colonne de fumée sur la balise.</summary>
+		/// <summary>Zone bombardée : disque rouge projeté au sol (suit le relief ; orange si elle est à notre équipe) et colonne de fumée sur la balise.</summary>
 		private Node3D Zone(Vector3 at, float radius, byte team)
 		{
 			var col = team == MyTeam ? new Color(1f, 0.55f, 0.15f) : new Color(1f, 0.15f, 0.12f);
 			var root = new Node3D { Name = "Frappe", Position = at };
-			var disc = new MeshInstance3D { Name = "Sol", Mesh = new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = 0.05f, RadialSegments = 48 }, MaterialOverride = Glow(col, 1.2f, 0.16f), Position = Vector3.Up * 0.1f };
-			root.AddChild(disc);
-			root.AddChild(new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = radius - 0.25f, OuterRadius = radius, Rings = 64, RingSegments = 6 }, MaterialOverride = Glow(col, 2.5f), Position = Vector3.Up * 0.15f });
+			_discTex ??= MarkTexture(true);
+			root.AddChild(GroundMark(_discTex, new Vector3(radius * 2f, Mathf.Max(10f, radius * 1.5f), radius * 2f), col));
 			root.AddChild(Beacon(col));
 			return root;
 		}
@@ -303,15 +302,39 @@ void fragment() {
 			var col = team == MyTeam ? new Color(1f, 0.55f, 0.15f) : new Color(1f, 0.15f, 0.12f);
 			var root = new Node3D { Name = "FeuRoulant", Position = from };
 			var d = to - from; d.Y = 0;
-			float len = d.Length();
-			var mid = new Node3D { Position = d * 0.5f };
-			if (len > 0.1f) mid.LookAtFromPosition(mid.Position, mid.Position + d, Vector3.Up);
-			mid.AddChild(new MeshInstance3D { Name = "Sol", Mesh = new BoxMesh { Size = new Vector3(half * 2f, 0.05f, len) }, MaterialOverride = Glow(col, 1.2f, 0.16f), Position = Vector3.Up * 0.1f });
-			root.AddChild(mid);
-			// le nœud « Sol » doit être un enfant direct pour Update : on le ramène à la racine
-			var sol = mid.GetNode<MeshInstance3D>("Sol"); mid.RemoveChild(sol); sol.Transform = mid.Transform * sol.Transform; root.AddChild(sol);
+			float len = Mathf.Max(d.Length(), 0.5f);
+			_bandTex ??= MarkTexture(false);
+			var sol = GroundMark(_bandTex, new Vector3(half * 2f, Mathf.Max(10f, len * 0.5f), len), col);
+			sol.Position = d * 0.5f + Vector3.Up * ((to.Y - from.Y) * 0.5f);
+			if (d.Length() > 0.1f) sol.Rotation = new Vector3(0f, Mathf.Atan2(d.X, d.Z), 0f);
+			root.AddChild(sol);
 			root.AddChild(Beacon(col));
 			return root;
+		}
+
+		private static ImageTexture _discTex, _bandTex;
+
+		/// <summary>Marque projetée sur le sol (décalque) : épouse le relief au lieu de flotter.</summary>
+		private static Decal GroundMark(Texture2D tex, Vector3 size, Color col) => new Decal
+		{
+			Name = "Sol", TextureAlbedo = tex, TextureEmission = tex, EmissionEnergy = 1.5f, Size = size,
+			Modulate = col with { A = 0.6f }, CullMask = 1, UpperFade = 0.15f, LowerFade = 0.15f,
+		};
+
+		/// <summary>Texture blanche : intérieur translucide et bord plein (disque ou rectangle).</summary>
+		private static ImageTexture MarkTexture(bool disc)
+		{
+			const int n = 128;
+			var img = Image.CreateEmpty(n, n, false, Image.Format.Rgba8);
+			for (int y = 0; y < n; y++)
+				for (int x = 0; x < n; x++)
+				{
+					float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f;
+					float r = disc ? Mathf.Sqrt(u * u + v * v) : Mathf.Max(Mathf.Abs(u), Mathf.Abs(v));
+					float a = r > 1f ? 0f : r > 0.94f ? 1f : 0.35f;
+					img.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+				}
+			return ImageTexture.CreateFromImage(img);
 		}
 
 		/// <summary>Balise : un petit cylindre qui clignote et une colonne de fumée colorée.</summary>

@@ -21,6 +21,7 @@ const CLIPS := {
 	"Freehang Climb": ["climb", false, "rise"],
 	"Idle Crouching": ["crouch_idle", true, ""],
 	"Crouch Walking": ["crouch_walk", true, "linear"],
+	"Dying Backwards": ["death", false, ""],
 }
 
 # Le squelette du personnage est en pose en T comme celui de Mixamo (réglage « Fix Silhouette » de l'import du modèle) :

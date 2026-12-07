@@ -28,7 +28,7 @@ namespace Openesport.EditorTools
 			AddChild(new Label { Text = "Serveur de matchmaking que le jeu contacte (adresse publique du serveur en ligne)." });
 			var row = new HBoxContainer();
 			row.AddChild(new Label { Text = "Adresse / IP :" });
-			_host = new LineEdit { Text = host, CustomMinimumSize = new Vector2(240, 0), PlaceholderText = "ex. openesport.cosludia.fr" };
+			_host = new LineEdit { Text = host, CustomMinimumSize = new Vector2(240, 0), PlaceholderText = "ex. efs91.fr" };
 			row.AddChild(_host);
 			row.AddChild(new Label { Text = "  Port UDP :" });
 			_port = new SpinBox { MinValue = 1, MaxValue = 65535, Value = port };
@@ -36,15 +36,15 @@ namespace Openesport.EditorTools
 			AddChild(row);
 
 			AddChild(new Label { Text = "Service de comptes (connexion, profil, classements). Vide : http://<adresse ci-dessus>:27090 ; en ligne, préférer une adresse https://." });
-			_accounts = new LineEdit { Text = accounts, CustomMinimumSize = new Vector2(420, 0), PlaceholderText = "ex. https://comptes.mon-domaine.fr" };
+			_accounts = new LineEdit { Text = accounts, CustomMinimumSize = new Vector2(420, 0), PlaceholderText = "ex. https://open-esport.efs91.fr" };
 			AddChild(_accounts);
 
 			var buttons = new HBoxContainer();
 			var save = new Button { Text = "Enregistrer" };
 			save.Pressed += Save;
 			buttons.AddChild(save);
-			var online = new Button { Text = "Serveur en ligne (openesport.cosludia.fr)" };
-			online.Pressed += () => { _host.Text = "openesport.cosludia.fr"; _port.Value = 27000; _accounts.Text = ""; Save(); };
+			var online = new Button { Text = "Serveur en ligne (efs91.fr)" };
+			online.Pressed += () => { _host.Text = "efs91.fr"; _port.Value = 27000; _accounts.Text = "https://open-esport.efs91.fr"; Save(); };
 			buttons.AddChild(online);
 			var local = new Button { Text = "Local (127.0.0.1)" };
 			local.Pressed += () => { _host.Text = "127.0.0.1"; _port.Value = 27000; _accounts.Text = ""; Save(); };

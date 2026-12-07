@@ -9,8 +9,8 @@
     "perMinute": 30
   },
   "levels": {
-    "first": 400,
-    "step": 361,
+    "first": 4000,
+    "step": 298,
     "plateau": 58,
     "max": 0
   },

@@ -141,7 +141,6 @@ namespace Openesport.Online
 			_worldCollision = world;
 			BindWindows(worldRoot);
 			Client = resume ?? new GameClient(world, checksum, updateTimeMs: 1);
-			_motionTrace = MotionTrace.Open(Client);
 			_shotCollision = new ShotCollision(world) { Gadgets = Client.Gadgets };
 			_rockImpactGeometry = RockImpactGeometry.Load(worldPath);
 			_shotImpacts = new ShotImpacts { Name = "ImpactsDeBalles", Collision = _shotCollision };
@@ -239,7 +238,6 @@ namespace Openesport.Online
 
 		public override void _ExitTree()
 		{
-			_motionTrace?.Dispose();
 			if (_handedOver) return;      // la connexion et les réglages globaux appartiennent désormais à la nouvelle scène
 			// départ volontaire (encore connecté) ou retour refusé : pas de reprise. Coupure réseau : la reprise reste possible.
 			if (Client != null && (Client.State == NetState.Playing || Client.State == NetState.Failed)) MatchSettings.ForgetMatch();
@@ -565,7 +563,7 @@ namespace Openesport.Online
 				_weapons.SetServerState(Client.Magazine, Client.Reloading);
 			_hud.SetVitals(Client.Health, Client.Shield, Client.ShieldTier, Client.UsingItem, Client.UseProgress);
 			string respawnHint = UpdateRespawn();
-			_hud.SetHint(VehicleHint() ?? respawnHint ?? (Client.Match.CanRevive ? (Client.Match.Revive > 0 ? I18n.T("Réanimation…") : I18n.T("Maintenir E : réanimer ton coéquipier")) : Client.Predicted.Stance == Stance.Climbing ? I18n.T("Escalade…") : Client.Predicted.Stance == Stance.Zipping ? I18n.T("Saut : se décrocher   —   tu peux tirer") : Client.ZiplineInReach ? I18n.T("E : prendre la tyrolienne") : _windowHint ?? BombHint()));
+			_hud.SetHint(VehicleHint() ?? respawnHint ?? (Client.Match.CanRevive ? (Client.Match.Revive > 0 ? I18n.T("Réanimation…") : I18n.T("Maintenir {0} : réanimer ton coéquipier", GameSettings.KeyOf(InputManager.Actions.INTERACT))) : Client.Predicted.Stance == Stance.Climbing ? I18n.T("Escalade…") : Client.Predicted.Stance == Stance.Zipping ? I18n.T("Saut : se décrocher   —   tu peux tirer") : Client.ZiplineInReach ? I18n.T("{0} : prendre la tyrolienne", GameSettings.KeyOf(InputManager.Actions.INTERACT)) : _windowHint ?? BombHint()));
 			_weapons.SetUsingSupply(Client.UsingItem == 0 ? null : ItemDefs.Get(Client.UsingItem)?.Name);
 			if (active && Client.Mode.Ride(Client.PlayerId,out _) == null) HandleSupplyKeys(); else if (_radial.IsOpen) _radial.Close();
 			UpdatePings();
@@ -616,7 +614,7 @@ namespace Openesport.Online
 				owned.Add(it.id);
 				slices.Add(new RadialMenu.Slice { Label = it.name, Detail = $"x{count}", Icon = ItemIcons.Get(ItemDefs.Get(it.id)?.Name), Color = it.color, Enabled = count > 0 && Consumables.Useful(it.id, Client.Health, Client.Shield, Client.ShieldTier) });
 			}
-			if (slices.Count == 0) { _hud.SetStatus(I18n.T("Aucun soin ni bouclier dans le sac")); return; }
+			if (slices.Count == 0) { _hud.SetStatus(I18n.T("Aucun soin ni bouclier dans le sac"), 1.5f); return; }
 			_radial.OnChoose = (i, click) => Client.SendCommand(CommandType.UseItem, owned[i]);
 			_radialKind = 1; _radialAction = InputManager.Actions.USE_HEAL;
 			_radial.Open(I18n.T("SOINS"), I18n.T("relâche pour utiliser"), slices);
@@ -635,7 +633,7 @@ namespace Openesport.Online
 				owned.Add(i);
 				slices.Add(new RadialMenu.Slice { Label = char.ToUpper(I18n.T(GrenadeNames[i])[0]) + I18n.T(GrenadeNames[i]).Substring(1), Detail = $"x{count}", Icon = ItemIcons.Get(ItemDefs.Get(GrenadeOrder[i])?.Name), Color = colors[i], Enabled = count > 0 });
 			}
-			if (slices.Count == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac")); return; }
+			if (slices.Count == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac"), 1.5f); return; }
 			_radial.OnChoose = (i, click) =>
 			{
 				_grenadePick = GrenadeOrder[owned[i]];
@@ -757,7 +755,7 @@ namespace Openesport.Online
 		/// <summary>Le porteur de la bombe : ce qu'il doit faire pour la poser (la sortir, rejoindre un site, cliquer) ; un défenseur près de la bombe posée : la désamorcer.</summary>
 		private string BombHint()
 		{
-			if (CanDefuse()) return Client.Mode.Action == 2 ? "" : I18n.T("Maintiens E : désamorcer la bombe");      // pendant le désamorçage, la barre de progression suffit
+			if (CanDefuse()) return Client.Mode.Action == 2 ? "" : I18n.T("Maintiens {0} : désamorcer la bombe", GameSettings.KeyOf(InputManager.Actions.INTERACT));      // pendant le désamorçage, la barre de progression suffit
 			if (!Client.ModeKnown || Client.Mode.Mode != GameMode.Sabotage || Client.Mode.Stage != (byte)SabotageStage.Round || !Client.Alive || Client.Inventory.CountOf(ItemIds.Bomb) == 0) return "";
 			bool onSite = false;
 			if (_worldCollision != null)
@@ -774,14 +772,14 @@ namespace Openesport.Online
 		{
 			if (_inventory.GrenadeInHand != 0) { Client.SendCommand(CommandType.EquipGrenade, 0); return; }
 			byte id = CurrentGrenade();                       // la grenade choisie, sinon la première qu'on possède (la seule, le plus souvent)
-			if (id == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac")); SoundBank.Play(this, "ui_erreur", null, -4f, 0f); return; }
+			if (id == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac"), 1.5f); SoundBank.Play(this, "ui_erreur", null, -4f, 0f); return; }
 			Client.SendCommand(CommandType.EquipGrenade, id);
 		}
 
 		private void ThrowGrenade()
 		{
 			byte id = CurrentGrenade();
-			if (id == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac")); SoundBank.Play(this, "ui_erreur", null, -4f, 0f); return; }
+			if (id == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac"), 1.5f); SoundBank.Play(this, "ui_erreur", null, -4f, 0f); return; }
 			Client.SendCommand(CommandType.ThrowGrenade, id);
 			SoundBank.Play(this, "grenade_lancer");
 		}
@@ -808,8 +806,8 @@ namespace Openesport.Online
 			byte id = onFoot ? CurrentGrenade() : (byte)0;
 			string name = id == 0 ? "" : I18n.T(GrenadeNames[System.Array.IndexOf(GrenadeOrder, id)]);
 			_hud.SetGrenade(id == 0 ? "" : _inventory.GrenadeInHand != 0
-				? I18n.T("Grenade {0} x{1} en main   —   clic gauche : lancer   [G] ranger   [V] changer", name, Client.Inventory.CountOf(id))
-				: I18n.T("Grenade {0} x{1}   —   [G] la sortir   (maintenir G : menu)", name, Client.Inventory.CountOf(id)));
+				? I18n.T("Grenade {0} x{1} en main   —   clic gauche : lancer   [{2}] ranger   [{3}] changer", name, Client.Inventory.CountOf(id), GameSettings.KeyOf(InputManager.Actions.GRENADE_MENU), GameSettings.KeyOf(InputManager.Actions.NEXT_GRENADE))
+				: I18n.T("Grenade {0} x{1}   —   [{2}] la sortir   (maintenir {2} : menu)", name, Client.Inventory.CountOf(id), GameSettings.KeyOf(InputManager.Actions.GRENADE_MENU)));
 			// la trajectoire s'affiche tant qu'une grenade est en main
 			var cam = _head?.GetNodeOrNull<Camera3D>("Camera");
 			_preview.Refresh(cam, new Vector3(Client.Predicted.Vel.X, 0f, Client.Predicted.Vel.Z), _inventory.GrenadeInHand, _worldCollision, onFoot && Client.Alive && !_radial.IsOpen);
@@ -823,11 +821,11 @@ namespace Openesport.Online
 			float needShield = shields && maxShield > 0f ? maxShield - Client.Shield : 0f;
 			if (needHealth <= 0.5f && needShield <= 0.5f)
 			{
-				_hud.SetStatus(heals && shields ? I18n.T("Vie et bouclier déjà pleins") : heals ? I18n.T("Vie déjà pleine") : maxShield <= 0f ? I18n.T("Pas de bouclier équipé") : I18n.T("Bouclier déjà plein"));
+				_hud.SetStatus(heals && shields ? I18n.T("Vie et bouclier déjà pleins") : heals ? I18n.T("Vie déjà pleine") : maxShield <= 0f ? I18n.T("Pas de bouclier équipé") : I18n.T("Bouclier déjà plein"), 1.5f);
 				return;
 			}
 			bool haveSmall = Client.Inventory.CountOf(small) > 0, haveBig = Client.Inventory.CountOf(big) > 0;
-			if (!haveSmall && !haveBig) { _hud.SetStatus(I18n.T("Aucun objet de ce type dans le sac")); return; }
+			if (!haveSmall && !haveBig) { _hud.SetStatus(I18n.T("Aucun objet de ce type dans le sac"), 1.5f); return; }
 			float need = Mathf.Max(needHealth, needShield);
 			byte pick = haveBig && (!haveSmall || need > 50f) ? big : small;      // le petit tant qu'il suffit, le grand pour un gros manque
 			Client.SendCommand(CommandType.UseItem, pick);
@@ -998,8 +996,8 @@ namespace Openesport.Online
 			if (best == PlayerInput.NoTarget && aimedPane >= 0)
 			{
 				var window = _worldCollision.Windows[aimedPane];
-				string action = window.Health < window.Capacity ? I18n.T("Maintenir E · Réparer") :
-					window.Reinforced ? I18n.T("Vitre renforcée") : I18n.T("Maintenir E · Renforcer");
+				string action = window.Health < window.Capacity ? I18n.T("Maintenir {0} · Réparer", GameSettings.KeyOf(InputManager.Actions.INTERACT)) :
+					window.Reinforced ? I18n.T("Vitre renforcée") : I18n.T("Maintenir {0} · Renforcer", GameSettings.KeyOf(InputManager.Actions.INTERACT));
 				_windowHint = $"{action}   {window.Health}/{window.Capacity} PV";
 				return window.ActionTarget(aimedPane);
 			}
@@ -1096,7 +1094,7 @@ namespace Openesport.Online
 		{
 			var cam = _head?.GetNodeOrNull<Camera3D>("Camera");
 			// canon à tyrolienne en main : aperçu du câble (même calcul que le serveur), le clic le pose au lieu de tirer
-			_weapons.FireBlocked = st.UltAiming;
+			_weapons.FireBlocked = st.UltAiming || !Client.Alive;      // mort : plus aucun tir, même pas l'animation ni le son
 			if (st.UltAiming && cam != null && _worldCollision != null)
 			{
 				var f0 = -cam.GlobalBasis.Z;
@@ -1120,6 +1118,7 @@ namespace Openesport.Online
 			bool royale = Client.MatchKnown;
 			_hud.SetLegend(_mapName, royale && !Client.ModeKnown);      // avion et zone : battle royale seulement
 			bool plane = st.Stance == Stance.Plane, dive = st.Stance == Stance.Diving, down = st.Stance == Stance.Downed;
+			bool deadView = UpdateDeathView(view, m);      // mort : on regarde son corps tomber, sans arme ni HUD
 			double now = Time.GetTicksMsec() / 1000.0;
 			if (_joinedAt < 0) _joinedAt = now;
 
@@ -1174,8 +1173,8 @@ namespace Openesport.Online
 				float alt = view.Y - (_worldCollision?.HeightAt(view.X, view.Z) ?? 0f);
 				string stats = $"altitude {alt:F0} m   ·   {-st.Vel.Y * 3.6f:F0} km/h";
 				text = !iLead && Client.Passenger ? I18n.T("{0} dirige la chute   ·   clic droit : regarder autour   ·   {1}", leaderName, stats)
-					: team ? I18n.T("Tu diriges l'équipe   ·   Z : plonger (relâche pour ralentir)   ·   clic droit : figer la direction et regarder autour   ·   TAB : passer le commandement   ·   {0}", stats)
-					: I18n.T("Z : plonger (relâche pour ralentir)   ·   clic droit : figer la direction et regarder autour   ·   {0}", stats);
+					: team ? I18n.T("Tu diriges l'équipe   ·   {1} : plonger (relâche pour ralentir)   ·   clic droit : figer la direction et regarder autour   ·   TAB : passer le commandement   ·   {0}", stats, GameSettings.KeyOf(InputManager.Actions.MOVE_FORWARD))
+					: I18n.T("{1} : plonger (relâche pour ralentir)   ·   clic droit : figer la direction et regarder autour   ·   {0}", stats, GameSettings.KeyOf(InputManager.Actions.MOVE_FORWARD));
 			}
 			if (arena)
 				text = _mapName == Maps.Lobby.Key
@@ -1210,11 +1209,12 @@ namespace Openesport.Online
 			else _overAt = -1;
 
 			// vue : arme rangée dans l'avion, en chute et à terre ; caméra à la troisième personne en chute
-			_weapons.Visible = !(plane || dive || down);
-			_weapons.HideViewmodels = plane || dive || down || st.UltAiming;      // canon à tyrolienne en main : l'arme est rangée      // ni arme ni bras avant d'être au sol
+			bool deadNow = DeadInPlay(m);
+			_weapons.Visible = !(plane || dive || down || deadNow);
+			_weapons.HideViewmodels = plane || dive || down || deadNow || st.UltAiming;      // canon à tyrolienne en main : l'arme est rangée      // ni arme ni bras avant d'être au sol
 			var cam = _head.GetNodeOrNull<Camera3D>("Camera");
-			_camBack = Mathf.Lerp(_camBack, dive ? 5.2f : 0f, 1f - Mathf.Exp(-6f * delta));
-			if (cam != null) cam.Position = new Vector3(0f, _camBack * 0.12f, _camBack);
+			_camBack = Mathf.Lerp(_camBack, dive ? 5.2f : deadView ? DeathCamBack : 0f, 1f - Mathf.Exp(-6f * delta));
+			if (cam != null) cam.Position = new Vector3(0f, _camBack * (deadView ? 0.35f : 0.12f), _camBack);
 
 			if (dive)
 			{
@@ -1430,7 +1430,6 @@ namespace Openesport.Online
 					int hoverIndex = carrier?.Hover == true ? Array.IndexOf(Client.Mode.Vehicles, carrier) : -1;
 					remote.Apply(e, NameOf(e.Id), friendly && !sameCabin, delta, insideCabin,
 						hoverIndex >= 0 && hoverIndex < _vehicleModels.Count ? _vehicleModels[hoverIndex] : null);
-					_motionTrace?.Render(e.Id, alpha, remote.GlobalPosition, delta);
 					if (!e.Has(EntityFlags.Dead) && e.Zip != 3)
 					{
 						var wp = new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z);

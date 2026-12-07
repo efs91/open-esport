@@ -2,6 +2,7 @@ using Openesport.Utils;
 using System;
 using Godot;
 using OpenEsport.Core;
+using Openesport.Inventory;
 
 namespace Openesport.Online
 {
@@ -13,10 +14,6 @@ namespace Openesport.Online
 
 		private static string Me => $"[color=#{Hex(Blue)}]{I18n.T("Toi")}[/color]";
 		private static string Them => $"[color=#{Hex(Red)}]{I18n.T("Adversaire")}[/color]";
-
-		private static string LoadoutText(DuelLoadout l) => l.Known
-			? $"{I18n.T(l.WeaponChoice.Label)} ({I18n.T(l.OpticChoice.Label)}) + {I18n.T(l.Weapon2Choice.Label)} ({I18n.T(l.Optic2Choice.Label)}) · {I18n.T(l.GrenadeChoice.Label)} · {I18n.T(l.HealChoice.Label)}"
-			: I18n.T("en cours de choix…");
 
 		/// <summary>Lignes du haut : manche et score (moi à gauche, l'adversaire à droite), puis l'état de la manche.</summary>
 		private (string l1, string l2) DuelLines(ModeState m, string timer)
@@ -33,21 +30,15 @@ namespace Openesport.Online
 			return (l1, l2);
 		}
 
-		/// <summary>Bas de l'écran : mon équipement, et celui de l'adversaire quand chacun a choisi le sien.</summary>
-		private static string DuelFooter(ModeState m)
-		{
-			string text = I18n.T("Équipement : {0}", LoadoutText(m.Loadout)) + "   ·   " + I18n.T("munitions infinies");
-			if (m.DuelPolicy == DuelPolicy.Choice && m.OpponentLoadout.Known && !m.OpponentLoadout.Equals(m.Loadout)) text += "\n" + I18n.T("Adversaire : {0}", LoadoutText(m.OpponentLoadout));
-			return text;
-		}
-
 		/// <summary>Menu de choix ouvert tout seul pendant l'étape de choix (tant que je n'ai pas validé), et annonces des manches.</summary>
 		private void UpdateDuel(ModeState m, MatchPhase phase)
 		{
 			bool picking = !Spectator && phase == MatchPhase.Playing && m.DuelPolicy == DuelPolicy.Choice && (DuelStage)m.Stage == DuelStage.Pick && !m.Picked;
 			if (picking && !(MenuOpen && _menuKind == "duel")) ToggleMenu("duel");
 			else if (!picking && MenuOpen && _menuKind == "duel") CloseMenu();
-			else if (picking && (m.Loadout.Pack() != _duelPrev.Loadout.Pack() || m.TimeLeft != _duelPrev.TimeLeft)) Rebuild();
+			else if (picking && m.Loadout.Pack() != _duelPrev.Loadout.Pack()) Rebuild();
+			// le temps restant change chaque seconde : on ne met à jour que son texte (reconstruire fermerait l'infobulle survolée)
+			else if (picking && m.TimeLeft != _duelPrev.TimeLeft && _duelInfo != null && GodotObject.IsInstanceValid(_duelInfo)) _duelInfo.Text = DuelInfoText(m.TimeLeft);
 
 			var p = _duelPrev;
 			bool known = _duelPrevKnown;
@@ -55,7 +46,7 @@ namespace Openesport.Online
 			if (!known || phase != MatchPhase.Playing) return;
 			var stage = (DuelStage)m.Stage;
 			if (stage == DuelStage.Prepare && (m.Round != p.Round || (DuelStage)p.Stage != DuelStage.Prepare))
-				Announce(I18n.T("[b]MANCHE {0}[/b]", m.Round) + "\n" + LoadoutText(m.Loadout), Gold, 3f, true);
+				Announce(I18n.T("[b]MANCHE {0}[/b]", m.Round), Gold, 2f, true);
 			else if (stage == DuelStage.Round && (DuelStage)p.Stage == DuelStage.Prepare)
 				Announce(I18n.T("[b]COMBATTEZ ![/b]"), Green, 1.5f, true);
 			else if (stage == DuelStage.RoundEnd && (DuelStage)p.Stage != DuelStage.RoundEnd)
@@ -73,7 +64,7 @@ namespace Openesport.Online
 			var title = new Label { Text = I18n.T("Choisis ton équipement"), HorizontalAlignment = HorizontalAlignment.Center };
 			title.AddThemeFontSizeOverride("font_size", 22);
 			_menuBox.AddChild(title);
-			var info = new Label { Text = I18n.T("Tu le gardes pour toute la partie. Sans validation à temps, un équipement est tiré au hasard ({0} s).", _last.TimeLeft), AutowrapMode = TextServer.AutowrapMode.WordSmart, HorizontalAlignment = HorizontalAlignment.Center };
+			var info = _duelInfo = new Label { Text = DuelInfoText(_last.TimeLeft), AutowrapMode = TextServer.AutowrapMode.WordSmart, HorizontalAlignment = HorizontalAlignment.Center };
 			info.AddThemeColorOverride("font_color", new Color(0.7f, 0.73f, 0.78f));
 			info.AddThemeFontSizeOverride("font_size", 14);
 			_menuBox.AddChild(info);
@@ -94,6 +85,40 @@ namespace Openesport.Online
 			_menuBox.AddChild(ok);
 		}
 
+		private Label _duelInfo;
+
+		private static string DuelInfoText(int seconds) => I18n.T("Tu le gardes pour toute la partie. Sans validation à temps, un équipement est tiré au hasard ({0} s).", seconds)
+			+ "  " + I18n.T("Survole une image pour voir son nom et ses caractéristiques.");
+
+		/// <summary>Infobulle d'un choix : son nom et, pour une arme, ses caractéristiques (dégâts par balle, cadence, munitions, chargeur, rechargement, portée).</summary>
+		private static string ChoiceTooltip(DuelChoice c)
+		{
+			string name = I18n.T(c.Label);
+			if (c.Item == ItemIds.None || WeaponDefs.Get(c.Item) == null) return name;
+			var w = WeaponDefs.Get(c.Item);
+			string ammo = "";
+			foreach (var d in ItemDefs.All) if (d.Kind == ItemKind.Ammo && d.AmmoType == w.AmmoType) { ammo = ItemDatabase.Get(d.Name)?.DisplayName ?? d.Name; break; }
+			string damage = w.Pellets > 1 ? $"{w.Pellets} × {w.Damage:0}" : $"{w.Damage:0}";
+			const string nl = "\n";
+			return name
+				+ nl + I18n.T("Dégâts par balle : {0}", damage)
+				+ nl + I18n.T("Cadence : {0} coups/min ({1})", Mathf.RoundToInt(w.RoundsPerMinute), w.Automatic ? I18n.T("automatique") : I18n.T("coup par coup"))
+				+ (ammo.Length > 0 ? nl + I18n.T("Munitions : {0}", ammo) : "")
+				+ nl + I18n.T("Chargeur : {0}", w.MagazineSize)
+				+ nl + I18n.T("Rechargement : {0} s", w.ReloadSeconds.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture))
+				+ nl + I18n.T("Portée : {0} m", Mathf.RoundToInt(w.Range));
+		}
+
+		/// <summary>Image de l'objet d'un choix (null pour « sans viseur », « sans grenade »).</summary>
+		private static Texture2D ChoiceIcon(DuelChoice c)
+		{
+			if (c.Item == ItemIds.None) return null;
+			var def = ItemDatabase.Get(ItemDefs.Get(c.Item)?.Name);
+			if (def == null) return null;
+			return def.Type == ItemType.Consumable && !string.IsNullOrEmpty(def.IconPath) && ResourceLoader.Exists(def.IconPath) ? GD.Load<Texture2D>(def.IconPath) : ItemIcons.Get(def.Id);
+		}
+
+		/// <summary>Une catégorie : son nom, puis une case par option avec l'image de l'objet (nom et caractéristiques au survol) ; la case retenue est encadrée.</summary>
 		private void Row(VBoxContainer rows, string name, DuelChoice[] list, int selected, int category)
 		{
 			var row = new HBoxContainer();
@@ -108,8 +133,33 @@ namespace Openesport.Online
 			for (int i = 0; i < list.Length; i++)
 			{
 				int index = i;
-				var b = new Button { Text = (i == selected ? "✔ " : "") + I18n.T(list[i].Label), ToggleMode = true, ButtonPressed = i == selected, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(112, 30) };
-				b.AddThemeFontSizeOverride("font_size", 14);
+				var icon = ChoiceIcon(list[i]);
+				var b = new Button
+				{
+					ToggleMode = true, ButtonPressed = i == selected, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(84, 60),
+					TooltipText = ChoiceTooltip(list[i]), Icon = icon, ExpandIcon = true, IconAlignment = HorizontalAlignment.Center, VerticalIconAlignment = VerticalAlignment.Center,
+					Text = icon == null ? "—" : "",
+				};
+				b.AddThemeFontSizeOverride("font_size", 22);
+				if (i == selected)
+				{
+					var box = new StyleBoxFlat { BgColor = new Color(0.16f, 0.2f, 0.12f, 0.95f), BorderColor = Gold, CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6 };
+					box.SetBorderWidthAll(3);
+					box.SetContentMarginAll(6);
+					foreach (var st in new[] { "normal", "pressed", "hover", "hover_pressed" }) b.AddThemeStyleboxOverride(st, box);
+				}
+				// soins en plusieurs exemplaires : le nombre dans le coin
+				if (list[i].Count > 1 && icon != null)
+				{
+					var count = new Label { Text = "x" + list[i].Count, MouseFilter = Control.MouseFilterEnum.Ignore };
+					count.AddThemeFontSizeOverride("font_size", 13);
+					count.AddThemeConstantOverride("outline_size", 4);
+					count.AddThemeColorOverride("font_outline_color", Colors.Black);
+					count.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
+					count.GrowHorizontal = Control.GrowDirection.Begin; count.GrowVertical = Control.GrowDirection.Begin;
+					count.OffsetRight = -4; count.OffsetBottom = -2;
+					b.AddChild(count);
+				}
 				b.Pressed += () => { Send?.Invoke(CommandType.DuelPick, DuelRules.PickArg(category, index)); };
 				flow.AddChild(b);
 			}

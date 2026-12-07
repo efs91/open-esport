@@ -146,12 +146,12 @@ namespace OpenEsport.Core
 	/// <summary>
 	/// Courbe des niveaux, comme sur Apex : il faut <see cref="First"/> XP pour passer du niveau 1 au 2, puis <see cref="Step"/> de plus à chaque niveau
 	/// jusqu'au niveau <see cref="Plateau"/> ; ensuite chaque niveau coûte la même XP (le niveau suit donc l'XP : 5 fois plus d'XP, environ 5 fois plus de niveaux).
-	/// Sans limite si <see cref="Max"/> vaut 0. Réglée pour qu'un joueur moyen (≈ 68 XP par minute) atteigne le niveau 1000 en 5 000 h.
+	/// Sans limite si <see cref="Max"/> vaut 0. Réglée pour qu'un joueur moyen (≈ 68 XP par minute) atteigne le niveau 1000 en 5 000 h, avec des premiers niveaux lents (niveau 2 en ≈ 1 h de jeu).
 	/// </summary>
 	public sealed class LevelCurve
 	{
-		public int First { get; set; } = 400;
-		public int Step { get; set; } = 361;
+		public int First { get; set; } = 4000;
+		public int Step { get; set; } = 298;
 		/// <summary>Niveau à partir duquel le coût d'un niveau ne monte plus (0 = il monte toujours).</summary>
 		public int Plateau { get; set; } = 58;
 		/// <summary>Niveau maximum ; 0 = pas de limite.</summary>

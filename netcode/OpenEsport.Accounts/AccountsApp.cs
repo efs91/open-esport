@@ -45,7 +45,9 @@ namespace OpenEsport.Accounts
 		public string Title { get; set; } public long StartAt { get; set; } public int Races { get; set; } public int LobbySize { get; set; } public string Mode { get; set; } public int TeamSize { get; set; } public int ScoreLimit { get; set; }
 	}
 	/// <summary>Équipe de tournoi : le joueur invité ou retiré (nom de compte), l'équipe dont on accepte ou refuse l'invitation (0 = la première).</summary>
-	public sealed class TournamentTeamRequest { public string Login { get; set; } public int Reference { get; set; } }
+	public sealed class TournamentTeamRequest { public string Login { get; set; } public int Reference { get; set; } public string Key { get; set; } }
+	/// <summary>Un serveur de partie de tournoi signale les inscrits absents après l'attente du départ.</summary>
+	public sealed class NoShowReport { public long TournamentId { get; set; } public string Match { get; set; } public int Race { get; set; } public int Lobby { get; set; } public System.Collections.Generic.List<long> Accounts { get; set; } public bool Started { get; set; } }
 	/// <summary>Un message du tchat du lobby d'un tournoi.</summary>
 	public sealed class ChatRequest { public string Text { get; set; } }
 	/// <summary>Modèle de tournoi : enregistrement (identifiant 0 : nouveau) ou changement de visibilité (privé, partagé).</summary>
@@ -102,6 +104,21 @@ namespace OpenEsport.Accounts
 			builder.WebHost.UseUrls($"http://{o.Bind}:{o.Port}");
 			builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 64 * 1024);
 			var app = builder.Build();
+
+			// derrière le reverse proxy https (Apache sur la même machine) : l'adresse du joueur est celle que le proxy met dans X-Forwarded-For.
+			// On ne croit cet en-tête que s'il vient de la machine ou du réseau Docker (le proxy passe par là) ; venu d'Internet, il est ignoré
+			// (sinon n'importe qui choisirait son adresse et contournerait les limites d'essais). Seule la dernière adresse ajoutée compte.
+			var forwarded = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
+			{
+				ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
+				ForwardLimit = 1,
+			};
+			forwarded.KnownNetworks.Clear();
+			forwarded.KnownProxies.Clear();
+			foreach (var (net, bits) in new[] { ("127.0.0.0", 8), ("10.0.0.0", 8), ("172.16.0.0", 12), ("192.168.0.0", 16) })
+				forwarded.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.Parse(net), bits));
+			forwarded.KnownProxies.Add(IPAddress.IPv6Loopback);
+			app.UseForwardedHeaders(forwarded);
 
 			var loginThrottle = new Throttle(5, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(1));
 			var registerThrottle = new Throttle(10, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
@@ -307,7 +324,7 @@ namespace OpenEsport.Accounts
 				long me = Account(ctx);
 				if (me == 0) return Error(401, "Session expirée : reconnecte-toi.");
 				TournamentTeamRequest team = null;
-				if (action is "invite" or "kick" or "accept" or "decline")
+				if (action is "invite" or "kick" or "accept" or "decline" or "noshowdq" or "noshowrelaunch" or "noshowdismiss")
 				{
 					try { team = ctx.Request.ContentLength > 0 ? await ctx.Request.ReadFromJsonAsync<TournamentTeamRequest>() : null; }
 					catch (System.Text.Json.JsonException) { return Error(400, "Demande illisible."); }
@@ -331,6 +348,9 @@ namespace OpenEsport.Accounts
 					"opencheckin" => tournaments.OpenCheckIn(id, me),
 					"openlobby" => tournaments.OpenLobby(id, me),
 					"cancel" => await tournaments.Cancel(id, me),
+					"noshowdq" => await tournaments.NoShowAction(id, me, team.Key, "dq"),
+					"noshowrelaunch" => await tournaments.NoShowAction(id, me, team.Key, "relaunch"),
+					"noshowdismiss" => await tournaments.NoShowAction(id, me, team.Key, "dismiss"),
 					_ => TournamentResult.Fail("Action inconnue."),
 				};
 				return r.Error != null ? Error(400, r.Error) : Results.Json(new { ok = true });
@@ -575,6 +595,16 @@ namespace OpenEsport.Accounts
 			{
 				if (!ServerAuth(ctx)) return Error(403, "Clé de serveur invalide.");
 				return tournaments.IsObserver(store.Tournament(id), account) ? Results.Json(new { ok = true }) : Error(403, "Réservé aux observateurs du tournoi.");
+			});
+			app.MapPost("/internal/tournament-noshow", async (HttpContext ctx) =>
+			{
+				if (!ServerAuth(ctx)) return Error(403, "Clé de serveur invalide.");
+				NoShowReport rep;
+				try { rep = await ctx.Request.ReadFromJsonAsync<NoShowReport>(); }
+				catch (System.Text.Json.JsonException) { return Error(400, "Rapport invalide."); }
+				if (rep == null) return Error(400, "Rapport invalide.");
+				tournaments.ReportNoShow(rep.TournamentId, rep.Match, rep.Race, rep.Lobby, rep.Accounts, rep.Started);
+				return Results.Json(new { ok = true });
 			});
 			app.MapPost("/internal/tournament-match", async (HttpContext ctx) =>
 			{

@@ -85,6 +85,15 @@ namespace Openesport.Utils
 			};
 		}
 
+		/// <summary>Touche configurée pour une action (la première), pour les consignes à l'écran : elle suit les réglages des contrôles.</summary>
+		public static string KeyOf(string action)
+		{
+			if (!InputMap.HasAction(action)) return "—";
+			foreach (var e in InputMap.ActionGetEvents(action))
+				if (e is InputEventKey or InputEventMouseButton) return e is InputEventMouseButton ? I18n.T(Describe(e)) : Describe(e);
+			return "—";
+		}
+
 		/// <summary>Nom lisible de la touche d'un évènement (« Z », « Clic gauche »…).</summary>
 		public static string Describe(InputEvent ev)
 		{

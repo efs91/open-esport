@@ -703,6 +703,7 @@ namespace OpenEsport.Accounts
 			try { await Settle(t.Id, validated: true); }
 			catch (ManageCompException e) { return TournamentResult.Fail(e.Message); }
 			_dispatched.Clear();
+			ClearNoShows(t.Id);
 			return TournamentResult.Ok(t.Id);
 		});
 
@@ -719,6 +720,7 @@ namespace OpenEsport.Accounts
 			_store.SetTournamentHalted(t.Id, true);
 			_store.SetTournamentNote(t.Id, "Étape arrêtée par l'organisateur : retour au lobby.");
 			foreach (var k in _dispatched.Keys.Where(k => k.Item1 == t.Id).ToList()) _dispatched.TryRemove(k, out _);
+			ClearNoShows(t.Id);
 			return Task.FromResult(TournamentResult.Ok(t.Id));
 		});
 
@@ -794,6 +796,7 @@ namespace OpenEsport.Accounts
 				_store.SetTournamentHalted(t.Id, false);
 				_store.SetTournamentNote(t.Id, "Étape recommencée par l'organisateur.");
 				foreach (var k in _dispatched.Keys.Where(k => k.Item1 == t.Id).ToList()) _dispatched.TryRemove(k, out _);
+				ClearNoShows(t.Id);
 				_standings.TryRemove(t.Id, out _);
 				return TournamentResult.Ok(t.Id);
 			}
@@ -995,6 +998,64 @@ namespace OpenEsport.Accounts
 			catch (ManageCompException e) { return TournamentResult.Fail(e.Message); }
 		});
 
+		// ------------------------------------------------------------------ inscrits absents au départ d'une partie
+
+		/// <summary>Inscrits absents d'une partie après l'attente du serveur (120 s). <see cref="Started"/> : la partie s'est jouée sans eux ; sinon elle est annulée.</summary>
+		public sealed class NoShow
+		{
+			public string Key = "", Match = "";
+			public int Race, Lobby;
+			public List<long> Accounts = new List<long>();
+			public bool Started;
+			public DateTime At;
+		}
+
+		private readonly ConcurrentDictionary<(long, string), NoShow> _noShows = new ConcurrentDictionary<(long, string), NoShow>();
+
+		private static string NoShowKey(string match, int race, int lobby) => string.IsNullOrEmpty(match) ? $"r{race}l{lobby}" : match;
+
+		/// <summary>Un match annulé faute d'adversaire n'est plus envoyé aux joueurs tant que l'organisateur n'a pas décidé.</summary>
+		private bool Held(long tournament, string key) => _noShows.TryGetValue((tournament, key), out var n) && !n.Started;
+
+		private void ClearNoShows(long tournament) { foreach (var k in _noShows.Keys.Where(k => k.Item1 == tournament).ToList()) _noShows.TryRemove(k, out _); }
+
+		/// <summary>Le serveur d'une partie signale les inscrits toujours absents : l'organisateur le voit dans le lobby du tournoi.</summary>
+		public void ReportNoShow(long tournament, string match, int race, int lobby, List<long> accounts, bool started)
+		{
+			var t = _store.Tournament(tournament);
+			if (t == null || t.State != "running" || accounts == null || accounts.Count == 0) return;
+			match ??= "";
+			string key = NoShowKey(match, race, lobby);
+			_noShows[(tournament, key)] = new NoShow { Key = key, Match = match, Race = race, Lobby = lobby, Accounts = accounts.Distinct().ToList(), Started = started, At = DateTime.UtcNow };
+			if (!started && match.Length > 0) _dispatched.TryRemove((tournament, match), out _);
+		}
+
+		/// <summary>Les absents signalés, pour l'organisateur.</summary>
+		private List<NoShow> NoShows(long tournament) => _noShows.Where(kv => kv.Key.Item1 == tournament).Select(kv => kv.Value).OrderBy(n => n.At).ToList();
+
+		/// <summary>
+		/// Décision de l'organisateur sur des absents : « dq » les disqualifie (abandon dans l'étape : manches perdues, ou match donné à l'adversaire),
+		/// « relaunch » renvoie les joueurs dans la partie annulée, « dismiss » laisse jouer (les retardataires d'une partie en équipe peuvent la rejoindre).
+		/// </summary>
+		public Task<TournamentResult> NoShowAction(long tournament, long who, string key, string action) => Exclusive(tournament, async () =>
+		{
+			var t = _store.Tournament(tournament);
+			if (t == null) return TournamentResult.Fail("Tournoi introuvable.");
+			if (t.Owner != who) return TournamentResult.Fail("Seul l'organisateur décide pour les absents.");
+			if (!_noShows.TryGetValue((tournament, key ?? ""), out var n)) return TournamentResult.Fail("Cette alerte n'existe plus.");
+			if (action == "dq")
+			{
+				if (t.State != "running") return TournamentResult.Fail("Le tournoi n'est pas en cours.");
+				try { await AbandonAtStart(t.Id, n.Accounts.ToHashSet()); await Settle(t.Id); }
+				catch (ManageCompException e) { return TournamentResult.Fail(e.Message); }
+				string names = string.Join(", ", n.Accounts.Select(Login).OrderBy(x => x));
+				_store.SetTournamentNote(t.Id, $"Disqualifié(s) par l'organisateur (absent au départ de la partie) : {names}.");
+			}
+			_noShows.TryRemove((tournament, key), out _);
+			if (n.Match.Length > 0) _dispatched.TryRemove((tournament, n.Match), out _);
+			return TournamentResult.Ok(t.Id);
+		});
+
 		/// <summary>Un match envoyé aux joueurs reste à eux le temps que la partie démarre (le serveur attend les inscrits 120 s) : (tournoi, clé) → heure d'envoi.</summary>
 		private readonly ConcurrentDictionary<(long, string), DateTime> _dispatched = new ConcurrentDictionary<(long, string), DateTime>();
 		public const double DispatchHoldSeconds = 150;
@@ -1012,6 +1073,7 @@ namespace OpenEsport.Accounts
 			var ready = new List<(DuelMatch match, string key)>();
 			bool Free(DuelMatch m) => !busy.Contains(m.RefA) && !busy.Contains(m.RefB);
 			void Take((DuelMatch match, string key) x) { ready.Add(x); busy.Add(x.match.RefA); busy.Add(x.match.RefB); }
+			pending.RemoveAll(x => Held(t.Id, x.key));        // partie annulée faute d'adversaire : elle attend la décision de l'organisateur
 			foreach (var x in pending)
 			{
 				bool playing = live.Any(g => g.Match == x.key && g.Phase != 2);
@@ -1318,6 +1380,11 @@ namespace OpenEsport.Accounts
 			var root = t.Parent != 0 ? _store.Tournament(t.Parent) ?? t : t;
 			var observers = new List<string> { login(t.Owner) };
 			observers.AddRange(ConfigOf(root).Observers.Concat(ConfigOf(t).Observers).Where(o => !observers.Contains(o, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase));
+			var noShows = viewer == t.Owner ? NoShows(t.Id).Select(n => new
+			{
+				key = n.Key, match = n.Match, race = n.Race, lobby = n.Lobby, started = n.Started,
+				players = n.Accounts.Select(login).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
+			}).ToList() : null;
 			var live = Room.Live(t.Id).OrderBy(g => g.Match).ThenBy(g => g.Race).ThenBy(g => g.Lobby).Select(g => new
 			{
 				race = g.Race, lobby = g.Lobby, match = g.Match, mode = g.Mode, phase = g.Phase, humans = g.Humans, timeLeft = g.TimeLeft, score0 = g.Score0, score1 = g.Score1,
@@ -1325,7 +1392,7 @@ namespace OpenEsport.Accounts
 			}).ToList();
 			return new
 			{
-				details, live, observer, canChat = Member(t, viewer),
+				details, live, observer, canChat = Member(t, viewer), noShows,
 				chat = Room.Lines(t.Id, since).Select(l => new { id = l.Id, at = l.At, login = l.Login, text = l.Text }).ToList(),
 				present = Room.Present(t.Id).Select(login).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
 				observers,

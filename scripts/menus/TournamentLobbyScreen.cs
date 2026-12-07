@@ -18,6 +18,7 @@ namespace Openesport.Menus
 	{
 		public const string NodeName = "TournamentLobbyScreen";
 		private const double PollSeconds = 3.0;
+		private int _noShowCount;
 
 		/// <summary>Le tournoi dont le lobby est ouvert (0 : aucun).</summary>
 		public static long OpenId { get; private set; }
@@ -181,6 +182,10 @@ namespace Openesport.Menus
 				var (error, lobby) = await SocialClient.LobbyAsync(Id, _lastLine);
 				if (!IsInstanceValid(this)) return;
 				if (error != null) { Say(error); return; }
+				// organisateur : une nouvelle alerte d'absent le prévient aussi par un son
+				int noShows = lobby.NoShows?.Count ?? 0;
+				if (noShows > _noShowCount) Openesport.Online.SoundBank.PlayUi("tournoi_rappel");
+				_noShowCount = noShows;
 				_lobby = lobby;
 				AddChat(lobby.Chat);
 				var g = lobby.Details?.Summary;
@@ -243,7 +248,7 @@ namespace Openesport.Menus
 			var d = _lobby.Details;
 			var g = d?.Summary;
 			if (g == null) return;
-			string sig = JsonSerializer.Serialize(d) + JsonSerializer.Serialize(_lobby.Live) + string.Join(",", _lobby.Present) + _lobby.CanChat + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 20)
+			string sig = JsonSerializer.Serialize(d) + JsonSerializer.Serialize(_lobby.Live) + string.Join(",", _lobby.Present) + JsonSerializer.Serialize(_lobby.NoShows) + _lobby.CanChat + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 20)
 				+ (_mine == null ? "-" : _mine.Tag + _mine.Ready) + "|" + MatchSettings.Legend + "|" + CharacterLibrary.SelectedIndex + (CharacterLibrary.All.Count > 0 ? CharacterLibrary.Selected.Name : "");
 			_chatField.PlaceholderText = _lobby.CanChat ? I18n.T("Écrire un message…") : I18n.T("Réservé aux inscrits et aux observateurs");
 			_send.Disabled = !_lobby.CanChat;
@@ -343,6 +348,7 @@ namespace Openesport.Menus
 					box.AddChild(CharacterRow(_mine != null && _mine.Ready, I18n.T("Ta partie se lance : tu pourras changer de personnage à ton retour au lobby.")));
 				}
 				if (g.IsObserver) box.AddChild(Text(I18n.T("Observateur : clique sur « Regarder » à côté d'une partie en cours.")));
+				if (g.IsOwner) BuildNoShows(box, id);
 				if (g.IsOwner)
 				{
 					// l'organisateur valide chaque étape jouée (vérifie les résultats, puis passe à la suite) ou la recommence en cas de problème
@@ -369,6 +375,35 @@ namespace Openesport.Menus
 			else box.AddChild(Text(TournamentsScreen.StateLabel(g)));
 			if (!string.IsNullOrWhiteSpace(g.Note)) box.AddChild(TournamentFlow.Line(I18n.Server(g.Note), 14, new Color(1f, 0.75f, 0.4f)));
 			_left.AddChild(box);
+		}
+
+		/// <summary>
+		/// Organisateur : les inscrits qui ne sont pas venus à leur partie (signalés par le serveur après 2 minutes d'attente). Partie annulée (un camp entier
+		/// absent, comme en 1 VS 1) : disqualifier l'absent, ou relancer la partie plus tard. Partie jouée sans lui : disqualifier, ou le laisser (il peut la rejoindre en équipe).
+		/// </summary>
+		private void BuildNoShows(VBoxContainer box, long id)
+		{
+			if (_lobby?.NoShows == null) return;
+			foreach (var n in _lobby.NoShows)
+			{
+				string who = string.Join(", ", n.Players);
+				string where = n.Match.Length > 0 ? I18n.T("match {0}", n.Match) : I18n.T("manche {0}, lobby {1}", n.Race + 1, n.Lobby + 1);
+				var alert = new VBoxContainer();
+				alert.AddThemeConstantOverride("separation", 4);
+				alert.AddChild(TournamentFlow.Line(n.Started
+					? I18n.T("⚠ Absent ({0}) : {1}. La partie a démarré sans lui ; en équipe, il peut encore la rejoindre.", where, who)
+					: I18n.T("⚠ Absent ({0}) : {1}. La partie n'a pas eu lieu : les joueurs présents sont revenus au lobby.", where, who), 14, new Color("ffd166")));
+				var row = new HBoxContainer();
+				row.AddThemeConstantOverride("separation", 6);
+				string key = n.Key;
+				row.AddChild(Small(I18n.T("Disqualifier"), () => Confirm(I18n.T("Disqualifier {0} ? Son équipe compte comme abandon pour le reste de l'étape.", who),
+					() => Act(SocialClient.TournamentActionAsync(id, "noshowdq", key: key)))));
+				row.AddChild(n.Started
+					? Small(I18n.T("Attendre"), () => Act(SocialClient.TournamentActionAsync(id, "noshowdismiss", key: key)))
+					: Small(I18n.T("Relancer la partie"), () => Act(SocialClient.TournamentActionAsync(id, "noshowrelaunch", key: key))));
+				alert.AddChild(row);
+				box.AddChild(alert);
+			}
 		}
 
 		private const string CharacterNode = "CharacterPanel";

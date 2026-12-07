@@ -19,7 +19,7 @@ namespace Openesport.Menus
 		private VBoxContainer _box;
 		private double _poll = PollSeconds;
 		private int _tournamentsVersion = -1;
-		private bool _busyParty, _busyFriends, _showFriends = true;
+		private bool _busyParty, _busyFriends;
 		/// <summary>Premier chargement de chaque cadre : fait, ou en échec (message affiché à la place de l'anneau, nouvel essai à chaque passage).</summary>
 		private bool _tournamentsReady, _partyReady, _friendsReady;
 		private string _tournamentsError, _partyError, _friendsError;
@@ -37,7 +37,7 @@ namespace Openesport.Menus
 			_box.AddThemeConstantOverride("separation", 8);
 			AddChild(_box);
 			_box.SetAnchorsPreset(LayoutPreset.TopWide);
-			VisibilityChanged += () => { if (IsVisibleInTree()) { _poll = PollSeconds; TournamentWatcher.RefreshNow(); } };
+			VisibilityChanged += () => { if (IsVisibleInTree()) { _poll = PollSeconds; TournamentWatcher.RefreshNow(); } else CloseFriendsPanel(); };
 			_login = AccountClient.LoggedIn ? AccountClient.Login : "";
 			Rebuild();
 		}
@@ -134,7 +134,7 @@ namespace Openesport.Menus
 
 		private void Rebuild()
 		{
-			string sig = Signature() + _message + _showFriends + _tournamentsReady + _partyReady + _friendsReady + _tournamentsError + _partyError + _friendsError + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60);      // les comptes à rebours avancent
+			string sig = Signature() + _message + _tournamentsReady + _partyReady + _friendsReady + _tournamentsError + _partyError + _friendsError + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60);      // les comptes à rebours avancent
 			if (sig == _signature) return;
 			// on ne reconstruit pas pendant la saisie d'un nom d'ami
 			if (_addField != null && IsInstanceValid(_addField) && _addField.HasFocus()) return;
@@ -254,49 +254,113 @@ namespace Openesport.Menus
 			_box.AddChild(MenuStyle.Card(gv, margin: 12));
 		}
 
+		/// <summary>Amis en ligne montrés dans le cadre de l'accueil (les autres sont dans le panneau « Parcourir les amis »).</summary>
+		private const int FriendsShown = 5;
+		/// <summary>Panneau de la liste complète des amis (null : fermé).</summary>
+		private Control _friendsPanel;
+		private VBoxContainer _friendsPanelList;
+
+		/// <summary>Cadre de l'accueil, compact : les demandes reçues, quelques amis en ligne, et le bouton qui ouvre la liste complète.</summary>
 		private void BuildFriends()
 		{
-			var party = SocialClient.Party.Party;
+			var friends = SocialClient.Friends.Friends;
 			var fv = new VBoxContainer();
 			fv.AddThemeConstantOverride("separation", 4);
-			int online = SocialClient.Friends.Friends.Count(f => f.State == "friend" && f.Online);
-			var head = new Button { Text = (_showFriends ? "▾ " : "▸ ") + I18n.T("Amis ({0} en ligne)", online), Flat = true, Alignment = HorizontalAlignment.Left };
-			head.AddThemeFontSizeOverride("font_size", 18);
-			head.Pressed += () => { _showFriends = !_showFriends; _signature = ""; Rebuild(); };
-			fv.AddChild(head);
-			if (_showFriends)
-			{
-				foreach (var f in SocialClient.Friends.Friends)
-				{
-					var row = new HBoxContainer();
-					string dot = f.State == "friend" ? (f.Online ? "● " : "○ ") : "";
-					var name = new Label { Text = dot + f.Login + (f.State == "sent" ? "  " + I18n.T("(demande envoyée)") : ""), SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true };
-					name.AddThemeColorOverride("font_color", f.State == "friend" && f.Online ? new Color(0.45f, 0.95f, 0.55f) : MenuStyle.Muted);
-					row.AddChild(name);
-					string who = f.Login;
-					if (f.State == "received")
-					{
-						row.AddChild(Small(I18n.T("Accepter"), () => Act(SocialClient.FriendActionAsync("accept", who))));
-						row.AddChild(Small("✕", () => Act(SocialClient.FriendActionAsync("remove", who))));
-					}
-					else
-					{
-						if (f.State == "friend" && f.Online && (party == null || party.IsLeader) && !(party?.Members.Any(m => m.Login == who) ?? false))
-							row.AddChild(Small(I18n.T("Inviter"), () => Act(SocialClient.PartyActionAsync("invite", who))));
-						row.AddChild(Small("✕", () => Act(SocialClient.FriendActionAsync("remove", who))));
-					}
-					fv.AddChild(row);
-				}
-				var add = new HBoxContainer();
-				_addField = new LineEdit { PlaceholderText = I18n.T("Ajouter un ami (identifiant)"), SizeFlagsHorizontal = SizeFlags.ExpandFill, MaxLength = 20 };
-				void Send() { string n = _addField.Text.Trim(); if (n.Length > 0) { _addField.Text = ""; Act(SocialClient.FriendActionAsync("add", n)); } }
-				_addField.TextSubmitted += _ => Send();
-				add.AddChild(_addField);
-				add.AddChild(Small("+", Send));
-				fv.AddChild(add);
-			}
+			int online = friends.Count(f => f.State == "friend" && f.Online);
+			fv.AddChild(Title(I18n.T("Amis ({0} en ligne)", online)));
+			foreach (var f in friends.Where(f => f.State == "received")) fv.AddChild(FriendRow(f));
+			var shown = friends.Where(f => f.State == "friend" && f.Online).Take(FriendsShown).ToList();
+			foreach (var f in shown) fv.AddChild(FriendRow(f));
+			if (shown.Count == 0 && !friends.Any(f => f.State == "received")) fv.AddChild(Muted(I18n.T("Aucun ami en ligne")));
+			fv.AddChild(Small(I18n.T("Parcourir les amis ({0})", friends.Count(f => f.State == "friend")), OpenFriendsPanel));
 			_box.AddChild(MenuStyle.Card(fv, margin: 12));
+			if (_friendsPanel != null && IsInstanceValid(_friendsPanel)) FillFriendsPanel();
 		}
+
+		/// <summary>Une ligne d'ami : son état, et les actions possibles (accepter, inviter dans le groupe, retirer).</summary>
+		private Control FriendRow(FriendDto f)
+		{
+			var party = SocialClient.Party.Party;
+			var row = new HBoxContainer();
+			string dot = f.State == "friend" ? (f.Online ? "● " : "○ ") : "";
+			var name = new Label { Text = dot + f.Login + (f.State == "sent" ? "  " + I18n.T("(demande envoyée)") : ""), SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true };
+			name.AddThemeColorOverride("font_color", f.State == "friend" && f.Online ? new Color(0.45f, 0.95f, 0.55f) : MenuStyle.Muted);
+			row.AddChild(name);
+			string who = f.Login;
+			if (f.State == "received")
+			{
+				row.AddChild(Small(I18n.T("Accepter"), () => Act(SocialClient.FriendActionAsync("accept", who))));
+				row.AddChild(Small("✕", () => Act(SocialClient.FriendActionAsync("remove", who))));
+			}
+			else
+			{
+				if (f.State == "friend" && f.Online && (party == null || party.IsLeader) && !(party?.Members.Any(m => m.Login == who) ?? false))
+					row.AddChild(Small(I18n.T("Inviter"), () => Act(SocialClient.PartyActionAsync("invite", who))));
+				row.AddChild(Small("✕", () => Act(SocialClient.FriendActionAsync("remove", who))));
+			}
+			return row;
+		}
+
+		/// <summary>Panneau au milieu de l'écran : tous les amis (en ligne d'abord), qu'on fait défiler, et l'ajout d'un ami.</summary>
+		private void OpenFriendsPanel()
+		{
+			if (_friendsPanel != null && IsInstanceValid(_friendsPanel)) return;
+			var overlay = new Control { Name = "AmisPanneau", MouseFilter = MouseFilterEnum.Stop };
+			overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			var dim = new ColorRect { Color = new Color(0f, 0f, 0f, 0.55f), MouseFilter = MouseFilterEnum.Stop };
+			dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			dim.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true }) CloseFriendsPanel(); };
+			overlay.AddChild(dim);
+
+			var v = new VBoxContainer();
+			v.AddThemeConstantOverride("separation", 8);
+			var head = new HBoxContainer();
+			var title = Title(I18n.T("Amis"));
+			title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+			head.AddChild(title);
+			head.AddChild(Small(I18n.T("Fermer"), CloseFriendsPanel));
+			v.AddChild(head);
+			var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(420, 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+			_friendsPanelList = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+			_friendsPanelList.AddThemeConstantOverride("separation", 4);
+			scroll.AddChild(_friendsPanelList);
+			v.AddChild(scroll);
+			var add = new HBoxContainer();
+			_addField = new LineEdit { PlaceholderText = I18n.T("Ajouter un ami (identifiant)"), SizeFlagsHorizontal = SizeFlags.ExpandFill, MaxLength = 20 };
+			void Send() { string n = _addField.Text.Trim(); if (n.Length > 0) { _addField.Text = ""; Act(SocialClient.FriendActionAsync("add", n)); } }
+			_addField.TextSubmitted += _ => Send();
+			add.AddChild(_addField);
+			add.AddChild(Small("+", Send));
+			v.AddChild(add);
+
+			var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+			center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			center.AddChild(MenuStyle.Card(v, minWidth: 460, margin: 16));
+			overlay.AddChild(center);
+			_friendsPanel = overlay;
+			GetTree().Root.AddChild(overlay);
+			FillFriendsPanel();
+		}
+
+		private void FillFriendsPanel()
+		{
+			if (_friendsPanelList == null || !IsInstanceValid(_friendsPanelList)) return;
+			foreach (var c in _friendsPanelList.GetChildren()) c.QueueFree();
+			var list = SocialClient.Friends.Friends
+				.OrderBy(f => f.State == "received" ? 0 : f.State == "friend" && f.Online ? 1 : f.State == "friend" ? 2 : 3)
+				.ThenBy(f => f.Login, StringComparer.OrdinalIgnoreCase).ToList();
+			foreach (var f in list) _friendsPanelList.AddChild(FriendRow(f));
+			if (list.Count == 0) _friendsPanelList.AddChild(Muted(I18n.T("Ajoute tes amis avec leur identifiant.")));
+			if (!string.IsNullOrEmpty(_message)) _friendsPanelList.AddChild(Muted(_message));
+		}
+
+		private void CloseFriendsPanel()
+		{
+			if (_friendsPanel != null && IsInstanceValid(_friendsPanel)) _friendsPanel.QueueFree();
+			_friendsPanel = null; _friendsPanelList = null; _addField = null;
+		}
+
+		public override void _ExitTree() => CloseFriendsPanel();
 
 		/// <summary>Ouvre la page Tournois (sur un tournoi, ou sur la création).</summary>
 		private void OpenTournaments(long id, bool create = false)

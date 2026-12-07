@@ -43,6 +43,7 @@ namespace OpenEsport.Server
 			switch (Phase)
 			{
 				case MatchPhase.Lobby:
+					if (CheckTournamentNoShow()) break;
 					if (_humans.Count >= _opt.MinPlayers && !PartyPending() && !TournamentPending())
 					{
 						if (_countdown < 0f) { _countdown = _opt.LobbyCountdown; Log($"Départ dans {_countdown:F0} s ({_humans.Count} joueur(s))"); }

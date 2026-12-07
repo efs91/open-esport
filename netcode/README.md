@@ -92,40 +92,6 @@ Les valeurs de déplacement par défaut sont proches d'Apex Legends : 4 m/s en d
 
 ## Comment ça marche
 
-### Diagnostic réseau en duel
-
-Depuis la racine du dépôt, compiler le client de test séparément pour le second serveur :
-
-```powershell
-dotnet publish netcode/OpenEsport.LoadTest -c Release -r linux-x64 --self-contained false
-```
-
-Copier le dossier `netcode/OpenEsport.LoadTest/bin/Release/net8.0/linux-x64/publish` et les fichiers `lobby.world` et `duel.world` sur la machine Linux (.NET 8). Pour rechercher un duel via le même matchmaking que le jeu :
-
-```bash
-dotnet OpenEsport.LoadTest.dll diagnostic --matchmaker openesport.cosludia.fr --world-dir . --seconds 60 --output robot.csv
-```
-
-Le robot demande un 1 VS 1, récupère le port de la partie et interroge le serveur pour connaître la carte initiale. Jouer en 1 VS 1 sur le même matchmaking et avec le même réglage de légendes (`--legends` côté robot si activé). Lancer le robot pendant que la salle est ouverte. Si la salle est déjà pleine ou que la manche a commencé, le matchmaking peut créer une autre instance. Pour un environnement de test privé, démarrer le matchmaking avec `--min-players 2` permet à la salle d'attendre les deux connexions.
-
-La connexion directe reste disponible pour une instance dédiée aux essais, avec deux places, deux joueurs requis et sans carte de lobby :
-
-```powershell
-dotnet run -c Release --project netcode/OpenEsport.Server -- --mode 1v1 --world assets/maps/duel.world --lobby-world none --players 2 --min-players 2 --max-bots 0 --duel-loadout fixed:ak,point,smg,point,frag,soins
-```
-
-```bash
-dotnet OpenEsport.LoadTest.dll diagnostic --host ADRESSE_DU_SERVEUR --port 27015 --world duel.world --seconds 60 --output robot.csv
-```
-
-Le robot attend le début de la manche pendant 120 secondes au maximum. Il alterne des déplacements latéraux à cap fixe et saute une fois par cycle. `--yaw` règle le cap initial en degrés. `--scenario shots` exécute des tirs à cap fixe toutes les secondes avec l'arme équipée. Lorsque les comptes sont activés, fournir le jeton du compte de test via `OE_DIAGNOSTIC_TOKEN`. Si l'instance utilise une carte de lobby, fournir d'abord son fichier `.world` et placer les autres cartes annoncées dans le même dossier.
-
-Sur le PC d'observation, lancer le jeu avec la variable d'environnement `OE_MOTION_TRACE=1` et rejoindre la même partie. À la sortie de la partie, le jeu ferme le fichier `motion-*.csv` dans le dossier utilisateur Godot. Le CSV du robot donne son identifiant et les positions autoritaires reçues. Le CSV du jeu contient l'heure locale monotone de traitement des paquets, les positions répliquées et les positions appliquées à chaque image. Utiliser l'identifiant du robot et le tick serveur pour rapprocher les deux CSV. Sur une ligne `render`, `server_tick` est le dernier état reçu de l'entité et `render_tick` est l'instant demandé au lecteur de l'historique. Une position constante suivie d'un saut, avec `render_tick` en avance sur `server_tick`, indique que l'affichage a dépassé son historique. Les lignes `shot_received` et `hit_confirm` indiquent la réception d'événements et ne donnent pas le tick exact de l'impact serveur.
-
-L'export Windows du jeu exclut `netcode/*`. Avant l'envoi sur itch.io, contrôler le ZIP final depuis la racine avec `./tools/check-itch-archive.ps1 chemin/du/jeu.zip`. Le script échoue si le ZIP atteint 1 000 000 000 octets ou contient l'exécutable ou les assemblies du client de test.
-
-Pour distinguer un retard de simulation d'un retard d'envoi, ajouter `--timing-trace server-timing.csv` à l'instance de test. La trace contient le début prévu du tick, son début réel, la fin du traitement des événements réseau et l'instant précédant les appels d'envoi des snapshots. Les temps sont exprimés en millisecondes depuis l'époque Unix pour les rapprocher d'une capture `tcpdump -tt` prise lors du même duel. La capture démarre avec la première connexion et s'écrit à la fin de la première partie, à l'arrêt du serveur ou une fois le tampon rempli (180 secondes de ticks).
-
 **Le serveur décide.** Il simule tous les joueurs à 60 Hz avec le même code de déplacement que le client (`PlayerMovement`). Positions, tirs, dégâts, butin, inventaires et équipes sont à lui.
 
 **Le client prédit.** Il applique ses propres commandes tout de suite, puis compare avec l'état renvoyé par le serveur (`GameClient.Reconcile`) : il repart de l'état du serveur et rejoue les commandes que celui-ci n'a pas encore vues. Comme le code et les commandes (arrondies au format du réseau) sont identiques, la correction est nulle en régime normal : 0 divergence mesurée avec 100 joueurs qui courent, et environ 0,1 par minute et par joueur avec des combats intenses.

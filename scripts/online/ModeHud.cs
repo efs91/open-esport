@@ -78,8 +78,8 @@ namespace Openesport.Online
 
 			_footer = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
 			_footer.AnchorTop = 1; _footer.AnchorBottom = 1; _footer.OffsetLeft = 16; _footer.OffsetTop = -214; _footer.OffsetBottom = -164;      // au-dessus de la vie et du bouclier
-			_footer.AddThemeFontSizeOverride("font_size", 20);
-			_footer.AddThemeColorOverride("font_outline_color", Colors.Black); _footer.AddThemeConstantOverride("outline_size", 6);
+			_footer.AddThemeFontSizeOverride("font_size", 15);
+			_footer.AddThemeColorOverride("font_outline_color", Colors.Black); _footer.AddThemeConstantOverride("outline_size", 4);
 			root.AddChild(_footer);
 
 			_actionLabel = new Label { HorizontalAlignment = HorizontalAlignment.Center, Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -372,9 +372,9 @@ namespace Openesport.Online
 
 			string role = m.Mode == GameMode.Sabotage ? (m.MySide == 1 ? I18n.T("Attaquant") : I18n.T("Défenseur")) + $"   ·   {m.Money} $" + (m.HasKit ? "   ·   " + I18n.T("kit de désamorçage") : "") : "";
 			// Deathmatch : pas de classe, on part au pistolet et les armes sont dans l'arène
-			string hint = m.Mode == GameMode.Duel ? DuelFooter(m)
+			string hint = m.Mode == GameMode.Duel ? ""
 				: m.Mode == GameMode.Sabotage ? (m.CanBuy ? I18n.T("B : boutique") : "")
-				: Modes.UsesArenaRules(m.Mode) ? I18n.T("Arène : passe sur les armes et les soins pour les prendre")
+				: Modes.UsesArenaRules(m.Mode) ? ""
 				: I18n.T("C : classe ({0})", I18n.T(Loadouts.Get(m.ClassId).Name));
 			if (m.Mode == GameMode.CaptureTheFlag && (m.Flag0.State == 1 && m.Flag0.Carrier == MyId() || m.Flag1.State == 1 && m.Flag1.Carrier == MyId()))
 				hint = I18n.T("TU PORTES LE DRAPEAU : rapporte-le à ta base") + "\n" + hint;
@@ -486,7 +486,7 @@ namespace Openesport.Online
 				else if (stage == SabotageStage.Round && (SabotageStage)p.Stage == SabotageStage.Buy)
 				{
 					string goal = !attack ? I18n.T("Empêchez la pose de la bombe sur les sites A et B")
-						: m.BombCarrier == me ? I18n.T("[b]Tu portes la bombe[/b] : rejoins un site (A ou B), sors-la (molette ou [b]5[/b]) puis maintiens le [b]clic gauche[/b]   ([b]X[/b] : la lâcher)")
+						: m.BombCarrier == me ? I18n.T("[b]Tu portes la bombe[/b] : rejoins un site (A ou B), sors-la (molette ou [b]5[/b]) puis maintiens le [b]clic gauche[/b]   ([b]{0}[/b] : la lâcher)", GameSettings.KeyOf(InputManager.Actions.DROP_BOMB))
 						: m.BombCarrier != 0xFFFF ? I18n.T("{0} porte la bombe : protège-le jusqu'à un site", NameOf(m.BombCarrier)) : I18n.T("La bombe est au sol");
 					Announce(I18n.T("[b]C'EST PARTI ![/b]") + "\n" + goal, Green, 4f, true);
 				}
@@ -582,7 +582,7 @@ namespace Openesport.Online
 		{
 			ushort me = MyId();
 			string state = m.BombState == 1 ? I18n.T("[color=#ff8c26][b]bombe au sol[/b][/color] : {0}", Where(m.BombPos))
-				: m.BombCarrier == me ? I18n.T("[b]tu portes la bombe[/b] (X : la lâcher)")
+				: m.BombCarrier == me ? I18n.T("[b]tu portes la bombe[/b] ({0} : la lâcher)", GameSettings.KeyOf(InputManager.Actions.DROP_BOMB))
 				: m.BombCarrier != 0xFFFF && m.MySide == 1 ? I18n.T("la bombe est portée par {0}", NameOf(m.BombCarrier))
 				: m.MySide == 1 ? I18n.T("la bombe est tombée") : I18n.T("empêche la pose de la bombe");
 			return state;

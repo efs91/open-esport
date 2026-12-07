@@ -144,6 +144,21 @@ namespace Openesport.Online
 			_barsTexture.Update(_barsImage);
 		}
 
+		/// <summary>Temps (s) pendant lequel le corps d'un joueur tué reste au sol, après sa chute.</summary>
+		private const double DeathBodySeconds = 6.0;
+		private bool _wasDead, _dying;
+		private double _deadAt;
+		private Vector3 _deathPos;
+
+		/// <summary>Corps de mon propre personnage, mort : il joue sa chute à l'endroit voulu (vue à la troisième personne).</summary>
+		public void ShowDeath(Vector3 pos, float yaw)
+		{
+			GlobalPosition = pos;
+			Rotation = new Vector3(0, yaw, 0);
+			Visible = true;
+			_animator.PlayDeath();
+		}
+
 		/// <summary>Joueur mort qui regarde à travers les yeux de ce joueur : son corps est caché (la caméra est dans sa tête).</summary>
 		public bool ViewedFromInside;
 
@@ -163,8 +178,25 @@ namespace Openesport.Online
 			_animator.SetHoverSeated(hover != null);
 
 			bool dead = e.Has(EntityFlags.Dead);
-			Visible = !dead && e.Zip != 3;        // dans l'avion : pas sur la carte
-			if (dead) { _hasLast = false; _slide.Set(false); _zipSound.Set(false, clicks: false); return; }
+			if (dead)
+			{
+				// mort : il tombe en arrière là où il a été tué (le serveur peut ensuite déplacer un mort qui regarde un coéquipier), puis son corps disparaît
+				double now = Time.GetTicksMsec() / 1000.0;
+				if (!_wasDead)
+				{
+					_wasDead = true;
+					_deadAt = now;
+					_dying = _hasLast && e.Zip != 3 && hover == null;
+					_deathPos = _hasLast ? _lastPos : pos;
+					if (_dying) _animator.PlayDeath();
+				}
+				if (_dying) GlobalPosition = _deathPos;
+				Visible = _dying && now - _deadAt < DeathBodySeconds;
+				_hasLast = false; _slide.Set(false); _zipSound.Set(false, clicks: false);
+				return;
+			}
+			if (_wasDead) { _wasDead = false; _dying = false; _animator.ClearDeath(); }
+			Visible = e.Zip != 3;        // dans l'avion : pas sur la carte
 
 			// la vitesse verticale n'est pas répliquée : on la déduit du déplacement, pour animer les sauts
 			if (_hasLast && delta > 0.0001f)

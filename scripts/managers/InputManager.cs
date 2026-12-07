@@ -211,6 +211,13 @@ public partial class InputManager : Node
 	private void HandleEscapeKey()
 	{
 		var currentState = _gameManager.GetCurrentState();
+		// inventaire ouvert : Échap le ferme, sans ouvrir le menu du jeu (une seconde pression, inventaire fermé, ouvre le menu)
+		var inventory = Openesport.Inventory.InventoryUI.Current;
+		if (currentState == GameManager.GameState.Gameplay && inventory != null && IsInstanceValid(inventory) && inventory.IsOpen)
+		{
+			inventory.Close();
+			return;
+		}
 		switch (currentState)
 		{
 			case GameManager.GameState.Gameplay:

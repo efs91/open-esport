@@ -114,7 +114,6 @@ namespace OpenEsport.Server
 						case "--procedural": opt.ProceduralSize = int.Parse(Next()); break;
 						case "--spawn-radius": opt.SpawnClusterRadius = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
 						case "--stats": opt.StatsIntervalSeconds = int.Parse(Next()); break;
-						case "--timing-trace": opt.TimingTracePath = Next(); break;
 						case "--help":
 						case "-h":
 							PrintHelp();
@@ -153,7 +152,6 @@ namespace OpenEsport.Server
 
 Options :
   --port N            port UDP (27015)
-  --timing-trace F    capture CSV de la cadence des ticks et des mises à jour réseau
   --players N         joueurs maximum, 2 à 100 (100)
   --team-size N       taille des équipes, 1 à 5 (3)
   --tick N            fréquence de simulation en Hz (60)

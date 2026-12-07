@@ -126,6 +126,9 @@ namespace OpenEsport.Server
 					p.Reloading = false;
 					p.UseId = 0;
 					p.ShotCooldown = MathF.Max(p.ShotCooldown, 0.35f);
+					// l'arme sortie est vide : elle se recharge tout de suite, sans attendre un tir (le temps de la sortir s'ajoute)
+					var taken = p.Inventory.Active;
+					if (taken != null && taken.Magazine <= 0) { StartReload(p); if (p.Reloading) p.ReloadLeft += 0.35f; }
 					SendInventory(p);
 				}
 			}

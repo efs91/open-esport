@@ -59,7 +59,7 @@ namespace Openesport.Online
 		{
 			if (broke && !SoundBank.Play(this, "bouclier_ennemi_casse")) GameAudio.ShieldBreak(this);
 			if (_weapons?.HeldWeapon?.ItemId == "knife") SoundBank.Play(this, "couteau_touche", null, 0f, 0.06f);
-			if (kill) SoundBank.Play(this, "elimination", null, 0f, 0f);
+			if (kill) { }          // le son d'élimination part avec l'annonce du serveur (KillFeed), qui compte aussi les achevés et les morts différées
 			else if (head) SoundBank.Play(this, "touche_tete", null, 0f, 0f);
 			else if (onShield) SoundBank.Play(this, "touche_bouclier", null, -2f, 0.03f);
 			else SoundBank.Play(this, "touche", null, -2f, 0.03f);
@@ -80,8 +80,8 @@ namespace Openesport.Online
 					else if (IsMate(e.B)) SoundBank.Play(this, "coequipier_a_terre", null, 0f, 0f);
 					break;
 				case EventType.KillFeed:
-					if (e.B == Client.PlayerId) SoundBank.Play(this, "mort", null, 0f, 0f);
-					else if (IsMate(e.B)) SoundBank.Play(this, "coequipier_elimine", null, 0f, 0f);
+					if (e.A == Client.PlayerId && e.B != Client.PlayerId) SoundBank.Play(this, "elimination", null, 0f, 0f);       // j'ai éliminé quelqu'un
+					if (e.B != Client.PlayerId && IsMate(e.B)) SoundBank.Play(this, "coequipier_elimine", null, 0f, 0f);
 					break;
 				case EventType.Flashed:
 					if (e.D > 40) SoundBank.Play(this, "acouphene", null, 0f, 0f);

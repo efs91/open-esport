@@ -27,7 +27,7 @@ public partial class CharacterAnimator : Node3D
 	public float RunThreshold = -1f;
 	private float RunAt => RunThreshold > 0f ? RunThreshold : OpenEsport.Core.Sim.BaseSpeed * (1f + OpenEsport.Core.Sim.SprintMultiplier) * 0.5f;
 
-	private static readonly string[] ClipNames = { "idle", "idle_unarmed", "walk", "run", "jump_up", "jump_loop", "jump_down", "slide", "hang_start", "hang_idle", "climb", "crouch_idle", "crouch_walk" };
+	private static readonly string[] ClipNames = { "idle", "idle_unarmed", "walk", "run", "jump_up", "jump_loop", "jump_down", "slide", "hang_start", "hang_idle", "climb", "crouch_idle", "crouch_walk", "death" };
 
 	/// <summary>Animations des bras seuls (sans arme) : garde devant soi, et coups de poing.</summary>
 	private static readonly string[] ArmClipNames = { "fight_idle", "punch" };
@@ -611,9 +611,35 @@ public partial class CharacterAnimator : Node3D
 	}
 
 	/// <summary>Met à jour l'animation d'après l'état du joueur. À appeler à chaque image physique.</summary>
+	/// <summary>Le personnage joue sa mort (il tombe en arrière et reste au sol) : plus rien d'autre ne l'anime.</summary>
+	public bool Dying { get; private set; }
+
+	/// <summary>Mort : chute en arrière (« Dying Backwards »), sans arme en main ni pose des bras.</summary>
+	public void PlayDeath()
+	{
+		if (_player == null || Dying || !_player.HasAnimation("death")) return;
+		Dying = true;
+		_armsPlayer?.Stop();
+		if (_ik != null) _ik.Active = false;
+		if (_diveArms != null) _diveArms.On = false;
+		if (_heldRoot != null && GodotObject.IsInstanceValid(_heldRoot)) _heldRoot.Visible = false;
+		_player.SpeedScale = 1f;
+		_player.Play("death", 0.12);
+	}
+
+	/// <summary>De retour en vie (réapparition, réanimation) : il reprend ses animations habituelles.</summary>
+	public void ClearDeath()
+	{
+		if (!Dying) return;
+		Dying = false;
+		if (_ik != null) _ik.Active = true;
+		if (_heldRoot != null && GodotObject.IsInstanceValid(_heldRoot)) _heldRoot.Visible = true;
+		Play(IdleClip);
+	}
+
 	public void Tick(Vector3 velocity, bool onFloor, bool sliding, double delta)
 	{
-		if (_player == null || _hoverSeated)
+		if (_player == null || _hoverSeated || Dying)
 			return;
 
 		float groundSpeed = new Vector2(velocity.X, velocity.Z).Length();

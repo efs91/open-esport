@@ -75,7 +75,7 @@ graph_offset = Vector2(-179.461, -48.1737)
 
 [node name="fps-c19" instance=ExtResource("1_uliin")]
 transform = Transform3D(0.015, 0, 0, 0, 0.015, 0, 0, 0, 0.015, -0.1, -0.4, 0.3)
-metadata/ads_pos = Vector3(0, -0.25, 0.2)
+metadata/ads_pos = Vector3(-0.04, -0.33, 0.1)
 metadata/max_magazine = 19
 metadata/auto = false
 metadata/delta = 2.0

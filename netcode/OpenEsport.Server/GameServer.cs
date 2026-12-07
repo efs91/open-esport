@@ -22,7 +22,6 @@ namespace OpenEsport.Server
 		/// <summary>Si &gt; 0, les joueurs apparaissent tous dans ce rayon autour du centre de la carte (scénario de test « chute au même endroit »).</summary>
 		public float SpawnClusterRadius;
 		public int StatsIntervalSeconds = 5;
-		public string TimingTracePath;
 		/// <summary>Partie avec légendes : chaque joueur joue la légende qu'il a choisie (capacités tactique et ultime). Sans : son personnage, sans capacité.</summary>
 		public bool Legends;
 		/// <summary>Parties avec légendes : durée maximale (s) du choix des légendes, entre la salle d'attente et le départ (fini plus tôt quand tous les humains ont choisi).</summary>
@@ -200,7 +199,6 @@ namespace OpenEsport.Server
 
 		public void Run(CancellationToken ct)
 		{
-			using var timing = string.IsNullOrWhiteSpace(_opt.TimingTracePath) ? null : new ServerTimingTrace(_opt.TimingTracePath, _m.TickRate, Log);
 			if (!_net.Start(_opt.Port))
 				throw new InvalidOperationException($"Impossible d'ouvrir le port UDP {_opt.Port} (déjà utilisé ?)");
 			Started?.Invoke();
@@ -218,7 +216,7 @@ namespace OpenEsport.Server
 				while (start + (tickIndex + 1) * freq / _m.TickRate <= now && steps < 5)
 				{
 					tickIndex++;
-					try { RunTick(timing, start + tickIndex * freq / _m.TickRate); }
+					try { RunTick(); }
 					catch (Exception e) { Log("ERREUR dans le tick " + _tick + " : " + e); } // une exception ne doit jamais arrêter le serveur
 					steps++;
 				}
@@ -233,7 +231,7 @@ namespace OpenEsport.Server
 			_net.Stop();
 		}
 
-		private void RunTick(ServerTimingTrace timing, long scheduled)
+		private void RunTick()
 		{
 			long t0 = Stopwatch.GetTimestamp();
 			MarkCpuWait();
@@ -300,7 +298,6 @@ namespace OpenEsport.Server
 
 			long tSnap = Stopwatch.GetTimestamp();
 			long tEnd = tSnap;
-			timing?.Record(_tick, Phase, _humans.Count, scheduled, t0, tNet, tBuilt, tEnd);
 			double ms = (tEnd - t0) * 1000.0 / Stopwatch.Frequency;
 			_metrics.Record(ms);
 			if (ms > 25.0)
@@ -468,7 +465,9 @@ namespace OpenEsport.Server
 			if (_reader.Overflow) return;
 			if (peer.Tag != null) return;                                   // déjà entré, ou vérification de son compte en cours
 			// partie commencée : seul un joueur qui revient (vérifié avec son compte) peut encore entrer
-			if (!CanJoinNow && (_accounts == null || Phase != MatchPhase.Playing)) { Reject(peer, "Partie déjà commencée"); return; }
+			// (tournoi en équipes : un inscrit en retard peut aussi rejoindre la partie lancée, voir TournamentLateJoin)
+			bool lateWindow = _opt.Tournament > 0 && _m.TeamSize > 1 && (Phase == MatchPhase.Picking || Phase == MatchPhase.Presenting);
+			if (!CanJoinNow && (_accounts == null || (Phase != MatchPhase.Playing && !lateWindow))) { Reject(peer, "Partie déjà commencée"); return; }
 
 			if (_accounts != null)
 			{
@@ -513,7 +512,8 @@ namespace OpenEsport.Server
 
 		private void CompleteJoin(NetPeer peer, string name, byte[] appearance, long accountId, long partyId = 0, int partySize = 0, byte legend = 0)
 		{
-			if (!CanJoinNow) { Reject(peer, "Partie déjà commencée"); return; }
+			bool late = !CanJoinNow && TournamentLateJoin(accountId);
+			if (!CanJoinNow && !late) { Reject(peer, "Partie déjà commencée"); return; }
 
 			int slot = -1;
 			// partie complétée par des bots : l'humain prend la place d'un bot (et donc de son équipe)
@@ -529,6 +529,13 @@ namespace OpenEsport.Server
 			p.Legend = ChooseLegend(legend, p.Team, p);
 			Vec3 spawn = Modal && !_inLobbyWorld ? ModalSpawn(p) : PickSpawn();
 			p.State = (_opt.Dropship && !Royale) ? NewFlight() : PlayerMovement.Spawn(spawn, _world);
+			if (late && Royale)
+			{
+				// battle royale en équipe déjà lancée : il arrive du ciel, au-dessus d'un coéquipier en vie (sinon de son point d'apparition)
+				var mate = _players.Find(q => q.Team == p.Team && q.Alive && q != p);
+				var over = mate != null ? mate.State.Pos : spawn;
+				p.State = new PlayerState { Pos = new Vec3(over.X + 2.6f, _data.MaxHeight + Sim.PlaneHeightAboveMap, over.Z), Stance = Stance.Diving, OnGround = false, Vel = new Vec3(0f, -6f, 0f) };
+			}
 			p.Yaw = 0;
 			_slots[slot] = p;
 			_players.Add(p);
@@ -556,7 +563,7 @@ namespace OpenEsport.Server
 				if (!_world.Windows[i].IsNew) SendEvent(p, WindowEvent(i));
 			BroadcastRoster();
 			if (_cards.Count > 0) _respawnDirty = true;      // le nouveau venu reçoit les cartes
-			Log($"+ {p.Name} (joueur {p.Id}, équipe {p.Team}) — {_players.Count}/{_m.MaxPlayers}");
+			Log($"+ {p.Name} (joueur {p.Id}, équipe {p.Team}) — {_players.Count}/{_m.MaxPlayers}" + (late ? " (inscrit du tournoi en retard)" : ""));
 		}
 
 		private static string SanitizeName(string name, int slot)

@@ -19,7 +19,7 @@ namespace Openesport.Online
 		private bool UpdateDeathScreen(MatchStatus m, bool royale, bool modal)
 		{
 			bool over = m.Phase == MatchPhase.Over;
-			bool show = royale && !modal && !Spectating && ((!Client.Alive && m.Phase == MatchPhase.Playing) || over);
+			bool show = royale && !modal && !Spectating && ((!Client.Alive && m.Phase == MatchPhase.Playing && DeathCamDone) || over);      // d'abord la chute du personnage
 			bool open = _death != null && GodotObject.IsInstanceValid(_death);
 			if (!show)
 			{

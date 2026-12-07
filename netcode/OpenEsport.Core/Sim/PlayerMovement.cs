@@ -155,6 +155,8 @@ namespace OpenEsport.Core
 				float mod = s.Stance == Stance.Crouching ? Sim.CrouchMultiplier : (sprinting ? Sim.SprintMultiplier : 1f);
 				float speed = Sim.BaseSpeed * mod * speedScale;
 				float accel = wish.Dot(velH) > 0f ? Sim.Acceleration : Sim.Deceleration;
+				// fin du sprint (ou accroupi) en continuant d'avancer : on retombe vite à la vitesse de marche, sans traîner l'élan de la course
+				if (s.OnGround && wish.Dot(velH) > 0f && velH.Length() > speed + 0.1f) accel = Sim.Deceleration * 2f;
 				if (s.SlideTime < 0f && s.OnGround)
 				{
 					// juste posé après le grappin : l'élan ne retombe pas encore (on garde la vitesse au-delà de la course)

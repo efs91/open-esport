@@ -97,6 +97,35 @@ namespace OpenEsport.Server
 		/// <summary>Vrai tant que des inscrits du lobby n'ont pas rejoint la partie (dans la limite de l'attente) : le départ est retardé.</summary>
 		private bool TournamentPending() => _opt.Tournament > 0 && (_tournamentAllowed == null || (DateTime.UtcNow < _tournamentDeadline && _humans.Count(h => _tournamentAllowed.Contains(h.AccountId)) < _tournamentAllowed.Count));
 
+		private bool _noShowChecked;
+
+		/// <summary>
+		/// Attente des inscrits écoulée (120 s) : les absents sont signalés à l'organisateur. Si un camp entier manque (1 VS 1 : l'adversaire), la partie n'a pas
+		/// lieu : les présents retournent au lobby du tournoi et le serveur s'arrête. Sinon elle démarre sans eux. Vrai si le serveur s'arrête.
+		/// </summary>
+		private bool CheckTournamentNoShow()
+		{
+			if (_noShowChecked || _opt.Tournament <= 0 || _tournamentAllowed == null || _tournamentAllowed.Count == 0 || DateTime.UtcNow < _tournamentDeadline) return false;
+			_noShowChecked = true;
+			var here = _humans.Where(h => h.AccountId > 0).Select(h => h.AccountId).ToHashSet();
+			var missing = _tournamentAllowed.Where(a => !here.Contains(a)).ToList();
+			if (missing.Count == 0) return false;
+			bool SideEmpty(int side) => _tournamentSide.Any(kv => kv.Value == side) && !_tournamentSide.Any(kv => kv.Value == side && here.Contains(kv.Key));
+			bool cancel = here.Count == 0 || (!string.IsNullOrEmpty(_opt.TournamentMatch) && (SideEmpty(0) || SideEmpty(1)));
+			_accounts?.ReportNoShow(_opt.Tournament, _opt.TournamentMatch ?? "", _opt.TournamentRace, _opt.TournamentLobby, missing, !cancel);
+			if (!cancel) { Log($"Tournoi : {missing.Count} inscrit(s) absent(s) après {TournamentWaitSeconds:F0} s, la partie démarre sans eux"); return false; }
+			Log($"Tournoi : camp absent après {TournamentWaitSeconds:F0} s, partie annulée (retour au lobby du tournoi)");
+			DismissSpectators();
+			foreach (var h in _humans.ToArray()) { Reject(h.Peer, "Adversaire absent : retour au lobby du tournoi."); RemovePlayer(h); }
+			_stopRequested = true;
+			return true;
+		}
+
+		/// <summary>Partie d'équipes de tournoi déjà lancée : un inscrit en retard peut encore rejoindre son équipe.</summary>
+		private bool TournamentLateJoin(long accountId)
+			=> _opt.Tournament > 0 && _m.TeamSize > 1 && accountId > 0 && _tournamentAllowed != null && _tournamentAllowed.Contains(accountId)
+			   && (Phase == MatchPhase.Playing || (!Royale && (Phase == MatchPhase.Picking || Phase == MatchPhase.Presenting)));
+
 		/// <summary>Joueurs avec compte partis avant la fin de la partie : leur résultat (place au moment du départ) est quand même compté.</summary>
 		private readonly List<ReportedPlayer> _departed = new List<ReportedPlayer>();
 		private int _departedPlayerCount;

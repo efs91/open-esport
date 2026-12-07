@@ -46,9 +46,10 @@ namespace Openesport.Online
 				_legend = id;
 				var info = LegendCatalog.Get(id);
 				_color = info?.Color ?? Colors.White;
-				_tacKey = KeyName(InputManager.Actions.TACTICAL, "A");
-				_ultKey = KeyName(InputManager.Actions.ULTIMATE, "W");
 			}
+			// relues à chaque image : elles suivent un changement des contrôles fait en cours de partie
+			_tacKey = KeyName(InputManager.Actions.TACTICAL, "A");
+			_ultKey = KeyName(InputManager.Actions.ULTIMATE, "W");
 			_charges = s.TacCharges; _maxCharges = Legends.TacticalCharges(id);
 			_tacLeft = s.TacCd; _tacTotal = Mathf.Max(0.1f, id == LegendId.Tether ? Legends.F("legend.tether.grappleCooldownMax") : Legends.TacticalCooldown(id));
 			_ult = s.UltCharge;

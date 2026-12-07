@@ -195,6 +195,28 @@ namespace OpenEsport.Server
 			catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is JsonException) { Log($"Tournoi : service de comptes injoignable ({e.Message})"); return null; }
 		}
 
+		/// <summary>
+		/// Inscrits toujours absents après l'attente du départ : l'organisateur est prévenu dans le lobby du tournoi. <paramref name="started"/> : la partie
+		/// démarre sans eux ; sinon elle n'a pas lieu (un camp entier manque) et attend sa décision (disqualifier, ou relancer plus tard).
+		/// </summary>
+		public void ReportNoShow(long tournament, string match, int race, int lobby, List<long> accounts, bool started)
+		{
+			var body = new { tournamentId = tournament, match, race, lobby, accounts, started };
+			_ = Task.Run(async () =>
+			{
+				foreach (int wait in new[] { 0, 3, 10 })
+				{
+					if (wait > 0) await Task.Delay(TimeSpan.FromSeconds(wait));
+					try
+					{
+						using var res = await _http.SendAsync(Request("/internal/tournament-noshow", body));
+						if (res.IsSuccessStatusCode || (int)res.StatusCode < 500) return;
+					}
+					catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException) { Log($"Absents du tournoi : service injoignable ({e.Message})"); }
+				}
+			});
+		}
+
 		/// <summary>Envoie le score d'un match de duel (plusieurs essais). Une égalité est refusée par le service : le match reste à jouer.</summary>
 		public void ReportDuel(long tournament, string key, int scoreA, int scoreB)
 		{

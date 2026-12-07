@@ -113,7 +113,7 @@ transitions = ["Start", "take", SubResource("AnimationNodeStateMachineTransition
 
 [node name="fps-p2020" instance=ExtResource("1_glb")]
 transform = Transform3D(1.9, 0, 0, 0, 1.9, 0, 0, 0, 1.9, -0.1, -0.397, 0.229)
-metadata/ads_pos = Vector3(0, -0.247, 0.129)
+metadata/ads_pos = Vector3(-0.04, -0.33, 0.05)
 metadata/max_magazine = 10
 metadata/auto = false
 metadata/delta = 2.0

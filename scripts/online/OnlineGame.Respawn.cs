@@ -70,8 +70,8 @@ namespace Openesport.Online
 			_hud.SetCarriedCards(carried.Count == 0 ? "" : I18n.T("Cartes de réanimation : {0}   —   va à une balise", string.Join(", ", carried)));
 			if (!Client.Alive) return null;
 			if (carried.Count > 0 && BeaconInReach() >= 0 && Client.Match.CanRevive)
-				return Client.Match.Revive > 0 ? I18n.T("Réanimation à la balise… ({0})", string.Join(", ", carried)) : I18n.T("Maintenir E : réanimer {0}", string.Join(", ", carried));
-			if (pick != null) return I18n.T("E : ramasser la carte de réanimation de {0}", pick);
+				return Client.Match.Revive > 0 ? I18n.T("Réanimation à la balise… ({0})", string.Join(", ", carried)) : I18n.T("Maintenir {1} : réanimer {0}", string.Join(", ", carried), GameSettings.KeyOf(InputManager.Actions.INTERACT));
+			if (pick != null) return I18n.T("{1} : ramasser la carte de réanimation de {0}", pick, GameSettings.KeyOf(InputManager.Actions.INTERACT));
 			return null;
 		}
 	}

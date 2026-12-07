@@ -350,8 +350,8 @@ namespace Openesport.Inventory
 			bool hold = target != null && HoldNeeded != null && HoldNeeded(target);
 			_prompt.Text = target == null || IsOpen ? ""
 				: walk ? I18n.T("Marcher dessus : {0}", target.GetPromptName())
-				: hold ? I18n.T("[E] Maintenir : échanger contre {0}", target.GetPromptName())
-				: $"[E] Ramasser : {target.GetPromptName()}";
+				: hold ? I18n.T("[{1}] Maintenir : échanger contre {0}", target.GetPromptName(), GameSettings.KeyOf(InputManager.Actions.INTERACT))
+				: $"[{GameSettings.KeyOf(InputManager.Actions.INTERACT)}] Ramasser : {target.GetPromptName()}";
 			// l'invite prend la couleur du niveau de l'objet visé (blanc, bleu, violet, rouge)
 			_prompt.AddThemeColorOverride("font_color", target != null ? ItemTierStyle.ColorOf(target.Tier) : Colors.White);
 
@@ -452,6 +452,9 @@ namespace Openesport.Inventory
 			return optic != null ? $"{text}\n{optic.DisplayName}" : text;
 		}
 
+		/// <summary>Touche de l'emplacement d'arme <paramref name="i"/> (après les armes : mains nues), selon les réglages des contrôles.</summary>
+		private string SlotKey(int i) => GameSettings.KeyOf(i == 0 ? InputManager.Actions.WEAPON_SLOT_1 : i == 1 ? InputManager.Actions.WEAPON_SLOT_2 : InputManager.Actions.HOLSTER);
+
 		private void RefreshWeaponBar()
 		{
 			Clear(_weaponBar);
@@ -460,7 +463,7 @@ namespace Openesport.Inventory
 			{
 				bool isHands = i == Inventory.Weapons.Length;
 				bool active = isHands ? Inventory.ActiveWeapon < 0 : Inventory.ActiveWeapon == i;
-				string text = isHands ? "Mains nues" : WeaponText(Inventory.Weapons[i]);
+				string text = isHands ? I18n.T("Mains nues") : WeaponText(Inventory.Weapons[i]);
 
 				var card = new PanelContainer
 				{
@@ -473,7 +476,16 @@ namespace Openesport.Inventory
 
 				var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
 				row.AddThemeConstantOverride("separation", 8);
-				row.AddChild(MakeLabel((i + 1).ToString(), active ? AccentColor : DimTextColor, 20));
+				// l'image de l'arme plutôt que sa touche (les touches peuvent être changées : elles restent dans les aides)
+				if (isHands) row.AddChild(MakeLabel(SlotKey(i), active ? AccentColor : DimTextColor, 20));       // mains nues : pas d'image, on garde sa touche
+				var weaponIcon = isHands || Inventory.Weapons[i] == null ? null : ItemIcons.Get(Inventory.Weapons[i].ItemId);
+				if (weaponIcon != null)
+					row.AddChild(new TextureRect
+					{
+						Texture = weaponIcon, CustomMinimumSize = new Vector2(64, 44), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+						StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore,
+						Modulate = active ? Colors.White : new Color(0.75f, 0.75f, 0.78f),
+					});
 				var weaponForColor = isHands ? null : Inventory.Weapons[i];
 				var nameColor = weaponForColor != null ? ItemTierStyle.ColorOf(weaponForColor.Tier) : (active ? Colors.White : DimTextColor);
 				if (weaponForColor != null && !active) nameColor = nameColor.Darkened(0.25f);
@@ -542,12 +554,12 @@ namespace Openesport.Inventory
 				string tip = I18n.T("Vide");
 				if (weapon != null)
 				{
-					tip = $"{i + 1} — {weapon.Definition.DisplayName}  [{ItemTierStyle.NameOf(weapon.Tier)}]";
+					tip = $"{SlotKey(i)} — {weapon.Definition.DisplayName}  [{ItemTierStyle.NameOf(weapon.Tier)}]";
 					string ammoLine = AmmoText(weapon);
 					if (ammoLine != null) tip += $"\n{ammoLine}";
 				}
 				var weaponButton = MakeIconSlot(weapon != null ? ItemIcons.Get(weapon.ItemId) : null, tip, weapon != null, new Vector2(Cell * 2f + 4f, Cell),
-					() => Inventory.SelectWeapon(slot), () => Inventory.DropWeapon(slot), weapon != null ? AmmoText(weapon) : (i + 1).ToString());
+					() => Inventory.SelectWeapon(slot), () => Inventory.DropWeapon(slot), weapon != null ? AmmoText(weapon) : SlotKey(i));
 				if (weapon != null)
 				{
 					var tierColor = ItemTierStyle.ColorOf(weapon.Tier);
@@ -621,7 +633,7 @@ namespace Openesport.Inventory
 
 			// aide : en petit, sur la largeur du panneau
 			var help = MakeLabel(
-				I18n.T("Clic gauche : équiper un viseur, prendre une arme, utiliser un soin  —  Clic droit : jeter  —  Glisser-déposer : un viseur sur une arme pour l'équiper, un objet hors du panneau pour le jeter  —  Tab : fermer"),
+				I18n.T("Clic gauche : équiper un viseur, prendre une arme, utiliser un soin  —  Clic droit : jeter  —  Glisser-déposer : un viseur sur une arme pour l'équiper, un objet hors du panneau pour le jeter  —  {0} : fermer", GameSettings.KeyOf(InputManager.Actions.INVENTORY)),
 				DimTextColor, 11);
 			help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 			help.CustomMinimumSize = new Vector2(Mathf.Max(Cell * 4f + 30f, Mathf.Max(1, Inventory.Capacity / 2) * (Cell + 4f)), 0);

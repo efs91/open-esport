@@ -26,7 +26,7 @@ namespace Openesport.Online
 		}
 
 		/// <summary>On réanime à une balise dans cette partie : battle royale en équipe.</summary>
-		private bool RespawnRules => Client.MatchKnown && Client.ModeKnown && Client.Mode.Mode == GameMode.BattleRoyale && Client.TeamSize > 1;
+		private bool RespawnRules => Client.MatchKnown && !Client.ModeKnown && Client.TeamSize > 1;      // battle royale : le serveur n'envoie pas d'état de mode
 
 		/// <summary>Balise à portée de ma position (-1 aucune).</summary>
 		private int BeaconInReach()

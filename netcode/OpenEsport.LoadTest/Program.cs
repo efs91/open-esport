@@ -30,6 +30,8 @@ namespace OpenEsport.LoadTest
 
 		public static int Main(string[] args)
 		{
+			if (args.Length > 0 && args[0] == "diagnostic") return Diagnostic.Run(args[1..]);
+
 			string host = "127.0.0.1", worldPath = null, outFile = null, makeWorld = null;
 			int port = 27015, clients = 100, seconds = 60, worldSize = 2000, joinRateMs = 40, tickHz = 60;
 			bool aggressive = true;

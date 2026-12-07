@@ -141,6 +141,7 @@ namespace Openesport.Online
 			_worldCollision = world;
 			BindWindows(worldRoot);
 			Client = resume ?? new GameClient(world, checksum, updateTimeMs: 1);
+			_motionTrace = MotionTrace.Open(Client);
 			_shotCollision = new ShotCollision(world) { Gadgets = Client.Gadgets };
 			_rockImpactGeometry = RockImpactGeometry.Load(worldPath);
 			_shotImpacts = new ShotImpacts { Name = "ImpactsDeBalles", Collision = _shotCollision };
@@ -238,6 +239,7 @@ namespace Openesport.Online
 
 		public override void _ExitTree()
 		{
+			_motionTrace?.Dispose();
 			if (_handedOver) return;      // la connexion et les réglages globaux appartiennent désormais à la nouvelle scène
 			// départ volontaire (encore connecté) ou retour refusé : pas de reprise. Coupure réseau : la reprise reste possible.
 			if (Client != null && (Client.State == NetState.Playing || Client.State == NetState.Failed)) MatchSettings.ForgetMatch();
@@ -1428,6 +1430,7 @@ namespace Openesport.Online
 					int hoverIndex = carrier?.Hover == true ? Array.IndexOf(Client.Mode.Vehicles, carrier) : -1;
 					remote.Apply(e, NameOf(e.Id), friendly && !sameCabin, delta, insideCabin,
 						hoverIndex >= 0 && hoverIndex < _vehicleModels.Count ? _vehicleModels[hoverIndex] : null);
+					_motionTrace?.Render(e.Id, alpha, remote.GlobalPosition, delta);
 					if (!e.Has(EntityFlags.Dead) && e.Zip != 3)
 					{
 						var wp = new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z);

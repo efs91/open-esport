@@ -123,6 +123,7 @@ namespace OpenEsport.Core
 		// statistiques
 		public uint ClientTick { get; private set; }
 		public int SnapshotsReceived { get; private set; }
+		public event Action<uint, ushort, bool, ushort, EntityState[]> SnapshotApplied;
 		public int Corrections { get; private set; }
 		/// <summary>Corrections de moins de 3 m : de vraies divergences de prédiction (les plus grandes sont des mort/réapparitions).</summary>
 		public int SmallCorrections { get; private set; }
@@ -151,6 +152,7 @@ namespace OpenEsport.Core
 		public event Action<string> Disconnected;
 
 		public float RenderTick => _renderTick;
+		public uint LatestEntityTick(ushort id) => _entities.TryGetValue(id, out var entity) ? entity.NewestTick : 0;
 		/// <summary>Tick du serveur que le joueur voit pour les autres joueurs (envoyé avec ses tirs pour la compensation de latence).</summary>
 		public uint ViewTick => (uint)MathF.Max(0, MathF.Round(_renderTick));
 
@@ -483,6 +485,7 @@ namespace OpenEsport.Core
 				MagazineWeapon = magazineWeapon;
 				Reconcile(lastProcessed, own, aliveChanged);
 			}
+			SnapshotApplied?.Invoke(tick, seq, hasOwn, lastProcessed, states);
 		}
 
 		// ------------------------------------------------------------------ prédiction

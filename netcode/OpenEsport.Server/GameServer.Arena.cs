@@ -26,7 +26,7 @@ namespace OpenEsport.Server
 
 		private readonly List<ArenaSpot> _arena = new List<ArenaSpot>();
 		/// <summary>Les deux modes Deathmatch jouent avec les règles d'arène.</summary>
-		private bool Arena => Modes.UsesArenaRules(_opt.Mode);
+		private bool Arena => Modes.UsesArenaRules(_opt.Mode) && !_inLobbyWorld;      // au lobby : armes au sol, règles ordinaires
 		public int ArenaSpotCount => _arena.Count;
 
 		/// <summary>État d'un emplacement d'arène (tests, diagnostic).</summary>

@@ -122,7 +122,7 @@ namespace OpenEsport.Server
 			if (Arena) return;
 			p.ClassId = (byte)Math.Clamp(id, 0, Loadouts.Kits.Length - 1);
 			// en salle d'attente, le changement est immédiat ; en partie il prend effet à la prochaine réapparition (le mode peut en décider autrement)
-			if (Phase == MatchPhase.Lobby) ApplyKit(p, _mode.KitFor(p));
+			if (Phase == MatchPhase.Lobby) { if (!_inLobbyWorld) ApplyKit(p, _mode.KitFor(p)); }      // au lobby, le kit sera donné au départ
 			else if (p.Alive && _mode.AtResupply(p)) { ApplyKit(p, _mode.KitFor(p)); p.Health = 100f; }      // à la station de sa base : tout de suite
 		}
 

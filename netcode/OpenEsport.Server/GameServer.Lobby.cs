@@ -7,7 +7,7 @@ using OpenEsport.Core;
 namespace OpenEsport.Server
 {
 	/// <summary>
-	/// Lobby d'attente du battle royale : pendant le compte à rebours, les joueurs sont sur une petite carte à part (lobby.world, copie du 1 VS 1),
+	/// Lobby d'attente (tous les modes, hors tournoi) : pendant le compte à rebours, les joueurs sont sur une petite carte à part (lobby.world, copie du 1 VS 1),
 	/// avec toutes les armes au sol pour les essayer. On peut s'y battre ; un joueur tué revient au bout de 5 s. Rien n'y compte (statistiques,
 	/// succès, comptes) : tout est remis à zéro au départ de la partie. Les bots n'y sont pas (ils sont ajoutés après le compte à rebours).
 	/// À la fin du compte à rebours, le serveur passe sur la carte de la partie et le dit aux joueurs (<see cref="MapChange"/>), sans couper la connexion.
@@ -33,10 +33,10 @@ namespace OpenEsport.Server
 		/// <summary>Clé de la carte où sont les joueurs en ce moment (réponse à la requête « STATUS » : le jeu charge celle-là).</summary>
 		private string CurrentMapKey => _inLobbyWorld ? Maps.Lobby.Key : Maps.KeyOfFile(_opt.WorldPath);
 
-		/// <summary>Au démarrage : charge la carte du lobby (battle royale seulement, hors tournoi) et y place les joueurs.</summary>
+		/// <summary>Au démarrage : charge la carte du lobby (tous les modes, hors tournoi) et y place les joueurs.</summary>
 		private void SetupLobbyWorld()
 		{
-			if (!Royale || Modal || _opt.Tournament != 0 || string.IsNullOrEmpty(_opt.WorldPath) || _opt.LobbyWorldPath == "none") return;
+			if (!Phased || _opt.Tournament != 0 || !string.IsNullOrEmpty(_opt.TournamentMatch) || string.IsNullOrEmpty(_opt.WorldPath) || _opt.LobbyWorldPath == "none") return;
 			string path = !string.IsNullOrEmpty(_opt.LobbyWorldPath) ? _opt.LobbyWorldPath
 				: Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_opt.WorldPath)) ?? ".", Maps.Lobby.File);
 			if (!File.Exists(path)) { Log("Pas de lobby (carte introuvable : " + path + ")"); return; }
@@ -159,7 +159,8 @@ namespace OpenEsport.Server
 				p.Alive = true; p.Downed = false; p.Health = 100f; p.Shield = 0f; p.UseId = 0; p.Reloading = false;
 				p.RespawnTick = 0; p.LastAttacker = null; p.ShotCooldown = 0f;
 				p.Inventory = new InventoryState();
-				p.State = PlayerMovement.Spawn(PickSpawn(), _world);
+				p.State = PlayerMovement.Spawn(Modal ? ModalSpawn(p) : PickSpawn(), _world);
+				if (Modal) ApplyKit(p, _mode.KitFor(p));      // modes à équipement : le kit de sa classe, comme à l'arrivée dans la salle d'attente
 				if (p.Peer == null) continue;
 				var change = new MapChange
 				{

@@ -524,7 +524,7 @@ namespace OpenEsport.Server
 			if (partyId != 0 && partySize > 1 && !_partyWait.ContainsKey(partyId)) _partyWait[partyId] = (partySize, DateTime.UtcNow.AddSeconds(PartyWaitSeconds));
 			var p = new ServerPlayer { Id = (ushort)slot, JoinTick = _tick, Peer = peer, Name = SanitizeName(name, slot), Team = (byte)(_tournamentSide.TryGetValue(accountId, out int side) ? side : JoinTeam(partyId)), Appearance = appearance, AccountId = accountId, PartyId = partyId };
 			p.Legend = ChooseLegend(legend, p.Team, p);
-			Vec3 spawn = Modal ? ModalSpawn(p) : PickSpawn();
+			Vec3 spawn = Modal && !_inLobbyWorld ? ModalSpawn(p) : PickSpawn();
 			p.State = (_opt.Dropship && !Royale) ? NewFlight() : PlayerMovement.Spawn(spawn, _world);
 			p.Yaw = 0;
 			_slots[slot] = p;
@@ -546,7 +546,7 @@ namespace OpenEsport.Server
 			accept.Write(_tmp);
 			peer.Send(_tmp.Buffer, 0, _tmp.ByteLength, DeliveryMethod.ReliableOrdered);
 			GiveStartingLoadout(p);
-			if (Modal) ApplyKit(p, _mode.KitFor(p));
+			if (Modal && !_inLobbyWorld) ApplyKit(p, _mode.KitFor(p));      // au lobby : les mains vides, les armes sont au sol
 			if (Modal && Phase == MatchPhase.Playing) p.ProtectUntil = _tick + (uint)(GameBalance.F("mode.respawnProtection") * _m.TickRate);     // arrivée en cours de partie
 			SendInventory(p);
 			for (int i = 0; i < _world.Windows.Length; i++)

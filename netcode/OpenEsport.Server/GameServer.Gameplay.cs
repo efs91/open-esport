@@ -93,9 +93,9 @@ namespace OpenEsport.Server
 				if (Modal)
 				{
 					// phase d'achat : on ne bouge pas ; l'état d'interaction (pose, désamorçage) est suivi par le mode
-					if (_mode.Frozen(p)) { inp.Forward = 0; inp.Strafe = 0; inp.ButtonBits &= unchecked((ushort)~((ushort)Buttons.Jump | (ushort)Buttons.Sprint | (ushort)Buttons.Fire | (ushort)Buttons.Crouch)); }
+					if (!LobbyArena && _mode.Frozen(p)) { inp.Forward = 0; inp.Strafe = 0; inp.ButtonBits &= unchecked((ushort)~((ushort)Buttons.Jump | (ushort)Buttons.Sprint | (ushort)Buttons.Fire | (ushort)Buttons.Crouch)); }
 					p.Holding = inp.Has(Buttons.Interact);
-					modeScale = _mode.SpeedScale(p);
+					if (!LobbyArena) modeScale = _mode.SpeedScale(p);
 				}
 				var before = p.State.Stance;
 				PlayerMovement.Step(ref p.State, inp, _world, dt, (p.Inventory.Active == null ? GameBalance.UnarmedMultiplier : 1f) * modeScale * BodyBalance.Speed(p.Appearance));
@@ -281,7 +281,7 @@ namespace OpenEsport.Server
 		private void ApplyDamage(ServerPlayer attacker, ServerPlayer victim, float damage, HitZone zone, byte weaponId)
 		{
 			if (Phased && Phase != MatchPhase.Playing && !LobbyArena) return;          // pas de dégâts en salle d'attente (sauf au lobby) ni après la fin
-			if (Modal && !_mode.CanDamage(attacker, victim)) return;     // invulnérabilité à la réapparition, phase d'achat
+			if (Modal && !LobbyArena && !_mode.CanDamage(attacker, victim)) return;     // invulnérabilité à la réapparition, phase d'achat
 			if (!victim.Alive) return;
 			if (victim.State.Stance == Stance.Plane) return;
 			if (Phasing(victim)) return;                                 // dans le vide : intouchable

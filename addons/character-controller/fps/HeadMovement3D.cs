@@ -34,6 +34,17 @@ public partial class HeadMovement3D : Marker3D
         VerticalAngleLimit = Mathf.DegToRad(limit);
     }
 
+    /// <summary>Recul de l'arme : tourne la vue (radians ; tangage vers le haut positif, lacet vers la droite positif).
+    /// Repart de l'orientation actuelle (elle peut avoir été changée ailleurs : téléporteur, avion…).</summary>
+    public void AddKick(float pitch, float yaw)
+    {
+        var owner = GetOwner<Node3D>();
+        _actualRotation.X = Mathf.Clamp(Rotation.X + pitch, -1.55f, 1.55f);
+        _actualRotation.Y = owner.Rotation.Y - yaw;
+        owner.Rotation = new Vector3(owner.Rotation.X, _actualRotation.Y, owner.Rotation.Z);
+        Rotation = new Vector3(_actualRotation.X, Rotation.Y, Rotation.Z);
+    }
+
     // Rotates the head of the character that contains the camera used by
     // [FPSController3D].
     // Vector2 is sent with reference to the input of a mouse as an example

@@ -10,7 +10,7 @@ namespace OpenEsport.Core
 		public byte ItemId;
 		public ushort Count;
 		public byte Optic;
-		/// <summary>-1 = chargeur plein.</summary>
+		/// <summary>-1 = chargeur plein. Pour un bouclier : ce qu'il restait dedans quand il a été posé (-1 = plein).</summary>
 		public short Magazine;
 		/// <summary>Niveau de l'arme (voir <see cref="ItemTier"/>) : 0 classique, 1 rare, 2 épique, 3 légendaire.</summary>
 		public byte Tier;

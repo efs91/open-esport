@@ -133,14 +133,14 @@ namespace OpenEsport.Core
 		/// <summary>Partie terminée (quelle que soit l'issue).</summary>
 		public int Match { get; set; }
 		/// <summary>Victoire (battle royale : 1ʳᵉ place ; match à mort : 1ᵉʳ ; modes à équipes : équipe gagnante).</summary>
-		public int Win { get; set; } = 900;
+		public int Win { get; set; } = 300;
 		/// <summary>Battle royale : équipe classée de la 2ᵉ à la 5ᵉ place.</summary>
-		public int Top5 { get; set; } = 300;
-		public int Kill { get; set; } = 300;
+		public int Top5 { get; set; } = 100;
+		public int Kill { get; set; } = 60;
 		/// <summary>XP pour 100 points de dégâts infligés.</summary>
-		public int Damage { get; set; } = 50;
+		public int Damage { get; set; } = 10;
 		/// <summary>Par minute passée dans la partie.</summary>
-		public int PerMinute { get; set; } = 10;
+		public int PerMinute { get; set; } = 30;
 	}
 
 	/// <summary>

@@ -2,11 +2,11 @@
   "version": 1,
   "xp": {
     "match": 0,
-    "win": 900,
-    "top5": 300,
-    "kill": 300,
-    "damage": 50,
-    "perMinute": 10
+    "win": 300,
+    "top5": 100,
+    "kill": 60,
+    "damage": 10,
+    "perMinute": 30
   },
   "levels": {
     "first": 400,

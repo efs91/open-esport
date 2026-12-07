@@ -623,9 +623,17 @@ namespace OpenEsport.Server
 			if (_loot[best].Item.ItemId == ItemIds.Chest) { OpenChest(best); return; }
 
 			var item = _loot[best].Item;
+			float oldShield = p.Shield;
 			_dropScratch.Clear();
 			if (!p.Inventory.TryPickup(ref item, _dropScratch)) return;
-			if (ItemDefs.Get(item.ItemId).Kind == ItemKind.Shield) p.Shield = Consumables.ShieldMaxOf(p.Inventory.ShieldTier);   // un bouclier ramassé est plein
+			if (ItemDefs.Get(item.ItemId).Kind == ItemKind.Shield)
+			{
+				// un bouclier ramassé a ce qu'il restait dedans quand on l'a posé (plein s'il vient d'un mort ou du sol) ; celui qu'on lâche garde le sien
+				float max = Consumables.ShieldMaxOf(p.Inventory.ShieldTier);
+				p.Shield = item.Magazine < 0 ? max : MathF.Min(max, item.Magazine);
+				for (int i = 0; i < _dropScratch.Count; i++)
+					if (_dropScratch[i].ItemId == ItemIds.Shield) { var d = _dropScratch[i]; d.Magazine = ShieldLeft(oldShield); _dropScratch[i] = d; }
+			}
 
 			if (item.Count > 0 && ItemDefs.Get(item.ItemId).Kind == ItemKind.Ammo)
 				_loot[best].Item = item; // il en reste au sol
@@ -639,6 +647,9 @@ namespace OpenEsport.Server
 			foreach (var dropped in _dropScratch) DropLootAround(dropped, p.State.Pos);
 			SendInventory(p);
 		}
+
+		/// <summary>Bouclier posé par son porteur : ce qu'il restait dedans (arrondi au point supérieur).</summary>
+		private static short ShieldLeft(float shield) => (short)Math.Clamp((int)MathF.Ceiling(shield), 0, short.MaxValue);
 
 		/// <summary>Emplacements à l'intérieur d'un coffre (décalage par rapport à son centre, en mètres ; le coffre fait 1,5 m de long). Un coffre ne contient jamais plus d'objets que d'emplacements.</summary>
 		private static readonly Vec3[] ChestSlots =
@@ -751,7 +762,7 @@ namespace OpenEsport.Server
 					if (p.Inventory.DropItem(arg, out var it)) { DropLootAround(it, p.State.Pos); changed = true; if (it.ItemId == p.UseId) p.UseId = 0; }     // poser le soin qu'on utilise l'interrompt
 					break;
 				case CommandType.DropShield:
-					if (p.Inventory.DropShield(out var sh)) { DropLootAround(sh, p.State.Pos); p.Shield = 0f; changed = true; }
+					if (p.Inventory.DropShield(out var sh)) { sh.Magazine = ShieldLeft(p.Shield); DropLootAround(sh, p.State.Pos); p.Shield = 0f; changed = true; }
 					break;
 				case CommandType.UseItem: StartUse(p, (byte)arg); break;
 				case CommandType.ThrowGrenade: ThrowGrenade(p, (byte)arg); break;

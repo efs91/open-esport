@@ -135,6 +135,8 @@ public partial class WeaponManager : Node3D
 
 	// Arme tenue
 	private WeaponSlotState _state;
+	/// <summary>Recul façon Apex : la vue monte à chaque balle (voir <see cref="WeaponRecoil"/>).</summary>
+	private WeaponRecoil _recoil;
 	private Node3D _weapon;
 	private AnimationTree _animation;
 	private AnimationNodeStateMachinePlayback _stateMachine;
@@ -394,6 +396,7 @@ public partial class WeaponManager : Node3D
 		}
 
 		_state = state;
+		_recoil?.Reset();
 		_weapon = scene.Instantiate<Node3D>();
 		_weapon.Visible = true;
 		AddChild(_weapon);
@@ -791,6 +794,7 @@ public partial class WeaponManager : Node3D
 			if (_isMelee)
 				return;
 
+			Kick(interval);
 			if (Online)
 				return; // le serveur décide du tir, du chargeur et des dégâts
 			_magazine--;
@@ -1000,8 +1004,20 @@ public partial class WeaponManager : Node3D
 		_fists?.SetUsing(on, on ? ItemDatabase.Get(itemId) : null);
 	}
 
+	private void Kick(float intervalMs)
+	{
+		if (_recoil == null)
+		{
+			HeadMovement3D head = null;
+			for (Node n = GetParent(); n != null && head == null; n = n.GetParent()) head = n as HeadMovement3D;
+			_recoil = new WeaponRecoil(head);
+		}
+		_recoil.Shot(_state?.ItemId, intervalMs);
+	}
+
 	public override void _Process(double delta)
 	{
+		_recoil?.Process((float)delta);
 		if (_fists != null)
 		{
 			_fists.Visible = !HideViewmodels && (_weapon == null || _usingSupply);

@@ -14,8 +14,11 @@ namespace OpenEsport.Core
 	/// </summary>
 	public sealed class GameClient
 	{
-		private readonly IWorld _world;
-		private readonly uint _worldChecksum;
+		private IWorld _world;
+		private uint _worldChecksum;
+		/// <summary>Changement de carte reçu, en attente du monde chargé par le jeu (<see cref="SwitchWorld"/>) : instantanés ignorés.</summary>
+		private MapChange _mapChange;
+		private uint _mapChangeTick;
 		private readonly EventBasedNetListener _listener = new EventBasedNetListener();
 		private readonly NetManager _net;
 		private NetPeer _peer;
@@ -135,6 +138,8 @@ namespace OpenEsport.Core
 		/// <summary>Appelé quand le traitement d'un paquet a échoué.</summary>
 		public Action<Exception> ErrorLog;
 		public event Action Joined;
+		/// <summary>Le serveur passe sur une autre carte (fin du lobby d'attente) : le jeu la charge puis appelle <see cref="SwitchWorld"/>.</summary>
+		public event Action<MapChange> MapChanged;
 		public event Action<ServerEvent> EventReceived;
 		public event Action RosterChanged;
 		public event Action InventoryChanged;
@@ -287,6 +292,7 @@ namespace OpenEsport.Core
 					case MsgType.Match: { var ms = MatchStatus.Read(_reader); if (!_reader.Overflow) { Match = ms; MatchKnown = true; MatchChanged?.Invoke(); } break; }
 					case MsgType.Balance: { var v = Messages.ReadBalance(_reader); if (v != null) GameBalance.ApplyWire(v); break; } // réglages du serveur
 					case MsgType.JoinAccept: HandleJoinAccept(); break;
+					case MsgType.MapChange: { var mc = MapChange.Read(_reader); if (!_reader.Overflow) { _mapChange = mc; _mapChangeTick = mc.Tick; MapChanged?.Invoke(mc); } break; }
 					case MsgType.JoinReject: Fail(_reader.ReadString()); break;
 					case MsgType.Snapshot: HandleSnapshot(); break;
 					case MsgType.Event:
@@ -345,9 +351,48 @@ namespace OpenEsport.Core
 			Joined?.Invoke();
 		}
 
+		/// <summary>
+		/// Le jeu a chargé la carte annoncée par <see cref="MapChanged"/> : le client reprend sur ce monde, à la position donnée par le serveur.
+		/// Faux si l'empreinte ne correspond pas (la connexion est alors coupée).
+		/// </summary>
+		public bool SwitchWorld(IWorld world, uint worldChecksum)
+		{
+			var m = _mapChange;
+			if (m == null) return true;
+			if (worldChecksum != m.WorldChecksum)
+			{
+				Fail("La carte du serveur ne correspond pas à celle du client");
+				return false;
+			}
+			_mapChange = null;
+			_world = world;
+			_worldChecksum = worldChecksum;
+			if (_world is StaticWorld sw)
+				for (int i = 0; i < sw.Windows.Length; i++)
+					if (!sw.Windows[i].IsNew) sw.SetWindow(i, WindowState.New);
+			Quant = new Quantizer(m.MinX, m.MinY, m.MinZ);
+			_pending.Clear();
+			_entities.Clear();
+			Predicted = Authoritative = Spectating ? default : PlayerMovement.Spawn(m.Spawn, world);
+			_clockInit = false;
+			Gadgets = new List<GadgetInfo>();     // ceux du lobby ont disparu ; le serveur renvoie la liste de la partie
+			return true;
+		}
+
+		/// <summary>Oublie les abonnés aux événements (la scène qui les avait posés est remplacée, la connexion continue).</summary>
+		public void DetachHandlers()
+		{
+			MatchChanged = null; Joined = null; MapChanged = null; EventReceived = null; RosterChanged = null; InventoryChanged = null;
+			GrenadesChanged = null; GadgetsChanged = null; Disconnected = null; RecapChanged = null; SummaryChanged = null; Teleported = null;
+		}
+
+		/// <summary>Un changement de carte attend que le jeu charge la nouvelle carte.</summary>
+		public bool SwitchingWorld => _mapChange != null;
+
 		private void HandleSnapshot()
 		{
 			uint tick = _reader.ReadUInt32();
+			if (_mapChange != null || tick < _mapChangeTick) return;   // encore sur l'ancienne carte, ou nouvelle carte pas encore chargée
 			ushort seq = _reader.ReadUInt16();
 			bool hasOwn = _reader.ReadBool();
 			ushort lastProcessed = 0;

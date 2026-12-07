@@ -77,9 +77,11 @@ namespace Openesport.Online
 		}
 
 		/// <summary>Se connecte à un serveur et prend le contrôle du joueur local.</summary>
-		public void Begin(Player player, Node worldRoot, string host, int port, string playerName, string worldPath = DefaultWorldPath)
+		public void Begin(Player player, Node worldRoot, string host, int port, string playerName, string worldPath = DefaultWorldPath, GameClient resume = null)
 		{
 			Instance = this;
+			_host = host; _port = port; _playerName = playerName;
+			_fromLobby = resume != null;
 			System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
 			LagTracer.Start(this);       // boîte noire des à-coups : logs/lag_trace.log
 			LagTracer.NetState = () => Client?.State.ToString() ?? "";
@@ -138,7 +140,7 @@ namespace Openesport.Online
 			var world = LoadWorld(worldPath, out uint checksum);
 			_worldCollision = world;
 			BindWindows(worldRoot);
-			Client = new GameClient(world, checksum, updateTimeMs: 1);
+			Client = resume ?? new GameClient(world, checksum, updateTimeMs: 1);
 			_shotCollision = new ShotCollision(world) { Gadgets = Client.Gadgets };
 			_rockImpactGeometry = RockImpactGeometry.Load(worldPath);
 			_shotImpacts = new ShotImpacts { Name = "ImpactsDeBalles", Collision = _shotCollision };
@@ -174,7 +176,14 @@ namespace Openesport.Online
 			Client.ErrorLog = e => GD.PrintErr("[OnlineGame] erreur de traitement d'un paquet : " + e);
 			// reprise de partie : retenue tant qu'on y joue (voir MatchSettings.TryResume)
 			Client.Joined += () => { if (!Spectating) MatchSettings.RememberMatch(host, port); _resumeClock = 0f; };
-			if (Spectating) Client.ConnectSpectator(host, port, AccountClient.Token);          // observateur d'un tournoi : on regarde sans jouer
+			Client.MapChanged += m => Callable.From(() => SwitchMap(m)).CallDeferred();
+			if (resume != null)
+			{
+				// changement de carte (fin du lobby d'attente) : même connexion, nouveau monde
+				if (Client.SwitchWorld(world, checksum)) OnJoined();
+				_resumeClock = 0f;
+			}
+			else if (Spectating) Client.ConnectSpectator(host, port, AccountClient.Token);          // observateur d'un tournoi : on regarde sans jouer
 			else
 			{
 				Client.Legend = MatchSettings.Legend;          // le serveur l'ignore si la partie se joue sans légendes
@@ -193,8 +202,42 @@ namespace Openesport.Online
 			if (_resumeClock <= 0f) { _resumeClock = 5f; MatchSettings.TouchMatch(); }
 		}
 
+		private string _host, _playerName;
+		private int _port;
+		/// <summary>Scène remplacée par un changement de carte : la connexion passe à la nouvelle scène.</summary>
+		private bool _handedOver;
+		/// <summary>Arrivé sur la carte de la partie depuis le lobby d'attente : on la voit quelques secondes avant le départ.</summary>
+		private bool _fromLobby;
+
+		/// <summary>
+		/// Le serveur passe sur une autre carte (fin du lobby d'attente) : on charge sa scène et on y reprend la partie
+		/// avec la même connexion (un nouvel <see cref="OnlineGame"/> reçoit le client).
+		/// </summary>
+		private void SwitchMap(MapChange m)
+		{
+			if (_handedOver || Client == null || !IsInsideTree()) return;
+			var info = Maps.Get(m.Key);
+			if (info == null) { Client.Disconnect(); return; }
+			_handedOver = true;
+			var client = Client;
+			client.DetachHandlers();
+			LagTracer.Event("changement de carte : " + info.Key);
+			var scenes = GetNode<SceneManager>(GlobalPaths.Managers.SCENE_MANAGER);
+			scenes.LoadScene(info.Scene);
+			var scene = scenes.CurrentScene;
+			scene.GetNodeOrNull("AI_player")?.QueueFree();
+			var spawn = scene.GetNodeOrNull<Marker3D>("SpawnPoint");
+			var player = GD.Load<PackedScene>("res://scenes/modules/Player/player.tscn").Instantiate<Player>();
+			scene.AddChild(player);
+			if (spawn != null) { player.GlobalPosition = spawn.GlobalPosition; player.GlobalRotation = spawn.GlobalRotation; }
+			var game = new OnlineGame { Name = "OnlineGame", Spectating = Spectating, SpectatedTournament = SpectatedTournament };
+			scene.AddChild(game);
+			game.Begin(player, scene, _host, _port, _playerName, WorldPathFor(info.Scene), client);
+		}
+
 		public override void _ExitTree()
 		{
+			if (_handedOver) return;      // la connexion et les réglages globaux appartiennent désormais à la nouvelle scène
 			// départ volontaire (encore connecté) ou retour refusé : pas de reprise. Coupure réseau : la reprise reste possible.
 			if (Client != null && (Client.State == NetState.Playing || Client.State == NetState.Failed)) MatchSettings.ForgetMatch();
 			InventoryUI.HoldNeeded = null;
@@ -445,7 +488,8 @@ namespace Openesport.Online
 			if (Client.State != NetState.Playing) return;
 			if (Spectating) { SpectatorPhysics(); return; }
 
-			bool inLobby = Client.MatchKnown && (Client.Match.Phase == MatchPhase.Lobby || Client.Match.Phase == MatchPhase.Picking || Client.Match.Phase == MatchPhase.Presenting);      // choix des légendes : on ne bouge pas non plus
+			bool lobbyArena = _mapName == Maps.Lobby.Key;      // lobby d'attente sur sa carte : on y joue (armes au sol, combats sans enjeu)
+			bool inLobby = Client.MatchKnown && (Client.Match.Phase == MatchPhase.Lobby && !lobbyArena || Client.Match.Phase == MatchPhase.Picking || Client.Match.Phase == MatchPhase.Presenting);      // choix des légendes : on ne bouge pas non plus
 			bool active = Input.MouseMode == Input.MouseModeEnum.Captured && Client.Alive && !inLobby;
 			float forward = 0f, strafe = 0f;
 			var buttons = Buttons.None;
@@ -460,7 +504,7 @@ namespace Openesport.Online
 				bool airborne = Client.Predicted.Stance == Stance.Plane || Client.Predicted.Stance == Stance.Diving;
 				if (!airborne && (Input.IsActionPressed(InputManager.Actions.SPRINT) || _player.WantsSprint)) buttons |= Buttons.Sprint; // sprint « bascule » comme en solo
 				if (airborne && Input.IsKeyPressed(Key.Tab)) buttons |= Buttons.PassLead;     // chef de saut : passer le commandement
-				if (Input.IsActionPressed(InputManager.Actions.SHOOT) && !InputManager.ClickGuard && !InputManager.UiBlock && !airborne && !LegendSim.PhaseActive(Client.Predicted)) buttons |= Buttons.Fire;
+				if (Input.IsActionPressed(InputManager.Actions.SHOOT) && !InputManager.ClickGuard && !InputManager.UiBlock && !airborne && !LegendSim.InVoid(Client.Predicted)) buttons |= Buttons.Fire;
 				if (Input.IsActionPressed(InputManager.Actions.RELOAD)) buttons |= Buttons.Reload;
 				// légendes : la simulation déclenche sur l'appui (le serveur décide si la capacité est prête)
 				if (Client.Predicted.Legend != 0 && Input.IsActionPressed(InputManager.Actions.TACTICAL)) buttons |= Buttons.Tactical;
@@ -482,7 +526,7 @@ namespace Openesport.Online
 			InputManager.AirborneLock = Client.Predicted.Stance == Stance.Plane || Client.Predicted.Stance == Stance.Diving;
 			// pas d'inventaire dans l'avion, en chute libre, ni pendant le compte à rebours qui précède l'avion (battle royale)
 			InventoryUI.Locked = InputManager.AirborneLock
-				|| Client.ModeKnown && Client.Mode.Mode == GameMode.BattleRoyale && Client.Match.Phase == MatchPhase.Lobby && Client.Match.Countdown > 0
+				|| Client.ModeKnown && Client.Mode.Mode == GameMode.BattleRoyale && Client.Match.Phase == MatchPhase.Lobby && Client.Match.Countdown > 0 && !lobbyArena
 				|| Client.MatchKnown && (Client.Match.Phase == MatchPhase.Picking || Client.Match.Phase == MatchPhase.Presenting);
 			_player.NetworkVelocity = new Vector3(Client.Predicted.Vel.X, Client.Predicted.Vel.Y, Client.Predicted.Vel.Z);
 			Client.InteractTarget = FindInteractTarget();
@@ -1086,7 +1130,9 @@ namespace Openesport.Online
 			_hud.SetFlightPath(new Vector3(_flightFrom.X, _flightFrom.Y, _flightFrom.Z), new Vector3(_flightTo.X, _flightTo.Y, _flightTo.Z), showPath);
 
 			// écran plein cadre : chargement, salle d'attente, puis briefing pendant que l'avion approche de la carte (trajectoire en jaune)
-			bool lobby = royale && m.Phase == MatchPhase.Lobby;
+			// lobby d'attente sur sa propre carte, puis quelques secondes sur la carte de la partie : on joue / on regarde, pas d'écran plein cadre
+			bool arena = royale && m.Phase == MatchPhase.Lobby && (_mapName == Maps.Lobby.Key || _fromLobby);
+			bool lobby = royale && m.Phase == MatchPhase.Lobby && !arena;
 			bool briefing = plane && st.FlightT < st.PlaneEnter - 1.5f;
 			string overlayText = "";
 			if (_loading) overlayText = I18n.T("Chargement des armes et des objets…");
@@ -1118,6 +1164,11 @@ namespace Openesport.Online
 					: team ? I18n.T("Tu diriges l'équipe   ·   Z : plonger (relâche pour ralentir)   ·   clic droit : figer la direction et regarder autour   ·   TAB : passer le commandement   ·   {0}", stats)
 					: I18n.T("Z : plonger (relâche pour ralentir)   ·   clic droit : figer la direction et regarder autour   ·   {0}", stats);
 			}
+			if (arena)
+				text = _mapName == Maps.Lobby.Key
+					? (m.Countdown > 0 ? I18n.T("LOBBY — armes au sol pour s'entraîner (rien ne compte)   —   départ dans {0} s   —   {1}/{2} joueur(s)", m.Countdown, m.Lobby, m.Needed)
+						: I18n.T("LOBBY — armes au sol pour s'entraîner (rien ne compte)   —   en attente de joueurs : {0}/{1}", m.Lobby, m.Needed))
+					: I18n.T("La partie commence dans {0} s", Mathf.Max(0, m.Countdown));
 			_hud.SetFlight(text);
 
 			// statistiques, état « à terre », fin de partie

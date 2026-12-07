@@ -103,17 +103,23 @@ namespace OpenEsport.Core
 			return new BannerLevelBadge(displayLevel, stars, $"{Assets}levels/stars-{stars}-color-{color}.svg");
 		}
 
-		public static string BadgeIcon(string goal, string mode = null, string style = null)
+		public static string BadgeIcon(string goal, string mode = null, string style = null, int count = 0)
 		{
-			if (mode is "br" or "dm" or "tdm" or "ctf" or "sab" or "ctl" or "1v1" &&
-				style is ProgressionConfig.Classic or ProgressionConfig.Legends &&
-				goal is ProgressionConfig.GoalPlayed or ProgressionConfig.GoalWon)
-				return $"{Assets}badges/{mode}_{style}_{goal}.svg";
+			if (mode is "br" or "dm" or "tdm" or "ctf" or "sab" or "ctl" or "1v1")
+			{
+				if (style is ProgressionConfig.Classic or ProgressionConfig.Legends &&
+					goal is ProgressionConfig.GoalPlayed or ProgressionConfig.GoalWon)
+					return $"{Assets}badges/{mode}_{style}_{goal}.svg";
+				if ((goal == ProgressionConfig.GoalMatchKills && count is 10 or 20) ||
+					(goal == ProgressionConfig.GoalMatchDamage && count is 1000 or 2000 or 5000))
+					return $"{Assets}badges/{mode}_{goal}_{count}.svg";
+			}
 
 			return Assets + (goal switch
 			{
 				ProgressionConfig.GoalWon => "badge-victoire.svg",
-				ProgressionConfig.GoalKills => "badge-eliminations.svg",
+				ProgressionConfig.GoalKills or ProgressionConfig.GoalMatchKills => "badge-eliminations.svg",
+				ProgressionConfig.GoalMatchDamage => "badge-degats.svg",
 				_ => "badge-participation.svg",
 			});
 		}

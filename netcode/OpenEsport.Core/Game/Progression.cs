@@ -27,8 +27,10 @@ namespace OpenEsport.Core
 		public const string AnyMode = "*";
 		/// <summary>Ce qu'un succès compte : parties jouées, gagnées, éliminations (cumulées sur les parties de sa piste).</summary>
 		public const string GoalPlayed = "played", GoalWon = "won", GoalKills = "kills";
-		public static readonly string[] Goals = { GoalPlayed, GoalWon, GoalKills };
+		public const string GoalMatchKills = "match_kills", GoalMatchDamage = "match_damage";
+		public static readonly string[] Goals = { GoalPlayed, GoalWon, GoalKills, GoalMatchKills, GoalMatchDamage };
 		public static readonly string[] Styles = { AnyStyle, Classic, Legends };
+		public static bool IsMatchGoal(string goal) => goal is GoalMatchKills or GoalMatchDamage;
 
 		/// <summary>Piste d'un mode et d'une façon de jouer : « br:legends », « tdm:classic »…</summary>
 		public static string Track(string modeKey, bool legends) => modeKey + ":" + (legends ? Legends : Classic);
@@ -58,7 +60,7 @@ namespace OpenEsport.Core
 
 		public void Save(string path) => File.WriteAllText(path, ToJson() + "\n");
 
-		/// <summary>Configuration de base : règles d'XP, courbe, et 2 succès par piste (une partie jouée, une partie gagnée) — 28 succès.</summary>
+		/// <summary>Configuration de base : règles d'XP, courbe et catalogue de succès.</summary>
 		public static ProgressionConfig Default()
 		{
 			var c = new ProgressionConfig();
@@ -66,7 +68,7 @@ namespace OpenEsport.Core
 			return c;
 		}
 
-		/// <summary>Les 28 succès de base : pour chaque mode et chaque façon de jouer, « une partie jouée » et « une partie gagnée ».</summary>
+		/// <summary>Premières parties et victoires par piste, défis sur une partie par mode.</summary>
 		public static IEnumerable<AchievementDef> BaseAchievements()
 		{
 			foreach (var m in Modes.All)
@@ -75,6 +77,20 @@ namespace OpenEsport.Core
 					string style = legends ? Legends : Classic, label = m.Label + (legends ? " (légendes)" : " (classique)");
 					yield return new AchievementDef { Id = $"{m.Key}_{style}_played", Name = $"Première partie : {label}", Description = $"Jouer une partie de {label}.", Mode = m.Key, Style = style, Goal = GoalPlayed, Count = 1, Xp = 100 };
 					yield return new AchievementDef { Id = $"{m.Key}_{style}_won", Name = $"Première victoire : {label}", Description = $"Gagner une partie de {label}.", Mode = m.Key, Style = style, Goal = GoalWon, Count = 1, Xp = 300 };
+				}
+
+			foreach (var m in Modes.All)
+				foreach (var (goal, count) in new[] { (GoalMatchKills, 10), (GoalMatchKills, 20),
+					(GoalMatchDamage, 1000), (GoalMatchDamage, 2000), (GoalMatchDamage, 5000) })
+				{
+					string amount = count >= 1000 ? $"{count / 1000} {count % 1000:D3}" : count.ToString();
+					string metric = goal == GoalMatchKills ? "éliminations" : "dégâts";
+					yield return new AchievementDef
+					{
+						Id = $"{m.Key}_{goal}_{count}", Name = $"{amount} {metric} : {m.Label}",
+						Description = $"Atteindre {amount} {metric} en une seule partie de {m.Label}.",
+						Mode = m.Key, Goal = goal, Count = count,
+					};
 				}
 		}
 
@@ -93,6 +109,8 @@ namespace OpenEsport.Core
 				if (a.Mode != AnyMode && Modes.All.All(m => m.Key != a.Mode)) errors.Add($"« {a.Id} » : mode inconnu ({a.Mode})");
 				if (!Styles.Contains(a.Style)) errors.Add($"« {a.Id} » : façon de jouer inconnue ({a.Style})");
 				if (!Goals.Contains(a.Goal)) errors.Add($"« {a.Id} » : objectif inconnu ({a.Goal})");
+				if (IsMatchGoal(a.Goal) && a.Style != AnyStyle)
+					errors.Add($"« {a.Id} » : un défi sur une partie accepte les styles classique et légendes.");
 				if (a.Count < 1) errors.Add($"« {a.Id} » : il faut un nombre d'au moins 1");
 				if (a.Xp < 0) errors.Add($"« {a.Id} » : XP négative");
 			}
@@ -180,7 +198,7 @@ namespace OpenEsport.Core
 	}
 
 	/// <summary>
-	/// Un succès : débloqué quand le compteur de son objectif (parties jouées, gagnées, éliminations), cumulé sur ses parties, atteint <see cref="Count"/>.
+	/// Un succès se débloque quand le compteur cumulé ou le meilleur résultat en une partie atteint <see cref="Count"/>.
 	/// Ses parties : celles de son mode (« * » = tous) et de sa façon de jouer (« any » = classique et légendes).
 	/// Un succès créé plus tard se débloque à la partie suivante si le joueur remplit déjà la condition (les compteurs sont gardés).
 	/// </summary>

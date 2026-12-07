@@ -38,7 +38,7 @@ namespace Openesport.Online
 		public void Set(in PlayerState s, bool show)
 		{
 			Visible = show && s.Legend != 0;
-			if (_tint != null) _tint.Color = _tint.Color with { A = show && LegendSim.PhaseActive(s) ? 0.22f : 0f };
+			if (_tint != null) _tint.Color = _tint.Color with { A = !show ? 0f : s.RiftDur > 0f ? 0.38f : LegendSim.PhaseActive(s) ? 0.22f : 0f };      // traversée d'une faille : vide plus marqué
 			if (!Visible) return;
 			var id = (LegendId)s.Legend;
 			if (id != _legend)

@@ -153,7 +153,7 @@ namespace OpenEsport.Matchmaker
 		public void Run(CancellationToken ct)
 		{
 			if (!_net.Start(_opt.Port)) throw new InvalidOperationException($"Impossible d'ouvrir le port UDP {_opt.Port} (déjà utilisé ?)");
-			Log($"Matchmaking démarré : port {_opt.Port}, serveurs de partie sur les ports {_opt.PortFirst}-{_opt.PortLast}, adresse publique {_opt.PublicHost}");
+			Log($"Matchmaking démarré (version {OpenEsport.Core.BuildInfo.Describe}) : port {_opt.Port}, serveurs de partie sur les ports {_opt.PortFirst}-{_opt.PortLast}, adresse publique {_opt.PublicHost}");
 			try { _launcher.CleanupLeftovers(); } catch (Exception e) { Log("Nettoyage impossible : " + e.Message); }
 			while (!ct.IsCancellationRequested)
 			{

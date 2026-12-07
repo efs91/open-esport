@@ -77,10 +77,43 @@ namespace OpenEsport.Tests
 		}
 
 		[Fact]
-		public void The_Base_Configuration_Has_28_Valid_Achievements_And_A_Growing_Curve()
+		public void Match_Badges_Use_One_Match_Per_Mode_Across_Styles()
+		{
+			var store = new AccountStore(_db);
+			long account = store.CreateAccount("joueur", new byte[] { 1 }, new byte[] { 1 }, 1);
+			var original = ProgressionConfig.Default();
+			original.Achievements.RemoveAll(a => a.Goal is ProgressionConfig.GoalMatchKills or ProgressionConfig.GoalMatchDamage);
+			store.Progression = () => original;
+			bool Match(string id, string mode, bool legends, int kills, long damage) => store.ApplyMatch(new MatchReport
+			{
+				MatchId = id, Mode = mode, TeamSize = 1, Legends = legends, PlayerCount = 2,
+				Players = { new PlayerResult { AccountId = account, Kills = kills, Damage = damage } },
+			});
+			Assert.True(Match("before", "dm", false, 10, 1000));
+			store.Progression = ProgressionConfig.Default;
+			AchievementView Badge(string id) => store.Progress(account).Achievements.Single(a => a.Id == id);
+			Assert.Equal(10, Badge("dm_match_kills_20").Progress);
+			Assert.True(Match("br-first", "br", false, 6, 750));
+			Assert.True(Match("br-second", "br", true, 6, 750));
+			Assert.Equal(0, Badge("dm_match_kills_10").Unlocked);
+			Assert.Equal(0, Badge("br_match_kills_10").Unlocked);
+			Assert.Equal(0, Badge("br_match_damage_1000").Unlocked);
+			Assert.True(Match("dm-next", "dm", true, 0, 0));
+			Assert.True(Badge("dm_match_kills_10").Unlocked > 0);
+			Assert.True(Badge("dm_match_damage_1000").Unlocked > 0);
+			Assert.True(Match("br-best", "br", true, 20, 5000));
+			Assert.False(Match("br-best", "br", true, 20, 5000));
+			var badges = store.BannerSettings(account).Badges.Where(b => b.Id.StartsWith("br_match_")).ToArray();
+			Assert.Equal(5, badges.Length);
+			Assert.All(badges, badge => Assert.EndsWith($"/badges/{badge.Id}.svg", badge.Icon));
+			Assert.Equal(0, Badge("dm_match_damage_5000").Unlocked);
+		}
+
+		[Fact]
+		public void The_Base_Configuration_Has_63_Valid_Achievements_And_A_Growing_Curve()
 		{
 			var cfg = ProgressionConfig.Default();
-			Assert.Equal(28, cfg.Achievements.Count);
+			Assert.Equal(63, cfg.Achievements.Count);
 			Assert.Empty(cfg.Validate());
 			Assert.Equal(14, ProgressionConfig.AllTracks().Count());
 			Assert.Equal((1, 0L, 400L), cfg.Levels.Of(0));
@@ -98,7 +131,9 @@ namespace OpenEsport.Tests
 			Assert.Equal(100, cfg.Levels.Of(long.MaxValue / 4).level);
 			var back = ProgressionConfig.Parse(cfg.ToJson());
 			Assert.Equal(cfg.Achievements.Select(x => x.Id), back.Achievements.Select(x => x.Id));
-			Assert.Empty(ProgressionConfig.Parse(File.ReadAllText(FindFile())).Validate());
+			var configured = ProgressionConfig.Parse(File.ReadAllText(FindFile()));
+			Assert.Empty(configured.Validate());
+			Assert.Equal(cfg.Achievements.Select(x => x.Id), configured.Achievements.Select(x => x.Id));
 		}
 
 		private static string FindFile()

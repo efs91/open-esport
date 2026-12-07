@@ -42,6 +42,14 @@ public partial class MenuManager : Control
         _accountLabel.SetAnchorsPreset(LayoutPreset.TopRight);
         _accountLabel.OffsetLeft = -420; _accountLabel.OffsetRight = -24; _accountLabel.OffsetTop = 18; _accountLabel.OffsetBottom = 52;
         AddChild(_accountLabel);
+        // numéro de version du jeu, discret en bas à gauche
+        var version = new Label { Name = "Version", Text = "Open Esport v" + Openesport.Menus.GameVersion.Current, MouseFilter = MouseFilterEnum.Ignore, Modulate = new Color(1, 1, 1, 0.6f) };
+        version.AddThemeFontSizeOverride("font_size", 15);
+        version.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.9f));
+        version.AddThemeConstantOverride("outline_size", 4);
+        version.SetAnchorsPreset(LayoutPreset.BottomLeft);
+        version.OffsetLeft = 14; version.OffsetTop = -32; version.OffsetBottom = -10; version.OffsetRight = 300;
+        AddChild(version);
         _social = new Openesport.Menus.MenuSocial { Name = "MenuSocial" };
         AddChild(_social);
         // tournois : liste tenue à jour et passage obligatoire au lobby 3 min avant le départ, en menu comme en partie

@@ -20,6 +20,7 @@ namespace Openesport.EditorTools
 		private static readonly (string key, string label)[] GoalLabels =
 		{
 			(ProgressionConfig.GoalPlayed, "Parties jouées"), (ProgressionConfig.GoalWon, "Parties gagnées"), (ProgressionConfig.GoalKills, "Éliminations"),
+			(ProgressionConfig.GoalMatchKills, "Éliminations en une partie"), (ProgressionConfig.GoalMatchDamage, "Dégâts en une partie"),
 		};
 		private static readonly (string key, string label)[] StyleLabels =
 		{
@@ -264,6 +265,7 @@ namespace Openesport.EditorTools
 			_mode.Selected = a.Mode == ProgressionConfig.AnyMode ? 0 : Math.Max(0, Array.FindIndex(Modes.All, m => m.Key == a.Mode) + 1);
 			_style.Selected = Math.Max(0, Array.FindIndex(StyleLabels, s => s.key == a.Style));
 			_goal.Selected = Math.Max(0, Array.FindIndex(GoalLabels, g => g.key == a.Goal));
+			_style.Disabled = ProgressionConfig.IsMatchGoal(a.Goal);
 			_count.Value = a.Count; _xp.Value = a.Xp;
 			_enabled.ButtonPressed = a.Enabled; _hidden.ButtonPressed = a.Hidden;
 			_filling = false;
@@ -278,8 +280,10 @@ namespace Openesport.EditorTools
 			var a = _current;
 			a.Id = _id.Text.Trim(); a.Name = _name.Text; a.Description = _description.Text;
 			a.Mode = _mode.Selected <= 0 ? ProgressionConfig.AnyMode : Modes.All[_mode.Selected - 1].Key;
-			a.Style = StyleLabels[Math.Max(0, _style.Selected)].key;
 			a.Goal = GoalLabels[Math.Max(0, _goal.Selected)].key;
+			_style.Disabled = ProgressionConfig.IsMatchGoal(a.Goal);
+			if (_style.Disabled) _style.Selected = 0;
+			a.Style = StyleLabels[Math.Max(0, _style.Selected)].key;
 			a.Count = (int)_count.Value; a.Xp = (int)_xp.Value;
 			a.Enabled = _enabled.ButtonPressed; a.Hidden = _hidden.ButtonPressed;
 			int idx = _shown.IndexOf(a);

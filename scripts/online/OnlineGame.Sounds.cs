@@ -12,7 +12,8 @@ namespace Openesport.Online
 	{
 		private Node _lowHealthLoop, _phaseLoop, _riftPoseLoop, _grappleLoop, _grappleFlyLoop;
 		private bool _sndRiftFar, _sndDoor;
-		private Vector3? _sndPos;
+		private bool _sndTransit;
+		private Node _transitLoop;
 		private bool _sndReloading, _sndAiming, _sndPhase, _sndRift, _sndUltAiming;
 		private string _sndHeld;
 		private byte _sndUsing, _sndTacCharges = 255, _sndCountdown;
@@ -279,14 +280,12 @@ namespace Openesport.Online
 			// tremplin : l'élan vertical bondit d'un coup (un saut normal reste bien plus faible)
 			if (st.Vel.Y - _sndVy > 11f && stance != Stance.Plane && stance != Stance.Diving) SoundBank.Play(this, "tremplin");
 			_sndVy = st.Vel.Y;
-			// passage par une faille : on saute d'un bout à l'autre
-			var pos = new Vector3(st.Pos.X, st.Pos.Y, st.Pos.Z);
-			if (_sndPos is { } last && last.DistanceTo(pos) > 4f && _gadgetView != null && _gadgetView.Any(GadgetKind.Rift))
-			{
-				SoundBank.Play(_worldRoot, "vesper_faille_entree", last);
-				SoundBank.Play(this, "vesper_faille_sortie");
-			}
-			_sndPos = pos;
+			// traversée d'une faille : entrée, souffle du vide pendant le trajet, sortie
+			bool transit = st.RiftDur > 0f;
+			if (transit && !_sndTransit) SoundBank.Play(this, "vesper_faille_entree");
+			if (!transit && _sndTransit) SoundBank.Play(this, "vesper_faille_sortie");
+			SoundBank.Keep(ref _transitLoop, transit, this, "vesper_phase_boucle", null, -2f);
+			_sndTransit = transit;
 			// à terre : on se traîne quand on bouge
 			bool crawling = stance == Stance.Downed && new Vector2(st.Vel.X, st.Vel.Z).Length() > 0.3f;
 			SoundBank.Keep(ref _crawlLoop, crawling, this, "ramper", null, -6f);

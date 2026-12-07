@@ -157,7 +157,8 @@ func _build_light() -> void:
 	sunlight.directional_shadow_max_distance = 260.0
 	sunlight.light_color = Color(1.0, 0.94, 0.85)
 	sunlight.light_energy = 1.16
-	sunlight.light_angular_distance = 1.1
+	# ombres nettes : les ombres douces (taille du soleil) sont échantillonnées au hasard et dessinent une trame sous les arbres
+	sunlight.light_angular_distance = 0.0
 	_add_generated_child(sunlight)
 	var world_light := WorldEnvironment.new()
 	world_light.name = "Lumière et étalonnage V3"

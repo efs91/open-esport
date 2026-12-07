@@ -16,6 +16,8 @@ namespace OpenEsport.Server
 		public int Port = 27015;
 		public MatchConfig Match = new MatchConfig();
 		public string WorldPath;
+		/// <summary>Lobby d'attente du battle royale : sa carte (vide = « lobby.world » à côté de <see cref="WorldPath"/> s'il existe ; « none » = pas de lobby).</summary>
+		public string LobbyWorldPath;
 		public int ProceduralSize = 2000;
 		/// <summary>Si &gt; 0, les joueurs apparaissent tous dans ce rayon autour du centre de la carte (scénario de test « chute au même endroit »).</summary>
 		public float SpawnClusterRadius;
@@ -90,10 +92,10 @@ namespace OpenEsport.Server
 
 		private readonly ServerOptions _opt;
 		private readonly MatchConfig _m;
-		private readonly WorldData _data;
-		private readonly StaticWorld _world;
-		private readonly Quantizer _quant;
-		private readonly uint _worldChecksum;
+		private WorldData _data;
+		private StaticWorld _world;
+		private Quantizer _quant;
+		private uint _worldChecksum;
 
 		private readonly EventBasedNetListener _listener = new EventBasedNetListener();
 		private readonly NetManager _net;
@@ -109,8 +111,8 @@ namespace OpenEsport.Server
 		private readonly TeamRoster _teams;
 		private readonly EntityState[] _packed;
 
-		private readonly SpatialGrid _playerGrid;
-		private readonly SpatialGrid _lootGrid;
+		private SpatialGrid _playerGrid;
+		private SpatialGrid _lootGrid;
 		private readonly LootEntity[] _loot = new LootEntity[LootCapacity];
 		private int _lootHigh;
 		private readonly Stack<int> _freeLoot = new Stack<int>();
@@ -189,6 +191,7 @@ namespace OpenEsport.Server
 			_listener.NetworkReceiveEvent += OnReceive;
 			_listener.NetworkReceiveUnconnectedEvent += OnUnconnected;
 
+			SetupLobbyWorld();
 			SpawnInitialLoot();
 		}
 
@@ -199,7 +202,7 @@ namespace OpenEsport.Server
 			if (!_net.Start(_opt.Port))
 				throw new InvalidOperationException($"Impossible d'ouvrir le port UDP {_opt.Port} (déjà utilisé ?)");
 			Started?.Invoke();
-			Log($"Serveur démarré : port {_opt.Port}, {_m.MaxPlayers} joueurs max, équipes de {_m.TeamSize}, tick {_m.TickRate} Hz, snapshot tous les {_m.SnapshotDivisor} ticks, carte {_data.Width}x{_data.Depth} (empreinte {_worldChecksum:X8})");
+			Log($"Serveur démarré (version {BuildInfo.Describe}) : port {_opt.Port}, {_m.MaxPlayers} joueurs max, équipes de {_m.TeamSize}, tick {_m.TickRate} Hz, snapshot tous les {_m.SnapshotDivisor} ticks, carte {_data.Width}x{_data.Depth} (empreinte {_worldChecksum:X8})");
 
 			long freq = Stopwatch.Frequency;
 			long start = Stopwatch.GetTimestamp();
@@ -275,11 +278,15 @@ namespace OpenEsport.Server
 			if (_lootDirty) RebuildLootGrid();
 			long tLoot = Stopwatch.GetTimestamp();
 
+			long tBuilt = 0;
 			if (_tick % (uint)_m.SnapshotDivisor == 0) SendSpectatorSnapshots();
 			if (_tick % (uint)_m.SnapshotDivisor == 0 && _humans.Count > 0)
 			{
-				// les snapshots sont construits en parallèle (chaque joueur a ses propres tampons), puis envoyés
-				Parallel.ForEach(_humans, BuildSnapshot);
+				// les snapshots sont construits en parallèle s'il y a beaucoup de joueurs (chaque joueur a ses propres tampons), puis envoyés.
+				// Peu de joueurs : sur ce fil (le parallèle attend des fils du pool, parfois des centaines de millisecondes).
+				if (_humans.Count >= ParallelSnapshotsFrom) Parallel.ForEach(_humans, BuildSnapshot);
+				else for (int i = 0; i < _humans.Count; i++) BuildSnapshot(_humans[i]);
+				tBuilt = Stopwatch.GetTimestamp();
 				for (int i = 0; i < _humans.Count; i++)
 				{
 					var p = _humans[i];
@@ -296,13 +303,21 @@ namespace OpenEsport.Server
 			{
 				// tick anormalement long : on note où le temps est passé, pour retrouver la cause après coup
 				double F(long a, long b) => (b - a) * 1000.0 / Stopwatch.Frequency;
-				string line = $"[tick {_tick}] {ms:F1} ms (réseau {F(t0, tNet):F1}, bots {F(tNet, tBots):F1}, joueurs {F(tBots, tSim):F1}, le reste {F(tSim, tEnd):F1} = historique {F(tSim, tHist):F1}, balles {F(tHist, tProj):F1}, grenades et capacités {F(tProj, tGad):F1}, butin {F(tGad, tLoot):F1}, instantanés {F(tLoot, tSnap):F1}) | joueurs {_players.Count}, bots {BotCount} | ramasse-miettes pendant le tick : {(GC.CollectionCount(2) + GC.CollectionCount(1) - gcBefore)} collectes | recherches de chemin restantes {_pathBudget}{CpuWaitReport()}";
+				string line = $"[tick {_tick}] {ms:F1} ms (réseau {F(t0, tNet):F1}, bots {F(tNet, tBots):F1}, joueurs {F(tBots, tSim):F1}, le reste {F(tSim, tEnd):F1} = historique {F(tSim, tHist):F1}, balles {F(tHist, tProj):F1}, grenades et capacités {F(tProj, tGad):F1}, butin {F(tGad, tLoot):F1}, instantanés {F(tLoot, tSnap):F1}{(tBuilt != 0 ? $" dont envoi {F(tBuilt, tSnap):F1}" : "")}) | joueurs {_players.Count}, bots {BotCount} | ramasse-miettes pendant le tick : {(GC.CollectionCount(2) + GC.CollectionCount(1) - gcBefore)} collectes | recherches de chemin restantes {_pathBudget}{CpuWaitReport()}";
 				Log("[lag] " + line);
-				try { System.IO.File.AppendAllText(_lagLog, DateTime.Now.ToString("HH:mm:ss.fff") + " " + line + Environment.NewLine); }
-				catch { _lagLog = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "server_lag.log"); }      // conteneur en lecture seule : le journal passe dans /tmp
+				// le fichier est écrit hors de la boucle du jeu (le disque peut être lent)
+				string text = DateTime.Now.ToString("HH:mm:ss.fff") + " " + line + Environment.NewLine;
+				ThreadPool.QueueUserWorkItem(_ =>
+				{
+					try { System.IO.File.AppendAllText(_lagLog, text); }
+					catch { _lagLog = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "server_lag.log"); }      // conteneur en lecture seule : le journal passe dans /tmp
+				});
 			}
 			ReportIfDue();
 		}
+
+		/// <summary>Nombre de joueurs humains à partir duquel les snapshots sont construits en parallèle.</summary>
+		private const int ParallelSnapshotsFrom = 8;
 
 		private void SendSnapshotPacket(ServerPlayer p, BitWriter w)
 		{
@@ -795,9 +810,24 @@ namespace OpenEsport.Server
 			return n;
 		}
 
+		/// <summary>
+		/// Journal : la ligne part dans une file, écrite par un fil à part. La boucle du jeu n'attend jamais la sortie de la console
+		/// (dans Docker, une écriture peut bloquer des dizaines de millisecondes).
+		/// </summary>
 		public static void Log(string message)
 		{
-			Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
+			LogQueue.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
+		}
+
+		private static readonly System.Collections.Concurrent.BlockingCollection<string> LogQueue = StartLogWriter();
+
+		private static System.Collections.Concurrent.BlockingCollection<string> StartLogWriter()
+		{
+			var q = new System.Collections.Concurrent.BlockingCollection<string>(new System.Collections.Concurrent.ConcurrentQueue<string>());
+			var t = new Thread(() => { foreach (var line in q.GetConsumingEnumerable()) { try { Console.WriteLine(line); } catch { } } }) { IsBackground = true, Name = "journal" };
+			t.Start();
+			AppDomain.CurrentDomain.ProcessExit += (_, _) => { var end = DateTime.UtcNow.AddSeconds(1); while (q.Count > 0 && DateTime.UtcNow < end) Thread.Sleep(10); };
+			return q;
 		}
 	}
 }

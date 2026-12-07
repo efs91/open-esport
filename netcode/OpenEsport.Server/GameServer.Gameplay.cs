@@ -115,7 +115,7 @@ namespace OpenEsport.Server
 		private void ApplyActions(ServerPlayer p, in PlayerInput inp)
 		{
 			// dans l'avion ou en chute libre : ni tir, ni ramassage, ni soin (on est occupé à tomber)
-			if (p.State.Stance == Stance.Plane || p.State.Stance == Stance.Diving || p.State.Stance == Stance.Downed || (Phased && Phase != MatchPhase.Playing)) { p.PrevFire = inp.Has(Buttons.Fire); TickRevive(p, false, 0f); return; }
+			if (p.State.Stance == Stance.Plane || p.State.Stance == Stance.Diving || p.State.Stance == Stance.Downed || (Phased && Phase != MatchPhase.Playing && !LobbyArena)) { p.PrevFire = inp.Has(Buttons.Fire); TickRevive(p, false, 0f); return; }
 			int slot = inp.Slot;
 			if (slot != 0 && slot != p.LastSlotCommand)
 			{
@@ -206,7 +206,7 @@ namespace OpenEsport.Server
 				if (weapon.Magazine <= 0) { StartReload(p); return; }
 				weapon.Magazine--;
 			}
-			TotalShots++;
+			if (!LobbyArena) TotalShots++;      // le lobby ne compte pas
 			p.ShotCooldown = def.SecondsBetweenShots + MathF.Max(p.ShotCooldown, -1f / _m.TickRate);
 			p.FireFlagTicks = 4;
 
@@ -271,7 +271,7 @@ namespace OpenEsport.Server
 
 		private void ApplyDamage(ServerPlayer attacker, ServerPlayer victim, float damage, HitZone zone, byte weaponId)
 		{
-			if (Phased && Phase != MatchPhase.Playing) return;          // pas de dégâts en salle d'attente ni après la fin
+			if (Phased && Phase != MatchPhase.Playing && !LobbyArena) return;          // pas de dégâts en salle d'attente (sauf au lobby) ni après la fin
 			if (Modal && !_mode.CanDamage(attacker, victim)) return;     // invulnérabilité à la réapparition, phase d'achat
 			if (!victim.Alive) return;
 			if (victim.State.Stance == Stance.Plane) return;
@@ -283,8 +283,7 @@ namespace OpenEsport.Server
 			victim.Health -= damage - absorbed;
 			bool killed = victim.Health <= 0f;
 			float dealt = absorbed + MathF.Min(damage - absorbed, victim.Health + (damage - absorbed));
-			attacker.DamageDealt += dealt;
-			RecordHit(attacker, victim, dealt, weaponId);
+			if (!LobbyArena) { attacker.DamageDealt += dealt; RecordHit(attacker, victim, dealt, weaponId); }      // le lobby ne compte pas
 			victim.LastAttacker = attacker;
 			victim.LastHurtTick = _tick; victim.RegenClock = 0f;
 			byte dmg = (byte)Math.Clamp((int)MathF.Round(damage), 0, 255);
@@ -334,6 +333,7 @@ namespace OpenEsport.Server
 
 		private void Kill(ServerPlayer killer, ServerPlayer victim, byte weaponId)
 		{
+			if (LobbyArena) { LobbyKill(killer, victim, weaponId); return; }
 			if (Modal) { ModalKill(killer, victim, weaponId); return; }
 			if (Royale && Phase == MatchPhase.Playing) { OnLethal(killer, victim, weaponId); return; }
 			TotalKills++;
@@ -354,6 +354,7 @@ namespace OpenEsport.Server
 
 		private void HandleRespawns()
 		{
+			if (LobbyArena) { LobbyRespawns(); return; }
 			if (Modal) { ModalRespawns(); return; }
 			if (_m.RespawnSeconds <= 0f) return;
 			for (int i = 0; i < _players.Count; i++)
@@ -436,6 +437,7 @@ namespace OpenEsport.Server
 		private void SpawnInitialLoot()
 		{
 			if (Arena) { SpawnArenaLoot(); return; }
+			if (_inLobbyWorld) { SpawnLobbyLoot(); return; }
 			var chestBoxes = new List<Aabb>();
 			for (int si = 0; si < _data.LootSpawns.Count; si++)
 			{

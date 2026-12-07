@@ -110,7 +110,8 @@ namespace OpenEsport.Server
 				if (p.Team != team) continue;
 				if (p.Placement != 0) s.Placement = p.Placement;
 				uint end = p.OutTick != 0 ? p.OutTick : now;
-				float seconds = p.JoinTick != 0 && end > p.JoinTick ? (end - p.JoinTick) / (float)_m.TickRate : 0f;
+				uint from = Math.Max(_playStartTick, p.JoinTick);      // le temps passé au lobby ne compte pas
+				float seconds = from != 0 && end > from ? (end - from) / (float)_m.TickRate : 0f;
 				s.Members.Add(new MemberSummary
 				{
 					Id = p.Id, Kills = (ushort)Math.Min(65535, p.Kills), Assists = (ushort)Math.Min(65535, p.Assists), Knocks = (ushort)Math.Min(65535, p.Knocks),

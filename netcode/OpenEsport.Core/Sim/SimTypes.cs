@@ -202,6 +202,9 @@ namespace OpenEsport.Core
 		public bool RiftOn;
 		public Vec3 RiftStart, RiftLast;
 		public float RiftPath;
+		/// <summary>Traversée d'une faille (comme Wraith) : temps écoulé et durée (0 = pas en traversée), départ, arrivée, orientation à la sortie.</summary>
+		public float RiftT, RiftDur, RiftYaw;
+		public Vec3 RiftFrom, RiftTo;
 		/// <summary>
 		/// Tether : état du grappin ; position du crochet (en vol, accroché ou en retour) ; direction de vol, ou sens de départ à plat une fois
 		/// accroché ; distance parcourue en vol, ou longueur de corde une fois accroché ; temps restant (traction ou retour).
@@ -235,6 +238,8 @@ namespace OpenEsport.Core
 			if (Stance == Stance.Climbing) { w.WriteFloat(ClimbT); w.WriteVec3(ClimbFrom); w.WriteVec3(ClimbTo); }
 			if (Stance == Stance.Plane) { w.WriteFloat(FlightT); w.WriteFloat(PlaneEnter); w.WriteFloat(PlaneExit); w.WriteVec3(PlaneFrom); w.WriteVec3(PlaneTo); }
 			w.WriteFloat(ClimbCooldown);
+			w.WriteBool(RiftDur > 0f);
+			if (RiftDur > 0f) { w.WriteFloat(RiftT); w.WriteFloat(RiftDur); w.WriteFloat(RiftYaw); w.WriteVec3(RiftFrom); w.WriteVec3(RiftTo); }
 			w.WriteBits(Legend, 3);
 			if (Legend != 0)
 			{
@@ -267,6 +272,7 @@ namespace OpenEsport.Core
 			if (s.Stance == Stance.Climbing) { s.ClimbT = r.ReadFloat(); s.ClimbFrom = r.ReadVec3(); s.ClimbTo = r.ReadVec3(); }
 			if (s.Stance == Stance.Plane) { s.FlightT = r.ReadFloat(); s.PlaneEnter = r.ReadFloat(); s.PlaneExit = r.ReadFloat(); s.PlaneFrom = r.ReadVec3(); s.PlaneTo = r.ReadVec3(); }
 			s.ClimbCooldown = r.ReadFloat();
+			if (r.ReadBool()) { s.RiftT = r.ReadFloat(); s.RiftDur = r.ReadFloat(); s.RiftYaw = r.ReadFloat(); s.RiftFrom = r.ReadVec3(); s.RiftTo = r.ReadVec3(); }
 			s.Legend = (byte)r.ReadBits(3);
 			if (s.Legend != 0)
 			{

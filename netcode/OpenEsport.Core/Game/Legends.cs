@@ -74,6 +74,7 @@ namespace OpenEsport.Core
 			define("legend.vesper.riftDuration", 60, "s", "Vesper — durée de vie de la faille une fois posée.");
 			define("legend.vesper.riftSpeed", 1.25, "x", "Vesper — multiplicateur de vitesse pendant la pose de la faille.");
 			define("legend.vesper.riftRadius", 1.0, "m", "Vesper — rayon d'entrée de chaque bout de la faille.");
+			define("legend.vesper.riftTravelSpeed", 45, "m/s", "Vesper — vitesse de la traversée de la faille (dans le vide, comme Wraith).");
 			// Halden : dôme et frappe
 			define("legend.halden.domeCooldown", 15, "s", "Halden — recharge du dôme (tactique).");
 			define("legend.halden.domeDuration", 12, "s", "Halden — durée du dôme.");
@@ -194,6 +195,8 @@ namespace OpenEsport.Core
 		/// <summary>Écart vertical entre les pieds et la main qui tire le grappin.</summary>
 		public const float GrappleHandHeight = 1.45f;
 
+		/// <summary>Dans le vide : phase de Vesper ou traversée d'une faille (intouchable, ne peut pas tirer).</summary>
+		public static bool InVoid(in PlayerState s) => s.RiftDur > 0f || PhaseActive(s);
 		public static bool PhaseActive(in PlayerState s) => s.PhaseLeft > 0f && s.PhaseLeft <= Legends.F("legend.vesper.phaseDuration") + 1e-4f;
 		/// <summary>Accroché : la corde tire (le déplacement normal est suspendu).</summary>
 		public static bool Grappling(in PlayerState s) => s.GrapplePhase == GrapplePhase.Attached;

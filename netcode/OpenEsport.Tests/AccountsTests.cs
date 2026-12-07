@@ -76,7 +76,9 @@ namespace OpenEsport.Tests
 			Assert.Equal("default", initial.GetProperty("portrait").GetProperty("kind").GetString());
 			Assert.Equal(1, initial.GetProperty("generalLevelBadge").GetProperty("displayLevel").GetInt32());
 			Assert.Equal(JsonValueKind.Null, initial.GetProperty("modeLevelBadge").ValueKind);
-			Assert.All(initial.GetProperty("badges").EnumerateArray(), badge => Assert.Equal(JsonValueKind.Null, badge.ValueKind));
+			var initialBadges = initial.GetProperty("badges").EnumerateArray().ToArray();
+			Assert.Equal(OpenEsport.Core.BannerCatalog.LevelBadgeId, initialBadges[0].GetProperty("id").GetString());
+			Assert.All(initialBadges.Skip(1), badge => Assert.Equal(JsonValueKind.Null, badge.ValueKind));
 
 			const string victory = "br_classic_won";
 			var loadout = new OpenEsport.Core.BannerLoadout
@@ -91,7 +93,8 @@ namespace OpenEsport.Tests
 			foreach (var (legends, kills, damage, placement) in new[] { (false, 4, 600L, 1), (true, 2, 225L, 2) })
 			{
 				var report = new { matchId = $"banner-{legends}", mode = "br", legends, playerCount = 20,
-					players = new[] { new { accountId = id, team = 0, placement, kills, damage } } };
+					players = new[] { new { accountId = id, team = 0, placement, kills, damage,
+						legend = legends ? (int)OpenEsport.Core.LegendId.Vesper : 0 } } };
 				Assert.Equal(HttpStatusCode.OK, (await Post("/internal/match", report, serverKey: Key)).code);
 			}
 			Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, "/api/banner", loadout, owner)).code);
@@ -123,11 +126,11 @@ namespace OpenEsport.Tests
 			Assert.Equal("legend", legend.Portrait.Kind);
 			Assert.Equal(new OpenEsport.Core.BannerStats(0, 2, 225), legend.Stats);
 			var (_, totalJson) = await Get(shared, viewer);
-			Assert.Equal(new OpenEsport.Core.BannerStats(1, 6, 825), totalJson.Deserialize<OpenEsport.Core.PlayerBanner>(json).Stats);
+			Assert.Equal(new OpenEsport.Core.BannerStats(0, 2, 225), totalJson.Deserialize<OpenEsport.Core.PlayerBanner>(json).Stats);
 			var (_, otherModeJson) = await Get(shared + "?mode=tdm", viewer);
 			Assert.Equal(new OpenEsport.Core.BannerStats(0, 0, 0), otherModeJson.Deserialize<OpenEsport.Core.PlayerBanner>(json).Stats);
 
-			loadout.BadgeIds[0] = victory;
+			loadout.BadgeIds[0] = "br_match_kills_20";
 			Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Put, "/api/banner", loadout, owner)).code);
 			Assert.Null(new AccountStore(_db).BannerSettings(id).Loadout.BadgeIds[0]);
 			Assert.Equal("orbite", new AccountStore(_db).BannerSettings(viewerId).Loadout.FrameId);

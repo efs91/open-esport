@@ -1,28 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <title>Première partie : Team Deathmatch (classique)</title>
   <defs>
-    <linearGradient id="metal" x1="0" x2="0.84" y1="0" y2="1">
-      <stop stop-color="#e5f7fb"/><stop offset=".34" stop-color="#7299aa"/><stop offset=".48" stop-color="#2c4354"/><stop offset=".64" stop-color="#7299aa"/><stop offset="1" stop-color="#2c4354"/>
-    </linearGradient>
-    <linearGradient id="plate" x1="0" x2="0" y1="0" y2="1">
-      <stop stop-color="#293b50"/><stop offset=".52" stop-color="#152235"/><stop offset="1" stop-color="#0e1524"/>
-    </linearGradient>
-    <radialGradient id="inlay">
-      <stop stop-color="#66cbff" stop-opacity=".26"/><stop offset="1" stop-color="#66cbff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="symbol" x1="0" x2="0" y1="0" y2="1">
-      <stop stop-color="#fff5ec"/><stop offset=".57" stop-color="#66cbff"/><stop offset="1" stop-color="#66cbff" stop-opacity=".76"/>
-    </linearGradient>
+    <linearGradient id="rim" x1="0" x2=".83" y1="0" y2="1"><stop stop-color="#e5e8e8"/><stop offset=".24" stop-color="#849cb0"/><stop offset=".39" stop-color="#293e52"/><stop offset=".49" stop-color="#e5e8e8"/><stop offset=".64" stop-color="#849cb0"/><stop offset="1" stop-color="#293e52"/></linearGradient>
+    <linearGradient id="plate" x1=".2" x2=".8" y1="0" y2="1"><stop stop-color="#293e52"/><stop offset=".55" stop-color="#172435"/><stop offset="1" stop-color="#0b1019"/></linearGradient>
+    <linearGradient id="enamel" x1="0" x2=".35" y1="0" y2="1"><stop stop-color="#fff5df"/><stop offset=".31" stop-color="#71d8ff"/><stop offset=".6" stop-color="#71d8ff"/><stop offset="1" stop-color="#849cb0"/></linearGradient>
+    <clipPath id="inlay"><path d="M96 30 145 48l12 15v58l-13 20-48 23-48-23-13-20V63l12-15Z"/></clipPath>
   </defs>
-  <path d="M96 21 148 47l8 13v48l-8 16-52 36-52-36-8-16V60l8-13Z" fill="#080d18" opacity=".8" transform="translate(0 5)"/>
-  <path d="m33 63-4 4v25l5 8Zm126 0 4 4v25l-5 8Z" fill="url(#metal)"/>
-  <path d="M96 21 148 47l8 13v48l-8 16-52 36-52-36-8-16V60l8-13Z" fill="url(#metal)" stroke="#0f1827" stroke-width="2"/>
-  <path d="M96 26 144 50l7 11v46l-7 14-48 33-48-33-7-14V61l7-11Z" fill="none" stroke="#e5f7fb" stroke-opacity=".62"/>
-  <path d="M96 31 140 53l6 9v43l-6 12-44 30-44-30-6-12V62l6-9Z" fill="url(#plate)" stroke="#192031" stroke-width="2"/>
-  <path d="M96 47 128 63l9 12v24l-12 15-29 15-29-15-12-15V75l9-12Z" fill="url(#inlay)" stroke="#77e8e4" stroke-opacity=".33"/>
-  <path d="M54 68 70 53l12-6m56 21-16-15-12-6m-56 55 14 15 13 7m57-22-14 15-13 7" fill="none" stroke="#e5f7fb" stroke-opacity=".35" stroke-width="1.5"/>
-  <path d="M52 77v18m88-18v18m-80 17 10 9m62-9-10 9" fill="none" stroke="#66cbff" stroke-opacity=".76" stroke-width="1.8"/>
-  <path d="M88 38h16" fill="none" stroke="url(#metal)" stroke-width="3"/>
-  <g fill="#77e8e4" stroke="#121a29" stroke-width="1"><path d="M84 136h24v4H84Z"/><path d="M38 81h7v4h-7Zm109 0h7v4h-7Z"/></g>
-  <g fill="url(#symbol)" stroke="#66cbff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m67 72 16-8 14 7v24l-14 14-16-14Zm31 0 15-8 15 8v23l-15 14-15-14Z"/><path d="m74 82 9-5 8 5m15 0 7-5 8 5m-23 23v10" fill="none" stroke="#131c2c" stroke-width="4"/></g>
+  <path d="M96 16 153 37 170 57v71l-18 25-56 26-56-26-18-25V57l17-20Z" fill="#070a0e" opacity=".8" transform="translate(0 4)"/>
+  <path d="M96 16 153 37 170 57v71l-18 25-56 26-56-26-18-25V57l17-20Z" fill="url(#rim)" stroke="#0b1118" stroke-width="2.5"/>
+  <path d="M96 16 153 37 170 57v71l-18 25-56 26-56-26-18-25V57l17-20Z" transform="translate(3.84 3.84) scale(.96)" fill="none" stroke="#e5e8e8" stroke-opacity=".68" stroke-width="1.1"/>
+  <path d="M96 30 145 48l12 15v58l-13 20-48 23-48-23-13-20V63l12-15Z" fill="url(#plate)" stroke="#0e1620" stroke-width="2.5"/>
+  <g clip-path="url(#inlay)" fill="#71d8ff"><path d="M96 95 14 52 69 24Z" opacity="0.07"/><path d="M96 95 60 14 84 14Z" opacity="0.13"/><path d="M96 95 141 19 159 35Z" opacity="0.12"/><path d="M96 95 171 53 189 76Z" opacity="0.09"/><path d="M96 95 176 101 143 135Z" opacity="0.1"/><path d="M96 95 142 141 118 165Z" opacity="0.11"/><path d="M96 95 75 166 40 150Z" opacity="0.09"/><path d="M96 95 24 108 38 85Z" opacity="0.1"/><path d="M10 137 165 17m-153 140L183 24m-144 143L188 52" stroke="#e5e8e8" stroke-width="1" opacity=".11"/></g>
+  <path d="M96 30 145 48l12 15v58l-13 20-48 23-48-23-13-20V63l12-15Z" fill="none" stroke="#e5e8e8" stroke-opacity=".32" stroke-width="1"/>
+  <path d="M43 69h6v36l-6 9Zm106 0h-6v36l6 9Z" fill="url(#rim)"/>
+  <path d="m96 38 12 7-12 7-12-7Z" fill="url(#enamel)"/>
+  <path d="M96 55 126 67l12 17v29l-14 15-28 14-28-14-14-15V84l12-17Z" fill="#121d28" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M61 108V85l10-14 25-9 25 9 10 14v23" stroke="#71d8ff" stroke-opacity=".6" fill="none"/>
+  <g transform="translate(96 98) scale(.91)" fill="url(#enamel)" stroke="#0a131c" stroke-width="1.5" stroke-linejoin="round"><path d="M-36-14-16-26l17 11v28l-17 15-20-15Zm38-1 16-11 19 12v27L18 28 2 13ZM-29-7v10l13 11 11-11V-7l-11-6ZM9-7V3l9 11L30 3V-7l-12-6Z" fill-rule="evenodd"/></g>
+  <g fill="#6adee9"><path d="M81 148h30l-5 5H86Z"/></g>
 </svg>

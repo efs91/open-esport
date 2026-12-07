@@ -22,6 +22,12 @@ namespace OpenEsport.Core
 	{
 		public static readonly MapInfo[] All = Build();
 
+		/// <summary>
+		/// Le lobby d'attente du battle royale (copie de la carte du 1 VS 1) : on y attend le départ, armes au sol, on peut s'y battre.
+		/// Ce n'est la carte d'aucun mode (absente des listes et des rotations).
+		/// </summary>
+		public static readonly MapInfo Lobby = new MapInfo { Key = "lobby", Label = "Lobby", Scene = "res://scenes/maps/Lobby.tscn", File = "lobby.world", Mode = GameMode.BattleRoyale };
+
 		private static MapInfo[] Build()
 		{
 			var list = new List<MapInfo>
@@ -43,7 +49,7 @@ namespace OpenEsport.Core
 		/// <summary>La carte <paramref name="key"/> jouable dans le mode <paramref name="mode"/>, ou null.</summary>
 		public static MapInfo Get(string key, GameMode mode) => All.FirstOrDefault(m => m.Mode == mode && m.Key == key);
 		/// <summary>La carte <paramref name="key"/> (quel que soit le mode), ou null.</summary>
-		public static MapInfo Get(string key) => All.FirstOrDefault(m => m.Key == key);
+		public static MapInfo Get(string key) => key == Lobby.Key ? Lobby : All.FirstOrDefault(m => m.Key == key);
 
 		public static IEnumerable<MapInfo> ForMode(GameMode mode) => All.Where(m => m.Mode == mode);
 
@@ -51,7 +57,7 @@ namespace OpenEsport.Core
 		public static MapInfo DefaultFor(GameMode mode) => Get(KeyOfFile(Modes.Get(mode).MapFile), mode) ?? ForMode(mode).First();
 
 		/// <summary>La carte <paramref name="key"/> si elle se joue dans ce mode, sinon celle par défaut du mode.</summary>
-		public static MapInfo Resolve(string key, GameMode mode) => (string.IsNullOrEmpty(key) ? null : Get(key, mode)) ?? DefaultFor(mode);
+		public static MapInfo Resolve(string key, GameMode mode) => key == Lobby.Key ? Lobby : (string.IsNullOrEmpty(key) ? null : Get(key, mode)) ?? DefaultFor(mode);
 	}
 
 	/// <summary>Rotation des cartes d'un mode : la liste jouée à tour de rôle, et la durée de chacune.</summary>

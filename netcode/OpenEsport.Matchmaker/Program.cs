@@ -36,6 +36,7 @@ namespace OpenEsport.Matchmaker
 						case "--min-players": opt.MinPlayers = int.Parse(Next()); break;
 						case "--lobby-countdown": opt.LobbyCountdown = F(); break;
 						case "--idle-exit": opt.IdleExitSeconds = F(); break;
+						case "--version": Console.WriteLine("Open Esport matchmaking " + OpenEsport.Core.BuildInfo.Describe); return 0;
 						case "--launcher": launcherKind = Next(); break;
 						case "--image": image = Next(); break;
 						case "--world": world = Next(); break;

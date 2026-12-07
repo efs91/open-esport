@@ -1,13 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
   <defs>
-    <linearGradient id="edge" x1="0" x2="1" y2="1"><stop stop-color="#ffcab1"/><stop offset=".5" stop-color="#bd655d"/><stop offset="1" stop-color="#5a343e"/></linearGradient>
-    <radialGradient id="field"><stop stop-color="#59303b"/><stop offset="1" stop-color="#221e2c"/></radialGradient>
+    <linearGradient id="rim" x1="0" x2=".83" y1="0" y2="1"><stop stop-color="#ffd2b8"/><stop offset=".24" stop-color="#d36551"/><stop offset=".39" stop-color="#562639"/><stop offset=".49" stop-color="#ffd2b8"/><stop offset=".64" stop-color="#d36551"/><stop offset="1" stop-color="#562639"/></linearGradient>
+    <linearGradient id="plate" x1=".2" x2=".8" y1="0" y2="1"><stop stop-color="#562639"/><stop offset=".55" stop-color="#172435"/><stop offset="1" stop-color="#0b1019"/></linearGradient>
+    <linearGradient id="enamel" x1="0" x2=".35" y1="0" y2="1"><stop stop-color="#fff5df"/><stop offset=".31" stop-color="#83d8ed"/><stop offset=".6" stop-color="#83d8ed"/><stop offset="1" stop-color="#d36551"/></linearGradient>
+    <clipPath id="inlay"><path d="M96 33 120 50l32-7 13 14-12 28 11 14-11 19-28 22-13 20-16 9-16-9-13-20-28-22-11-19 11-14-12-28 13-14 32 7Z"/></clipPath>
   </defs>
-  <path d="M80 6 118 18l28 39-8 61-58 36-58-36-8-61 28-39Z" fill="#251e2b" stroke="#181923" stroke-width="4"/>
-  <path d="M80 12 114 23l25 36-7 55-52 33-52-33-7-55 25-36Z" fill="url(#edge)"/>
-  <path d="m80 23 29 10 20 29-6 44-43 28-43-28-6-44 20-29Z" fill="url(#field)" stroke="#da8e79" stroke-width="2"/>
-  <circle cx="80" cy="78" r="26" fill="none" stroke="#c07d71" stroke-width="3"/>
-  <circle cx="80" cy="78" r="15" fill="none" stroke="#e4a494" stroke-width="2"/>
-  <path d="M80 42v19m0 34v19M44 78h19m34 0h19" stroke="#ffe0c4" stroke-width="4" stroke-linecap="round"/>
-  <path d="m80 71 7 7-7 7-7-7Z" fill="#fff4dd"/>
+  <path d="M96 13 120 33l40-5 23 26-12 29 9 13-16 29-28 24-13 21-27 13-27-13-13-21-28-24-16-29 9-13L9 54l23-26 40 5Z" fill="#070a0e" opacity=".8" transform="translate(0 4)"/>
+  <path d="M96 13 120 33l40-5 23 26-12 29 9 13-16 29-28 24-13 21-27 13-27-13-13-21-28-24-16-29 9-13L9 54l23-26 40 5Z" fill="url(#rim)" stroke="#0b1118" stroke-width="2.5"/>
+  <path d="M96 13 120 33l40-5 23 26-12 29 9 13-16 29-28 24-13 21-27 13-27-13-13-21-28-24-16-29 9-13L9 54l23-26 40 5Z" transform="translate(3.84 3.84) scale(.96)" fill="none" stroke="#ffd2b8" stroke-opacity=".68" stroke-width="1.1"/>
+  <path d="M96 33 120 50l32-7 13 14-12 28 11 14-11 19-28 22-13 20-16 9-16-9-13-20-28-22-11-19 11-14-12-28 13-14 32 7Z" fill="url(#plate)" stroke="#0e1620" stroke-width="2.5"/>
+  <g clip-path="url(#inlay)" fill="#83d8ed"><path d="M96 95 14 52 69 24Z" opacity="0.07"/><path d="M96 95 60 14 84 14Z" opacity="0.13"/><path d="M96 95 141 19 159 35Z" opacity="0.12"/><path d="M96 95 171 53 189 76Z" opacity="0.09"/><path d="M96 95 176 101 143 135Z" opacity="0.1"/><path d="M96 95 142 141 118 165Z" opacity="0.11"/><path d="M96 95 75 166 40 150Z" opacity="0.09"/><path d="M96 95 24 108 38 85Z" opacity="0.1"/><path d="M10 137 165 17m-153 140L183 24m-144 143L188 52" stroke="#ffd2b8" stroke-width="1" opacity=".11"/></g>
+  <path d="M96 33 120 50l32-7 13 14-12 28 11 14-11 19-28 22-13 20-16 9-16-9-13-20-28-22-11-19 11-14-12-28 13-14 32 7Z" fill="none" stroke="#ffd2b8" stroke-opacity=".32" stroke-width="1"/>
+  <path d="M19 54 36 40l20 5-12 37-6 4Zm154 0-17-14-20 5 12 37 6 4Z" fill="url(#rim)" stroke="#422733"/>
+  <path d="m37 110 10-7 15 27-8 2Zm118 0-10-7-15 27 8 2Z" fill="url(#rim)"/>
+  <path d="M65 72h62l13 14v37l-13 13H65l-13-13V86Z" fill="#101825" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M60 90v-3l10-10h52l10 10v3m-72 26v6l10 9h52l10-9v-6" fill="none" stroke="#ffd2b8" stroke-opacity=".36"/>
+  <g transform="translate(96 103)"><path d="M-22-9-13-15-6-12-3-21 5-15l8-5 1 11 11 2-4 9-10 5-8 12-7-12-12-1Z" fill="url(#rim)" stroke="#d4e5ee" stroke-width="1"/></g>
+  <path d="M96 139 121 150 96 165l-25-15Z" fill="#121a28" stroke="url(#rim)"/>
+  <g transform="translate(96 150) scale(.38)" fill="url(#enamel)" fill-rule="evenodd"><path d="M0-28 7-8 30 0 7 8 0 28-7 8-30 0-7-8ZM0-11-10 0 0 11 10 0Z" fill-rule="evenodd"/></g>
 </svg>

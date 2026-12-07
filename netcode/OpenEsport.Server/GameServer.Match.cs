@@ -47,9 +47,12 @@ namespace OpenEsport.Server
 					{
 						if (_countdown < 0f) { _countdown = _opt.LobbyCountdown; Log($"Départ dans {_countdown:F0} s ({_humans.Count} joueur(s))"); }
 						_countdown -= dt;
-						if (_countdown <= 0f) { if (_opt.Legends) BeginLegendPick(); else BeginPresentation(); }
+						// fin du lobby : tout le monde passe sur la carte de la partie, et la voit quelques secondes avant la suite
+						if (_countdown <= 0f && _inLobbyWorld) { LeaveLobbyWorld(); _countdown = MapPreviewSeconds; }
+						else if (_countdown <= 0f) { if (_opt.Legends) BeginLegendPick(); else BeginPresentation(); }
 					}
 					else _countdown = -1f;
+					if (LobbyArena) TickLobbyRestock(dt);
 					if (_humans.Count == 0 && _opt.IdleExitSeconds > 0f)
 					{
 						_idleTimer += dt;
@@ -325,7 +328,7 @@ namespace OpenEsport.Server
 
 		/// <summary>Réponse à la requête « STATUS » (matchmaking, et jeu avant de charger la carte) : OE|phase|humains|requis|taille d'équipe|places|compte à rebours|temps restant (s)|score 0|score 1|carte.</summary>
 		private string StatusLine() => $"OE|{(int)(Phase == MatchPhase.Picking || Phase == MatchPhase.Presenting ? MatchPhase.Playing : Phase)}|{_humans.Count + _away.Count}|{_opt.MinPlayers}|{_m.TeamSize}|{_m.MaxPlayers}|{Math.Max(0, (int)Math.Ceiling(_countdown))}"
-			+ (Modal ? $"|{Math.Max(0, (int)Math.Ceiling(_mode.TimeLeft))}|{_mode.Score[0]}|{_mode.Score[1]}" : "|0|0|0") + "|" + Maps.KeyOfFile(_opt.WorldPath);
+			+ (Modal ? $"|{Math.Max(0, (int)Math.Ceiling(_mode.TimeLeft))}|{_mode.Score[0]}|{_mode.Score[1]}" : "|0|0|0") + "|" + CurrentMapKey;
 
 		// ------------------------------------------------------------------ fin de partie
 
@@ -347,6 +350,7 @@ namespace OpenEsport.Server
 			ClearGrenades();
 			ClearGadgets();
 			ClearLoot();
+			BackToLobbyWorld();
 			SpawnInitialLoot();
 			Phase = MatchPhase.Lobby;
 			if (Modal) _mode = CreateMode(this, _opt.Mode);

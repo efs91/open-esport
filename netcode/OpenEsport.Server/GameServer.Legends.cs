@@ -554,7 +554,7 @@ namespace OpenEsport.Server
 		// ------------------------------------------------------------------ effets sur le combat
 
 		/// <summary>Le joueur est-il dans le vide (intouchable, ne peut pas tirer) ?</summary>
-		private static bool Phasing(ServerPlayer p) => p.Legend != 0 && LegendSim.PhaseActive(p.State);
+		private static bool Phasing(ServerPlayer p) => p.State.RiftDur > 0f || p.Legend != 0 && LegendSim.PhaseActive(p.State);
 
 		/// <summary>Une balle est-elle arrêtée par un dôme ou un mur avant <paramref name="maxDist"/> ? Le mur encaisse les dégâts.</summary>
 		private bool GadgetStopsBullet(Vec3 o, Vec3 d, float maxDist, float damage, out float t)
@@ -626,7 +626,7 @@ namespace OpenEsport.Server
 		{
 			if (p.Legend == 0) return 0;
 			var fx = LegendFx.None;
-			if (LegendSim.PhaseActive(p.State)) fx |= LegendFx.Phase;
+			if (LegendSim.InVoid(p.State)) fx |= LegendFx.Phase;
 			if (LegendSim.HookOut(p.State)) fx |= LegendFx.Grapple;
 			if (p.State.RiftOn) fx |= LegendFx.Rift;
 			return (byte)fx;

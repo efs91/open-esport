@@ -29,6 +29,7 @@ namespace OpenEsport.Core
 			if (LegendSim.Grappling(s)) { LegendSim.StepGrapple(ref s, inp, world, dt, jumpPressed, crouchPressed, firePressed); return; }
 			speedScale *= LegendSim.SpeedScale(s);
 
+			if (s.RiftDur > 0f) { StepRiftTransit(ref s, world, dt); return; }
 			if (s.Stance == Stance.Plane) { StepPlane(ref s, dt, jumpPressed, world); return; }
 			if (s.Stance == Stance.Downed) { StepDowned(ref s, inp, world, dt, sy, cy); return; }
 			if (s.Stance == Stance.Diving) { StepDive(ref s, inp, world, dt, inp.Forward > 12, sy, cy); return; }
@@ -46,7 +47,7 @@ namespace OpenEsport.Core
 			}
 			if (s.OnGround && world.PadAt(s.Pos, out var pad)) Launch(ref s, pad, world);
 			if (world.TeleportAt(s.Pos, out var tp)) Teleport(ref s, tp, world);
-			else if (world.RiftAt(s.Pos, s.Pos - s.Vel * dt, out var rift)) Teleport(ref s, rift, world);
+			else if (world.RiftAt(s.Pos, s.Pos - s.Vel * dt, out var rift)) { EnterRift(ref s, rift); return; }
 			if (s.OnGround && world.JumpPadAt(s.Pos, out var jp)) Jump(ref s, jp);
 
 			// atterri après un lancer du grappin : l'élan est gardé un court instant (SlideTime négatif hors glissade), le temps d'enchaîner une glissade
@@ -477,6 +478,35 @@ namespace OpenEsport.Core
 			s.OnGround = true;
 			s.AssistLine = 0;
 			if (s.Stance == Stance.Sliding) { s.SlideDirX = -sy; s.SlideDirZ = -cy; }
+		}
+
+		/// <summary>Entrée dans une faille : on fait le chemin dans le vide, à grande vitesse, jusqu'à l'autre bout (intouchable, sans tirer).</summary>
+		private static void EnterRift(ref PlayerState s, Teleporter tp)
+		{
+			float dist = Vec3.Distance(s.Pos, tp.Dest);
+			s.RiftFrom = s.Pos;
+			s.RiftTo = tp.Dest;
+			s.RiftYaw = tp.Yaw;
+			s.RiftT = 0f;
+			s.RiftDur = Math.Clamp(dist / MathF.Max(1f, Legends.F("legend.vesper.riftTravelSpeed")), 0.3f, 3f);
+			s.Vel = Vec3.Zero;
+			s.OnGround = false;
+			if (s.Stance == Stance.Sliding) s.Stance = Stance.Standing;
+		}
+
+		private static void StepRiftTransit(ref PlayerState s, IWorld world, float dt)
+		{
+			s.RiftT += dt;
+			float t = MathF.Min(1f, s.RiftT / s.RiftDur);
+			var prev = s.Pos;
+			// un léger arc, comme un passage dans une autre dimension
+			var p = Vec3.Lerp(s.RiftFrom, s.RiftTo, t);
+			s.Pos = new Vec3(p.X, p.Y + MathF.Sin(t * MathF.PI) * 0.6f, p.Z);
+			s.Vel = dt > 0f ? (s.Pos - prev) / dt : Vec3.Zero;
+			s.OnGround = false;
+			if (t < 1f) return;
+			s.RiftDur = 0f; s.RiftT = 0f;
+			Teleport(ref s, new Teleporter { Pos = s.RiftFrom, Dest = s.RiftTo, Yaw = s.RiftYaw, Radius = 1f }, world);
 		}
 
 		private static void EndSlide(ref PlayerState s, bool crouchHeld)

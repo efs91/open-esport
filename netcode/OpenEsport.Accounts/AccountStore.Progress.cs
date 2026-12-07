@@ -101,8 +101,25 @@ namespace OpenEsport.Accounts
 		private static List<TrackRow> TrackRows(SqliteConnection c, long account) =>
 			Query(c, "SELECT track, matches, wins, kills, xp, damage FROM progress WHERE account_id = @a", r => new TrackRow { Track = r.GetString(0), Matches = r.GetInt32(1), Wins = r.GetInt32(2), Kills = r.GetInt32(3), Xp = r.GetInt64(4), Damage = r.GetInt64(5) }, ("@a", account));
 
-		private static long GoalValue(AchievementDef a, IEnumerable<TrackRow> rows) =>
-			rows.Where(r => a.Covers(r.Track)).Sum(r => a.Goal == ProgressionConfig.GoalWon ? r.Wins : a.Goal == ProgressionConfig.GoalKills ? (long)r.Kills : r.Matches);
+		private static List<(string Mode, long Kills, long Damage)> BestMatches(SqliteConnection c, long account) =>
+			Query(c, "SELECT mode, MAX(kills), MAX(damage) FROM match_history WHERE account_id = @a GROUP BY mode",
+				r => (r.GetString(0), r.GetInt64(1), r.GetInt64(2)), ("@a", account));
+
+		private static long GoalValue(AchievementDef a, IEnumerable<TrackRow> rows,
+			IEnumerable<(string Mode, long Kills, long Damage)> bestMatches)
+		{
+			if (ProgressionConfig.IsMatchGoal(a.Goal))
+				return bestMatches.Where(r => a.Mode == ProgressionConfig.AnyMode || r.Mode == a.Mode)
+					.Select(r => a.Goal == ProgressionConfig.GoalMatchKills ? r.Kills : r.Damage)
+					.DefaultIfEmpty().Max();
+
+			return rows.Where(r => a.Covers(r.Track)).Sum(r => a.Goal switch
+			{
+				ProgressionConfig.GoalWon => (long)r.Wins,
+				ProgressionConfig.GoalKills => r.Kills,
+				_ => r.Matches,
+			});
+		}
 
 		/// <summary>
 		/// Fin de partie d'un joueur (dans la transaction du rapport) : XP de la partie sur sa piste et au niveau général, puis les succès qu'il remplit désormais,
@@ -124,11 +141,18 @@ namespace OpenEsport.Accounts
 		{
 			var done = new HashSet<string>(Query(c, "SELECT id FROM achievements WHERE account_id = @a", r => r.GetString(0), ("@a", account)));
 			var rows = TrackRows(c, account).Where(r => r.Track != ProgressionConfig.GeneralTrack).ToList();
+			List<(string Mode, long Kills, long Damage)> bestMatches = null;
 			var unlocked = new List<string>();
 			long bonus = 0;
 			foreach (var a in cfg.Achievements)
 			{
-				if (!a.Enabled || done.Contains(a.Id) || GoalValue(a, rows) < Math.Max(1, a.Count)) continue;
+				if (!a.Enabled || done.Contains(a.Id)) continue;
+				if (ProgressionConfig.IsMatchGoal(a.Goal))
+				{
+					if (!a.Covers(track)) continue;
+					bestMatches ??= BestMatches(c, account);
+				}
+				if (GoalValue(a, rows, bestMatches) < Math.Max(1, a.Count)) continue;
 				Exec(c, "INSERT INTO achievements(account_id, id, unlocked) VALUES(@a, @i, @t)", ("@a", account), ("@i", a.Id), ("@t", Now()));
 				unlocked.Add(a.Id);
 				bonus += Math.Max(0, a.Xp);
@@ -164,6 +188,7 @@ namespace OpenEsport.Accounts
 			foreach (var t in ProgressionConfig.AllTracks()) view.Tracks.Add(View(t));
 			var unlocked = Query(c, "SELECT id, unlocked FROM achievements WHERE account_id = @a", r => (r.GetString(0), r.GetInt64(1)), ("@a", account)).ToDictionary(x => x.Item1, x => x.Item2);
 			var trackRows = rows.Values.Where(r => r.Track != ProgressionConfig.GeneralTrack).ToList();
+			var bestMatches = BestMatches(c, account);
 			foreach (var a in cfg.Achievements)
 			{
 				unlocked.TryGetValue(a.Id, out long at);
@@ -172,7 +197,7 @@ namespace OpenEsport.Accounts
 				view.Achievements.Add(new AchievementView
 				{
 					Id = a.Id, Name = secret ? null : a.Name, Description = secret ? null : a.Description, Mode = a.Mode, Style = a.Style, Goal = a.Goal,
-					Count = Math.Max(1, a.Count), Progress = Math.Min(Math.Max(1, a.Count), GoalValue(a, trackRows)), Xp = a.Xp, Hidden = a.Hidden, Unlocked = at,
+					Count = Math.Max(1, a.Count), Progress = Math.Min(Math.Max(1, a.Count), GoalValue(a, trackRows, bestMatches)), Xp = a.Xp, Hidden = a.Hidden, Unlocked = at,
 				});
 			}
 			return view;

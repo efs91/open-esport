@@ -101,7 +101,7 @@ namespace OpenEsport.Accounts
 
 		private static BannerBadge[] UnlockedBadges(ProgressView progress) => progress.Achievements
 			.Where(a => a.Unlocked > 0)
-			.Select(a => new BannerBadge(a.Id, a.Name, a.Description, BannerCatalog.BadgeIcon(a.Goal, a.Mode, a.Style), a.Mode, a.Style, a.Unlocked))
+			.Select(a => new BannerBadge(a.Id, a.Name, a.Description, BannerCatalog.BadgeIcon(a.Goal, a.Mode, a.Style, a.Count), a.Mode, a.Style, a.Unlocked))
 			.OrderByDescending(b => b.UnlockedAt).ThenBy(b => b.Id, StringComparer.Ordinal).ToArray();
 
 		private static BannerOptions ReadBannerOptions(SqliteConnection c, long accountId, ProgressView progress, string subject = null, string mode = null)

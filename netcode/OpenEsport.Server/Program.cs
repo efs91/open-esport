@@ -59,7 +59,9 @@ namespace OpenEsport.Server
 					string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException("Valeur manquante pour " + a);
 					switch (a)
 					{
+						case "--version": Console.WriteLine("Open Esport serveur de partie " + BuildInfo.Describe); return 0;
 						case "--port": opt.Port = int.Parse(Next()); break;
+						case "--lobby-world": opt.LobbyWorldPath = Next(); break;
 						case "--players": opt.Match.MaxPlayers = int.Parse(Next()); break;
 						case "--team-size": opt.Match.TeamSize = int.Parse(Next()); break;
 						case "--tick": opt.Match.TickRate = int.Parse(Next()); break;
@@ -133,8 +135,10 @@ namespace OpenEsport.Server
 			Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
 
 			using var cts = new CancellationTokenSource();
-			Console.CancelKeyPress += (s, e) => { e.Cancel = true; cts.Cancel(); };
-			AppDomain.CurrentDomain.ProcessExit += (s, e) => cts.Cancel();
+			// à l'arrêt du processus, le jeton peut déjà être libéré (fin normale de Main) : l'annuler planterait le serveur (code 139)
+			void Stop() { try { cts.Cancel(); } catch (ObjectDisposedException) { } }
+			Console.CancelKeyPress += (s, e) => { e.Cancel = true; Stop(); };
+			AppDomain.CurrentDomain.ProcessExit += (s, e) => Stop();
 
 			LoadBalance(balancePath);
 			var server = new GameServer(opt);

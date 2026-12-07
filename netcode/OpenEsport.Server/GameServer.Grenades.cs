@@ -90,7 +90,7 @@ namespace OpenEsport.Server
 			if (def == null || !p.Alive || p.Downed) return;
 			var stance = p.State.Stance;
 			if (stance == Stance.Plane || stance == Stance.Diving || stance == Stance.Downed) return;
-			if (Phased && Phase != MatchPhase.Playing) return;
+			if (Phased && Phase != MatchPhase.Playing && !LobbyArena) return;
 			if (Modal && _mode.Frozen(p)) return;
 			if (p.GrenadeCooldown > 0f || Phasing(p)) return;
 			int slot = -1;

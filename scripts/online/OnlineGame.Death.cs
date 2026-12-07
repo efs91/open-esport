@@ -23,7 +23,12 @@ namespace Openesport.Online
 			bool open = _death != null && GodotObject.IsInstanceValid(_death);
 			if (!show)
 			{
-				if (open) { _death.QueueFree(); _death = null; }
+				if (open)
+				{
+					_death.QueueFree(); _death = null;
+					// réanimé à une balise : on reprend la main
+					if (Client.Alive && m.Phase == MatchPhase.Playing) Input.MouseMode = Input.MouseModeEnum.Captured;
+				}
 				RestoreWatchCamera();
 				return false;
 			}

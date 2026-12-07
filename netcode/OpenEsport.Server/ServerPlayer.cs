@@ -120,6 +120,11 @@ namespace OpenEsport.Server
 		public float KeptTacCd, KeptUlt;
 		public ushort RiftAnchorId;
 		public float ReviveLeft;
+		/// <summary>Balise de réanimation dont il se sert (-1 aucune) et temps restant.</summary>
+		public int BeaconIndex = -1;
+		/// <summary>Vesper : chemin parcouru depuis la pose du début de faille.</summary>
+		public readonly System.Collections.Generic.List<Vec3> RiftTrail = new();
+		public float BeaconLeft;
 		/// <summary>Temps passé hors de la zone depuis le dernier coup de zone.</summary>
 		public float ZoneTimer;
 		/// <summary>Temps passé posé sur un relief interdit (montagnes) : au-delà d'une seconde, replacé au plus près.</summary>

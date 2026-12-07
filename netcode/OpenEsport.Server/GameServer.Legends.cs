@@ -24,6 +24,8 @@ namespace OpenEsport.Server
 			public ServerPlayer Owner;
 			public byte Team;
 			public Vec3 Pos, Pos2;
+			/// <summary>Faille : le chemin fait par Vesper en la posant.</summary>
+			public Vec3[] Route;
 			public float Radius, Life, LifeMax, Timer, Health, HealthMax;
 			/// <summary>Frappe : obus restants ; feu roulant : rang suivant ; tyrolienne : emplacement du câble.</summary>
 			public int Count, Slot = -1;
@@ -206,7 +208,7 @@ namespace OpenEsport.Server
 				case AbilityKind.Rift:
 				{
 					var g = NewGadget(GadgetKind.RiftAnchor, p, p.State.Pos);
-					if (g != null) { g.Life = g.LifeMax = 120f; p.RiftAnchorId = g.Id; }
+					if (g != null) { g.Life = g.LifeMax = 120f; p.RiftAnchorId = g.Id; p.RiftTrail.Clear(); p.RiftTrail.Add(p.State.Pos); }
 					break;
 				}
 				case AbilityKind.Strike: ThrowAbility(p, AbilityKind.Strike, 7, 22f, 0.25f); break;
@@ -421,7 +423,32 @@ namespace OpenEsport.Server
 			r.Pos2 = b;
 			r.Radius = Core.Legends.F("legend.vesper.riftRadius");
 			r.Life = r.LifeMax = Core.Legends.F("legend.vesper.riftDuration");
-			_world.SetRift(r.Id, a, b, r.Radius);
+			p.RiftTrail.Add(b);
+			r.Route = Resample(p.RiftTrail, a, GadgetInfo.MaxRoute);
+			p.RiftTrail.Clear();
+			_world.SetRift(r.Id, a, b, r.Radius, r.Route);
+		}
+
+		/// <summary>Le chemin, ramené à au plus <paramref name="max"/> points également espacés (du départ <paramref name="start"/> à la fin).</summary>
+		private static Vec3[] Resample(List<Vec3> trail, Vec3 start, int max)
+		{
+			var pts = new List<Vec3> { start };
+			foreach (var q in trail) if (Vec3.Distance(pts[^1], q) > 0.05f) pts.Add(q);
+			if (pts.Count < 2) return null;
+			var cum = new float[pts.Count];
+			for (int i = 1; i < pts.Count; i++) cum[i] = cum[i - 1] + Vec3.Distance(pts[i - 1], pts[i]);
+			float total = cum[^1];
+			int n = Math.Clamp((int)MathF.Ceiling(total / 1.5f) + 1, 2, max);
+			var res = new Vec3[n];
+			int j = 1;
+			for (int k = 0; k < n; k++)
+			{
+				float d = total * k / (n - 1);
+				while (j < pts.Count - 1 && cum[j] < d) j++;
+				float seg = cum[j] - cum[j - 1];
+				res[k] = Vec3.Lerp(pts[j - 1], pts[j], seg > 1e-4f ? Math.Clamp((d - cum[j - 1]) / seg, 0f, 1f) : 1f);
+			}
+			return res;
 		}
 
 		// ------------------------------------------------------------------ simulation des objets
@@ -437,6 +464,12 @@ namespace OpenEsport.Server
 				{
 					case GadgetKind.RiftAnchor:
 						if (g.Owner == null || !g.Owner.State.RiftOn) g.Life = 0f;
+						else
+						{
+							// on retient le chemin de Vesper : la faille le refera
+							var trail = g.Owner.RiftTrail;
+							if (trail.Count == 0 || Vec3.Distance(trail[^1], g.Owner.State.Pos) >= 1f) { if (trail.Count < 2000) trail.Add(g.Owner.State.Pos); }
+						}
 						break;
 					case GadgetKind.Strike: StepStrike(g, dt); break;
 					case GadgetKind.Barrage: StepBarrage(g, dt); break;
@@ -646,7 +679,7 @@ namespace OpenEsport.Server
 					GadgetKind.SupplyPod => (byte)Math.Clamp((int)((1f - g.Timer / MathF.Max(0.1f, g.LifeMax)) * 255f), 0, 255),
 					_ => (byte)Math.Clamp((int)(g.Life / MathF.Max(0.1f, g.LifeMax) * 255f), 0, 255),
 				};
-				_gadgetView.Add(new GadgetInfo { Id = g.Id, Kind = g.Kind, Team = g.Team, Owner = g.Owner?.Id ?? 0xFFFF, Pos = g.Pos, Pos2 = g.Pos2, Radius = g.Radius, Value = value, Aux = (byte)Math.Max(0, g.Slot) });
+				_gadgetView.Add(new GadgetInfo { Id = g.Id, Kind = g.Kind, Team = g.Team, Owner = g.Owner?.Id ?? 0xFFFF, Pos = g.Pos, Pos2 = g.Pos2, Radius = g.Radius, Value = value, Aux = (byte)Math.Max(0, g.Slot), Route = g.Route });
 			}
 			foreach (var p in _players)
 				if (p.Alive && LegendSim.HookOut(p.State))
@@ -668,7 +701,8 @@ namespace OpenEsport.Server
 				}
 				_tmp.Reset();
 				Messages.WriteGadgets(_tmp, _gadgetSend);
-				q.Peer.Send(_tmp.Buffer, 0, _tmp.ByteLength, DeliveryMethod.Unreliable);
+				// gros message (chemins de failles) : fiable, découpé par la bibliothèque réseau au-delà d'un paquet
+				q.Peer.Send(_tmp.Buffer, 0, _tmp.ByteLength, _tmp.ByteLength > 1100 ? DeliveryMethod.ReliableUnordered : DeliveryMethod.Unreliable);
 			}
 			if (any || _gadgetsWereSent) SendSpectatorGadgets(_gadgetView);
 			_gadgetsWereSent = any;

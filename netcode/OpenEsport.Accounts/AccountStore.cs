@@ -446,7 +446,9 @@ namespace OpenEsport.Accounts
 						("@k", Math.Max(0, p.Kills)), ("@d", Math.Max(0, p.Deaths)), ("@g", Math.Max(0, p.Damage)), ("@w", won ? 1 : 0), ("@dl", delta), ("@r", s.Rating));
 					// niveaux et succès, puis la carte jouée (légende ou personnage, dans ce mode)
 					ApplyProgress(c, p, key, report.Legends, won);
-					AddCardStats(c, p.AccountId, CardOf(c, p, report.Legends), key, 1, won ? 1 : 0, Math.Max(0, p.Kills), Math.Max(0, p.Damage));
+					string card = CardOf(c, p, report.Legends);
+					AddCardStats(c, p.AccountId, card, key, 1, won ? 1 : 0, Math.Max(0, p.Kills), Math.Max(0, p.Damage));
+					AddSubjectProgress(c, p.AccountId, card, ProgressionConfig.Track(key, report.Legends), won, Math.Max(0, p.Kills), Math.Max(0, p.Damage));
 				}
 				tx.Commit();
 				return true;

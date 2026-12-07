@@ -440,6 +440,15 @@ namespace Openesport.Online
 				data.SpawnPoints.Add(new Vec3(p.X + 1.5f, data.HeightAt(p.X + 1.5f, p.Z), p.Z));
 			}
 
+			// marqueurs posés dans la scène (balises de réanimation…)
+			foreach (var node in scene.FindChildren("*", "Marker3D", true, false))
+				if (node is MapMarker mm)
+				{
+					var g = mm.GlobalPosition;
+					data.Points.Add(mm.ToPoint(new Vec3(g.X, g.Y, g.Z)));
+				}
+			GD.Print($"[WorldExporter] balises de réanimation : {data.Points.FindAll(p => p.Kind == MapPointKind.RespawnBeacon).Count}");
+
 			// ravins et mer, zones praticables (battle royale)
 			data.Points.Add(new MapPoint { Kind = MapPointKind.DeathFloor, Pos = new Vec3(0, info["death_floor"].AsSingle(), 0) });
 			foreach (var v in info["play_areas"].AsGodotArray())

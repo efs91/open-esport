@@ -32,6 +32,8 @@ namespace OpenEsport.Core
 		bool TeleportAt(Vec3 feet, out Teleporter tp);
 		/// <summary>Bout d'une faille posée en partie, où l'on vient d'entrer (position au tick précédent : <paramref name="before"/>) ?</summary>
 		bool RiftAt(Vec3 feet, Vec3 before, out Teleporter tp);
+		/// <summary>Chemin parcouru par Vesper quand elle a posé la faille (du départ à l'arrivée), ou null.</summary>
+		Vec3[] RiftRoute(ushort id) => null;
 
 		/// <summary>Sol interdit (relief inaccessible) en (x, z) ?</summary>
 		bool Forbidden(float x, float z) => false;
@@ -183,17 +185,21 @@ namespace OpenEsport.Core
 		public bool HasExtraZip(int slot) => slot >= 0 && slot < ExtraZipSlots && _extraZips[slot] != null;
 
 		/// <summary>Une faille : chaque bout renvoie à l'autre, un peu plus loin dans le sens du trajet (on n'y retombe pas aussitôt).</summary>
-		public void SetRift(ushort id, Vec3 a, Vec3 b, float radius)
+		private readonly System.Collections.Generic.Dictionary<ushort, Vec3[]> _riftRoutes = new();
+		public Vec3[] RiftRoute(ushort id) => _riftRoutes.TryGetValue(id, out var r) ? r : null;
+
+		public void SetRift(ushort id, Vec3 a, Vec3 b, float radius, Vec3[] route = null)
 		{
+			if (route != null && route.Length >= 2) _riftRoutes[id] = route; else _riftRoutes.Remove(id);
 			var d = new Vec3(b.X - a.X, 0f, b.Z - a.Z);
 			float len = d.Length();
 			var u = len > 0.01f ? d / len : new Vec3(0, 0, -1);
 			float out_ = radius + 1.3f;
 			float yawAB = MathF.Atan2(-u.X, -u.Z), yawBA = MathF.Atan2(u.X, u.Z);
-			_rifts[id] = (new Teleporter { Pos = a, Dest = b + u * out_, Radius = radius, Yaw = yawAB }, new Teleporter { Pos = b, Dest = a - u * out_, Radius = radius, Yaw = yawBA });
+			_rifts[id] = (new Teleporter { Pos = a, Dest = b + u * out_, Radius = radius, Yaw = yawAB, Rift = id }, new Teleporter { Pos = b, Dest = a - u * out_, Radius = radius, Yaw = yawBA, Rift = id, Reverse = true });
 		}
 
-		public void ClearRift(ushort id) => _rifts.Remove(id);
+		public void ClearRift(ushort id) { _rifts.Remove(id); _riftRoutes.Remove(id); }
 		public System.Collections.Generic.IEnumerable<ushort> RiftIds => _rifts.Keys;
 
 		public bool ZipPointAt(int line, float dist, out Vec3 pos, out Vec3 tangent, out float length)

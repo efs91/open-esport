@@ -67,7 +67,7 @@ namespace OpenEsport.Core
 			// Vesper : traversée du vide et faille
 			define("legend.vesper.phaseCooldown", 20, "s", "Vesper — recharge de la traversée du vide (tactique).");
 			define("legend.vesper.phaseDelay", 0.6, "s", "Vesper — délai avant d'entrer dans le vide après l'appui.");
-			define("legend.vesper.phaseDuration", 3, "s", "Vesper — durée dans le vide : intouchable, ne peut pas tirer.");
+			define("legend.vesper.phaseDuration", 5, "s", "Vesper — durée dans le vide : intouchable, ne peut pas tirer.");
 			define("legend.vesper.phaseSpeed", 1.35, "x", "Vesper — multiplicateur de vitesse dans le vide.");
 			define("legend.vesper.riftCooldown", 150, "s", "Vesper — recharge de la faille (ultime).");
 			define("legend.vesper.riftDistance", 75, "m", "Vesper — distance maximale parcourue entre les deux bouts de la faille.");

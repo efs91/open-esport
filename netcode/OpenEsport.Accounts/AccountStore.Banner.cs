@@ -27,7 +27,11 @@ namespace OpenEsport.Accounts
 			var options = ReadBannerOptions(c, accountId, progress, subject, key);
 			var loadout = options.Loadout;
 			if (subject == null)
+			{
 				subject = legends != false && loadout.LegendKey != null ? "legend:" + loadout.LegendKey : CardSubject.OfCharacter(SelectedCharacter(c, accountId));
+				options = ReadBannerOptions(c, accountId, progress, null, key, subject);      // mêmes réglages, badges de ce personnage
+				loadout = options.Loadout;
+			}
 			var frame = options.Frames.First(f => f.Id == loadout.FrameId);
 			var theme = options.Themes.First(t => t.Id == loadout.ThemeId);
 			var badges = options.Badges.ToDictionary(b => b.Id);
@@ -54,7 +58,7 @@ namespace OpenEsport.Accounts
 		{
 			if (subject != null && !CardSubject.Valid(subject)) subject = null;
 			string key = mode != null && Modes.TryParse(mode, out var gm) ? Modes.Get(gm).Key : null;
-			return ReadBannerOptions(c, accountId, ReadProgress(c, accountId), key == null ? null : subject, key);
+			return ReadBannerOptions(c, accountId, ReadProgress(c, accountId), key == null ? null : subject, key, subject);
 		});
 
 		/// <summary>Remplace les préférences en une seule écriture après validation par le serveur.</summary>
@@ -71,7 +75,8 @@ namespace OpenEsport.Accounts
 				return "La carte doit contenir trois emplacements de badges.";
 
 			// le badge de niveau et les badges débloqués ; le même badge peut occuper plusieurs emplacements
-			var unlocked = UnlockedBadges(ReadProgress(c, accountId)).Select(b => b.Id).ToHashSet();
+			// badges de compte : le niveau ; badges du personnage ou de la légende de la carte : ses succès
+			var unlocked = SubjectBadges(c, accountId, subject).Select(b => b.Id).ToHashSet();
 			unlocked.Add(BannerCatalog.LevelBadgeId);
 			foreach (var badge in loadout.BadgeIds)
 				if (badge != null && !unlocked.Contains(badge)) return "Badge inconnu ou non débloqué.";
@@ -99,12 +104,7 @@ namespace OpenEsport.Accounts
 		private static bool ValidAccent(string accent) =>
 			accent == null || (accent.Length == 7 && accent[0] == '#' && accent.Skip(1).All(Uri.IsHexDigit));
 
-		private static BannerBadge[] UnlockedBadges(ProgressView progress) => progress.Achievements
-			.Where(a => a.Unlocked > 0)
-			.Select(a => new BannerBadge(a.Id, a.Name, a.Description, BannerCatalog.BadgeIcon(a.Goal, a.Mode, a.Style, a.Count), a.Mode, a.Style, a.Unlocked))
-			.OrderByDescending(b => b.UnlockedAt).ThenBy(b => b.Id, StringComparer.Ordinal).ToArray();
-
-		private static BannerOptions ReadBannerOptions(SqliteConnection c, long accountId, ProgressView progress, string subject = null, string mode = null)
+		private BannerOptions ReadBannerOptions(SqliteConnection c, long accountId, ProgressView progress, string subject = null, string mode = null, string badgeSubject = null)
 		{
 			static BannerLoadout Read(SqliteDataReader r) => new BannerLoadout
 			{
@@ -122,7 +122,8 @@ namespace OpenEsport.Accounts
 
 			// en tête de la liste : le badge de niveau (niveau général), toujours disponible
 			var level = BannerCatalog.LevelBadge(progress.General.Level);
-			var badges = new[] { new BannerBadge(BannerCatalog.LevelBadgeId, "Badge de niveau", null, level.Icon, null, null, 0) }.Concat(UnlockedBadges(progress)).ToArray();
+			// badge du compte (niveau général), puis ceux du personnage ou de la légende de la carte
+			var badges = new[] { new BannerBadge(BannerCatalog.LevelBadgeId, "Badge de niveau", null, level.Icon, null, null, 0) }.Concat(SubjectBadges(c, accountId, badgeSubject ?? subject)).ToArray();
 			if (!BannerCatalog.Frames.Any(f => f.Id == loadout.FrameId)) loadout.FrameId = BannerCatalog.DefaultFrame;
 			if (!BannerCatalog.Themes.Any(t => t.Id == loadout.ThemeId)) loadout.ThemeId = BannerCatalog.DefaultTheme;
 			if (!ValidAccent(loadout.AccentColor)) loadout.AccentColor = null;

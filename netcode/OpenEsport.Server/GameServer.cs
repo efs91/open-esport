@@ -274,6 +274,7 @@ namespace OpenEsport.Server
 			long tProj = Stopwatch.GetTimestamp();
 			StepGrenades(dt);
 			StepGadgets(dt);
+			BroadcastRespawn();
 			long tGad = Stopwatch.GetTimestamp();
 			if (_lootDirty) RebuildLootGrid();
 			long tLoot = Stopwatch.GetTimestamp();
@@ -401,6 +402,7 @@ namespace OpenEsport.Server
 			for (int i = 0; i < _world.Windows.Length; i++)
 				if (!_world.Windows[i].IsNew) SendEvent(p, WindowEvent(i));
 			BroadcastRoster();
+			if (_cards.Count > 0) _respawnDirty = true;      // le nouveau venu reçoit les cartes
 			BroadcastZone();
 			Log($"~ {p.Name} est revenu (joueur {p.Id}, équipe {p.Team})");
 		}
@@ -550,6 +552,7 @@ namespace OpenEsport.Server
 			for (int i = 0; i < _world.Windows.Length; i++)
 				if (!_world.Windows[i].IsNew) SendEvent(p, WindowEvent(i));
 			BroadcastRoster();
+			if (_cards.Count > 0) _respawnDirty = true;      // le nouveau venu reçoit les cartes
 			Log($"+ {p.Name} (joueur {p.Id}, équipe {p.Team}) — {_players.Count}/{_m.MaxPlayers}");
 		}
 
@@ -593,6 +596,7 @@ namespace OpenEsport.Server
 			if (p.Alive && !Modal) DropAllLoot(p);
 			_slots[p.Id] = null;
 			_players.Remove(p);
+			ForgetCards(p);
 			_humans.Remove(p);
 			_away.Remove(p);
 			p.AwayUntil = 0;
@@ -600,6 +604,7 @@ namespace OpenEsport.Server
 			LeaveTeam(p.Team);
 			if (p.Peer != null) p.Peer.Tag = null;
 			BroadcastRoster();
+			if (_cards.Count > 0) _respawnDirty = true;      // le nouveau venu reçoit les cartes
 			Log($"- {p.Name} — {_players.Count}/{_m.MaxPlayers} ({_humans.Count} humains)");
 		}
 

@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/maps/frontiere_v3/couverts/Rocher_nama_boulder_03.tscn" id="15_p3o68"]
 [ext_resource type="PackedScene" path="res://scenes/maps/frontiere_v3/couverts/Rocher_nama_boulder_06.tscn" id="16_8r5wy"]
 [ext_resource type="PackedScene" path="res://scenes/maps/frontiere_v3/couverts/Rocher_nama_boulder_05.tscn" id="17_uc4pd"]
+[ext_resource type="Script" path="res://scripts/online/MapMarker.cs" id="90_balise"]
 
 [node name="FrontiereV3" type="Node3D" unique_id=1222145933]
 script = ExtResource("1")
@@ -12463,3 +12464,89 @@ metadata/height = 0.8751003610733963
 [node name="Caisse9" type="StaticBody3D" parent="Couverts/Liaison Orion - Delta/Pile 5-3-3" unique_id=2112971430 instance=ExtResource("7_kdogk")]
 transform = Transform3D(-0.04504948, 0, 0.99898475, 0, 1, 0, -0.99898475, 0, -0.04504948, 0.038605113, 1.7502007, 0.04184962)
 metadata/height = 0.8751003610733963
+
+[node name="Balises" type="Node3D" parent="."]
+
+[node name="Balise Orion" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -380.00, 24.00, -324.00)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Delta" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 375.00, 15.00, -319.00)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Massif central" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00, 32.00, 26.00)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Citadelle" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -385.20, 46.00, 373.00)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Nama" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 380.00, 4.00, 376.00)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Liaison Orion - Massif central" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -290.11, 27.96, -259.61)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Liaison Delta - Massif central" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 273.29, 14.79, -290.96)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Liaison Delta - Nama" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 463.74, 4.00, 0.50)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Liaison Massif central - Nama" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 280.40, 21.07, 248.85)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Liaison Massif central - Citadelle" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -294.02, 45.57, 281.05)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Liaison Orion - Citadelle" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -461.42, 4.00, -26.07)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0
+
+[node name="Balise Liaison Orion - Delta" type="Marker3D" parent="Balises"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.73, 4.00, -426.88)
+script = ExtResource("90_balise")
+Kind = 10
+Team = 255
+Radius = 3.0

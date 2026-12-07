@@ -135,6 +135,7 @@ namespace OpenEsport.Core
 			// ---- butin
 			Define("zone.rampPerTick", 0.15, "x", "Hors de la zone : à chaque coup consécutif, les dégâts de la zone augmentent de cette part (0,15 = +15 % du coup de base par coup, tant qu'on reste dehors).");
 			Define("zone.firstHit", 0.2, "s", "Hors de la zone : délai avant le premier coup (presque immédiat) ; les coups suivants suivent la cadence de la zone.");
+			Define("respawn.beaconSeconds", 6.0, "s", "Battle royale en équipe : temps à maintenir la touche d'action à une balise de réanimation pour faire revenir les coéquipiers dont on porte la carte.");
 			Define("zone.rampMax", 3.0, "x", "Hors de la zone : multiplicateur maximal des dégâts de zone (3 = trois fois le coup de base).");
 			Define("loot.extraAmmoChance", 0.85, "0-1", "Probabilité qu'un point d'objet ait en plus une boîte de munitions posée à côté (en plus des munitions de l'arme).");
 			Define("loot.ammoAmountMultiplier", 1.5, "x", "Multiplicateur de la quantité de munitions des boîtes posées au sol et dans les coffres.");

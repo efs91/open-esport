@@ -21,6 +21,7 @@ namespace Openesport.Online
 			SiteDeBombe = 5,
 			Garage = 6,
 			Ravitaillement = 7,
+			BaliseDeReanimation = 10,
 		}
 
 		private KindEnum _kind = KindEnum.ApparitionEquipe;
@@ -61,6 +62,7 @@ namespace Openesport.Online
 				KindEnum.Garage => _index == 0 ? "Hangar hover" : "Hangar mécha",
 				KindEnum.BaseDeDrapeau => $"Base du drapeau — {team}",
 				KindEnum.Ravitaillement => $"Ravitaillement — {team}",
+				KindEnum.BaliseDeReanimation => "Balise de réanimation",
 				_ => $"Site de bombe {(char)('A' + _index)}",
 			};
 		}
@@ -70,6 +72,7 @@ namespace Openesport.Online
 			if (_disc == null || !IsInstanceValid(_disc)) return;
 			var color = _team == 0 ? new Color(0.25f, 0.55f, 1f, 0.55f) : _team == 1 ? new Color(1f, 0.3f, 0.25f, 0.55f) : new Color(0.9f, 0.9f, 0.9f, 0.5f);
 			if (_kind == KindEnum.SiteDeBombe) color = new Color(1f, 0.8f, 0.2f, 0.5f);
+			if (_kind == KindEnum.BaliseDeReanimation) color = new Color(0.3f, 0.95f, 1f, 0.55f);
 			float r = _kind == KindEnum.ApparitionChacunPourSoi || _kind == KindEnum.ApparitionEquipe ? 1f : _radius;
 			_disc.Mesh = new CylinderMesh { TopRadius = r, BottomRadius = r, Height = 0.04f, RadialSegments = 40 };
 			_disc.Position = new Vector3(0, 0.03f, 0);

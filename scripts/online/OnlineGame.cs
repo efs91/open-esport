@@ -151,6 +151,7 @@ namespace Openesport.Online
 			_hud.SetLegend(_mapName, false);
 			_weapons.WarmUp();
 			_hud.SetLoading(true, I18n.T("Chargement des armes et des objets…"));
+			SetupRespawn(worldRoot, world);
 			Client.Joined += OnJoined;
 			Client.EventReceived += OnServerEvent;
 			// téléporteur : la caméra se tourne vers la sortie
@@ -490,8 +491,17 @@ namespace Openesport.Online
 
 			bool lobbyArena = _mapName == Maps.Lobby.Key;      // lobby d'attente sur sa carte : on y joue (armes au sol, combats sans enjeu)
 			bool inLobby = Client.MatchKnown && (Client.Match.Phase == MatchPhase.Lobby && !lobbyArena || Client.Match.Phase == MatchPhase.Picking || Client.Match.Phase == MatchPhase.Presenting);      // choix des légendes : on ne bouge pas non plus
+			float forwardWalk = 0f, strafeWalk = 0f;
+			// inventaire ouvert : on marche encore (avant, arrière, côtés), mais la souris sert au panneau : ni visée, ni tir, ni autre action
+			bool inventoryOpen = InventoryUI.Current != null && GodotObject.IsInstanceValid(InventoryUI.Current) && InventoryUI.Current.IsOpen;
+			bool walkOnly = inventoryOpen && Input.MouseMode != Input.MouseModeEnum.Captured && Client.Alive && !inLobby;
 			bool active = Input.MouseMode == Input.MouseModeEnum.Captured && Client.Alive && !inLobby;
-			float forward = 0f, strafe = 0f;
+			if (walkOnly)
+			{
+				forwardWalk = (Input.IsActionPressed(InputManager.Actions.MOVE_FORWARD) ? 1f : 0f) - (Input.IsActionPressed(InputManager.Actions.MOVE_BACK) ? 1f : 0f);
+				strafeWalk = (Input.IsActionPressed(InputManager.Actions.MOVE_RIGHT) ? 1f : 0f) - (Input.IsActionPressed(InputManager.Actions.MOVE_LEFT) ? 1f : 0f);
+			}
+			float forward = forwardWalk, strafe = strafeWalk;
 			var buttons = Buttons.None;
 			int slot = 0;
 			if (active)
@@ -552,7 +562,8 @@ namespace Openesport.Online
 				&& held.ItemId == ItemDefs.Get(Client.MagazineWeapon)?.Name)
 				_weapons.SetServerState(Client.Magazine, Client.Reloading);
 			_hud.SetVitals(Client.Health, Client.Shield, Client.ShieldTier, Client.UsingItem, Client.UseProgress);
-			_hud.SetHint(VehicleHint() ?? (Client.Match.CanRevive ? (Client.Match.Revive > 0 ? I18n.T("Réanimation…") : I18n.T("Maintenir E : réanimer ton coéquipier")) : Client.Predicted.Stance == Stance.Climbing ? I18n.T("Escalade…") : Client.Predicted.Stance == Stance.Zipping ? I18n.T("Saut : se décrocher   —   tu peux tirer") : Client.ZiplineInReach ? I18n.T("E : prendre la tyrolienne") : _windowHint ?? BombHint()));
+			string respawnHint = UpdateRespawn();
+			_hud.SetHint(VehicleHint() ?? respawnHint ?? (Client.Match.CanRevive ? (Client.Match.Revive > 0 ? I18n.T("Réanimation…") : I18n.T("Maintenir E : réanimer ton coéquipier")) : Client.Predicted.Stance == Stance.Climbing ? I18n.T("Escalade…") : Client.Predicted.Stance == Stance.Zipping ? I18n.T("Saut : se décrocher   —   tu peux tirer") : Client.ZiplineInReach ? I18n.T("E : prendre la tyrolienne") : _windowHint ?? BombHint()));
 			_weapons.SetUsingSupply(Client.UsingItem == 0 ? null : ItemDefs.Get(Client.UsingItem)?.Name);
 			if (active && Client.Mode.Ride(Client.PlayerId,out _) == null) HandleSupplyKeys(); else if (_radial.IsOpen) _radial.Close();
 			UpdatePings();
@@ -1362,6 +1373,9 @@ namespace Openesport.Online
 				: I18n.T("Zone n°{0}", z.Stage) + (z.NextVisible ? "  " + I18n.T("(prochaine : n°{0})", z.Stage + 1) : "") + "\n"
 					+ (z.Phase == ZonePhase.Shrinking ? I18n.T("Rétrécissement en cours") : I18n.T("Rétrécissement dans {0}", Clock(startIn))) + "\n"
 					+ I18n.T("Fin du rétrécissement dans {0}", Clock(endIn)) + "\n" + damageLine;
+			if (z.Phase == ZonePhase.Collapsed) _hud.SetZoneInfo(I18n.T("{0} refermée", z.Stage), true, "—", $"{z.Damage:0.#}/{z.TickSeconds:0.#}s");
+			else _hud.SetZoneInfo(z.NextVisible ? $"{z.Stage}→{z.Stage + 1}" : z.Stage.ToString(), z.Phase == ZonePhase.Shrinking,
+				z.Phase == ZonePhase.Shrinking ? Clock(endIn) : Clock(startIn), $"{z.Damage:0.#}/{z.TickSeconds:0.#}s");
 			string warning = outside ? I18n.T("HORS DE LA ZONE — {0:0.#} dégâts toutes les {1:0.#} s", z.Damage, z.TickSeconds) : "";
 			float groundY = _worldCollision?.HeightAt(view.X, view.Z) ?? view.Y;
 			_zoneWall.SetZone(true, cx, cz, r, z.NextVisible, z.NextX, z.NextZ, z.NextRadius, groundY - 300f);

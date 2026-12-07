@@ -40,6 +40,8 @@ namespace OpenEsport.Core
 		TeamSummary = 23,
 		/// <summary>Le serveur change de carte (fin du lobby : la carte de la partie) : voir <see cref="MapChange"/>.</summary>
 		MapChange = 24,
+		/// <summary>Battle royale en équipe : cartes de réanimation (au sol ou portées) et balises en cours d'utilisation : voir <see cref="RespawnState"/>.</summary>
+		Respawn = 25,
 	}
 
 	/// <summary>Picking : parties avec légendes, choix des légendes (une seule fois chacune par équipe) entre la salle d'attente et le départ.</summary>
@@ -176,7 +178,7 @@ namespace OpenEsport.Core
 
 	public static class Protocol
 	{
-		public const ushort Version = 42;
+		public const ushort Version = 43;
 		/// <summary>Octets décrivant l'apparence d'un personnage (peau, morphologie, tenue) : le serveur les relaie sans les interpréter.</summary>
 		public const int AppearanceSize = 10;
 		public const string ConnectionKey = "open-esport-1";

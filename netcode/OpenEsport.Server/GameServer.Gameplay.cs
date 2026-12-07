@@ -115,7 +115,7 @@ namespace OpenEsport.Server
 		private void ApplyActions(ServerPlayer p, in PlayerInput inp)
 		{
 			// dans l'avion ou en chute libre : ni tir, ni ramassage, ni soin (on est occupé à tomber)
-			if (p.State.Stance == Stance.Plane || p.State.Stance == Stance.Diving || p.State.Stance == Stance.Downed || (Phased && Phase != MatchPhase.Playing && !LobbyArena)) { p.PrevFire = inp.Has(Buttons.Fire); TickRevive(p, false, 0f); return; }
+			if (p.State.Stance == Stance.Plane || p.State.Stance == Stance.Diving || p.State.Stance == Stance.Downed || (Phased && Phase != MatchPhase.Playing && !LobbyArena)) { p.PrevFire = inp.Has(Buttons.Fire); TickRevive(p, false, 0f); TickBeacon(p, false, 0f); return; }
 			int slot = inp.Slot;
 			if (slot != 0 && slot != p.LastSlotCommand)
 			{
@@ -132,7 +132,8 @@ namespace OpenEsport.Server
 
 			bool interact = inp.Has(Buttons.Interact);
 			TickRevive(p, interact && inp.Target == PlayerInput.NoTarget, 1f / _m.TickRate);
-			if (interact && !p.PrevInteract) TryInteract(p, inp.Target);
+			TickBeacon(p, interact && inp.Target == PlayerInput.NoTarget, 1f / _m.TickRate);
+			if (interact && !p.PrevInteract && !TryPickCard(p)) TryInteract(p, inp.Target);
 			p.PrevInteract = interact;
 
 			bool reload = inp.Has(Buttons.Reload);

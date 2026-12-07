@@ -66,6 +66,9 @@ namespace OpenEsport.Core
 	{
 		public Vec3 Pos, Dest;
 		public float Radius, Yaw;
+		/// <summary>Faille de Vesper : son numéro (0 = téléporteur de la carte) et le sens (vrai = du bout d'arrivée vers le départ).</summary>
+		public ushort Rift;
+		public bool Reverse;
 	}
 
 	/// <summary>
@@ -92,6 +95,8 @@ namespace OpenEsport.Core
 		DeathFloor = 8,
 		/// <summary>Zone praticable (disque de rayon Radius autour de Pos) : la zone du battle royale se referme sur ces endroits, jamais sur un relief inaccessible.</summary>
 		PlayArea = 9,
+		/// <summary>Balise de réanimation (battle royale en équipe) : un joueur qui porte les cartes de ses coéquipiers éliminés les y fait revenir.</summary>
+		RespawnBeacon = 10,
 	}
 
 	/// <summary>Un point d'attention posé dans la carte (nœud MapPoint) : apparitions, points de contrôle, bases de drapeau, sites de bombe.</summary>

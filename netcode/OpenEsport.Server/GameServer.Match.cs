@@ -96,6 +96,7 @@ namespace OpenEsport.Server
 			Phase = MatchPhase.Playing;
 			_playStartTick = _tick;
 			_departed.Clear();
+			ClearRespawn();
 			_countdown = -1f;
 			FillBots();
 			_flight = NewFlight();
@@ -181,6 +182,7 @@ namespace OpenEsport.Server
 			victim.UseId = 0; victim.Reloading = false; victim.ReviveTarget = null;
 			victim.State.Stance = Stance.Standing;
 			DropAllLoot(victim);
+			DropCards(victim);
 			SendInventory(victim);
 			var credit = killer ?? victim.LastAttacker;
 			if (credit != null && credit != victim && credit.Team != victim.Team) { credit.Kills++; TotalKills++; CreditAssists(victim, credit); }
@@ -208,6 +210,7 @@ namespace OpenEsport.Server
 			{
 				byte place = (byte)Math.Min(255, TeamsAliveCount() + 1);
 				foreach (var p in _players) if (p.Team == victim.Team) p.Placement = place;
+				ForgetTeamCards(victim.Team);
 			}
 			SendTeamSummary(victim.Team);
 			CheckWin();
@@ -305,6 +308,9 @@ namespace OpenEsport.Server
 			else if (p.Downed)
 				foreach (var q in _players) if (q.ReviveTarget == p) { m.Revive = (byte)Math.Clamp((int)((1f - q.ReviveLeft / ReviveSecondsFor(q)) * 100f), 0, 100); break; }
 			if (Phase == MatchPhase.Playing && p.Alive && !p.Downed && FindDownedTeammate(p) != null) m.CanRevive = true;
+			// balise de réanimation : même touche maintenue, même jauge
+			if (CanUseBeacon(p)) m.CanRevive = true;
+			if (p.BeaconIndex >= 0) m.Revive = (byte)Math.Clamp((int)((1f - p.BeaconLeft / MathF.Max(0.1f, BeaconSeconds)) * 100f), 0, 100);
 			var lead = Phase == MatchPhase.Playing ? LeaderOf(p.Team) : null;
 			m.JumpLeader = lead == null ? (ushort)0xFFFF : lead.Id;
 			var ctrl = ControllerOf(p);

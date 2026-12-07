@@ -15,7 +15,8 @@ namespace Openesport.Online
 		/// <summary>Capacités de la légende jouée (tactique, ultime).</summary>
 		public AbilityHud Abilities { get; private set; }
 		private Vitals _vitals;
-		private Label _grenade;
+		private Label _grenade, _carriedCards;
+		private HudIconStrip _statsStrip, _zoneStrip;
 		private Label _hint, _flight, _stats, _downText, _zoneLabel, _zoneWarn;
 		private ColorRect _zoneVignette;
 		private ProgressBar _reviveBar;
@@ -72,7 +73,7 @@ namespace Openesport.Online
 
 			_feed = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
 			root.AddChild(_feed);
-			_feed.AnchorLeft = 1; _feed.AnchorRight = 1; _feed.OffsetLeft = -430; _feed.OffsetRight = -14; _feed.OffsetTop = 16 + Minimap.Size + 60;
+			_feed.AnchorLeft = 1; _feed.AnchorRight = 1; _feed.OffsetLeft = -430; _feed.OffsetRight = -14; _feed.OffsetTop = 16 + Minimap.Size + 32;      // juste sous la ligne de la zone
 			_feed.Alignment = BoxContainer.AlignmentMode.Begin;
 
 			// minimap en haut à droite (dessin de la carte autour du joueur) et grande carte sur M
@@ -93,6 +94,10 @@ namespace Openesport.Online
 			_grenade.AnchorLeft = 1; _grenade.AnchorRight = 1; _grenade.AnchorTop = 0.78f; _grenade.AnchorBottom = 0.78f;
 			_grenade.OffsetLeft = -380; _grenade.OffsetRight = -18; _grenade.OffsetBottom = 30;
 			_grenade.HorizontalAlignment = HorizontalAlignment.Right;
+			_carriedCards = MakeLabel(root, 18, new Color(0.55f, 0.85f, 1f));
+			_carriedCards.AnchorLeft = 1; _carriedCards.AnchorRight = 1; _carriedCards.AnchorTop = 0.74f; _carriedCards.AnchorBottom = 0.74f;
+			_carriedCards.OffsetLeft = -480; _carriedCards.OffsetRight = -18; _carriedCards.OffsetBottom = 30;
+			_carriedCards.HorizontalAlignment = HorizontalAlignment.Right;
 			_hint = MakeLabel(root, 22, Colors.White);
 			_hint.AnchorLeft = 0; _hint.AnchorRight = 1; _hint.AnchorTop = 0.62f; _hint.AnchorBottom = 0.62f; _hint.OffsetBottom = 34;
 			_hint.HorizontalAlignment = HorizontalAlignment.Center;
@@ -115,8 +120,13 @@ namespace Openesport.Online
 			_zoneLabel.GrowHorizontal = Control.GrowDirection.Begin;      // un texte plus large que la minimap déborde vers la gauche, jamais hors de l'écran
 			// statistiques de la partie : vivants, éliminations, dégâts
 			_stats = MakeLabel(root, 22, Colors.White);
-			_stats.Position = new Vector2(16, 12);
-			_stats.Visible = false;
+			_stats.Visible = false;       // remplacé par la ligne d'icônes
+			_statsStrip = new HudIconStrip { Position = new Vector2(16, 12), Visible = false };
+			root.AddChild(_statsStrip);
+			_zoneStrip = new HudIconStrip { Alignment = BoxContainer.AlignmentMode.End, Visible = false };
+			root.AddChild(_zoneStrip);
+			_zoneStrip.AnchorLeft = 1; _zoneStrip.AnchorRight = 1; _zoneStrip.OffsetLeft = -16 - Minimap.Size - 120; _zoneStrip.OffsetRight = -16;
+			_zoneStrip.OffsetTop = 16 + Minimap.Size + 4; _zoneStrip.OffsetBottom = 16 + Minimap.Size + 26;
 			// à terre : voile rouge, compte à rebours avant la mort, barre de réanimation
 			_downVignette = new ColorRect { Color = new Color(0.7f, 0.02f, 0.02f, 0.22f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
 			_downVignette.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -216,7 +226,8 @@ namespace Openesport.Online
 			_radar.SetZone(show, cx, cz, r, nextVisible, nx, nz, nr);
 			_fullMap.SetZone(show, cx, cz, r, nextVisible, nx, nz, nr);
 			if (_zoneLabel.Text != timer) _zoneLabel.Text = timer;
-			_zoneLabel.Visible = show;
+			_zoneLabel.Visible = false;       // remplacé par la ligne d'icônes (SetZoneInfo)
+			_zoneStrip.Visible = show;
 			_zoneWarn.Visible = show && outside;
 			if (_zoneWarn.Text != warning) _zoneWarn.Text = warning;
 			_zoneVignette.Visible = show && outside;
@@ -226,11 +237,24 @@ namespace Openesport.Online
 		/// <summary>Vivants, éliminations et dégâts (partie battle royale).</summary>
 		public void SetMatchStats(bool show, int playersAlive, int teamsAlive, int teamSize, int kills, int damage)
 		{
-			_stats.Visible = show;
+			_statsStrip.Visible = show;
 			if (!show) return;
-			string alive = teamSize > 1 ? I18n.T("Vivants : {0}   (équipes : {1})", playersAlive, teamsAlive) : I18n.T("Vivants : {0}", playersAlive);
-			string text = alive + "\n" + I18n.T("Éliminations : {0}", kills) + "\n" + I18n.T("Dégâts : {0}", damage);
-			if (_stats.Text != text) _stats.Text = text;
+			var white = Colors.White;
+			if (teamSize > 1)
+				_statsStrip.Set((HudIcon.Kind.Alive, playersAlive.ToString(), white), (HudIcon.Kind.Teams, teamsAlive.ToString(), white),
+					(HudIcon.Kind.Kills, kills.ToString(), new Color(1f, 0.55f, 0.45f)), (HudIcon.Kind.Damage, damage.ToString(), new Color(1f, 0.85f, 0.4f)));
+			else
+				_statsStrip.Set((HudIcon.Kind.Alive, playersAlive.ToString(), white),
+					(HudIcon.Kind.Kills, kills.ToString(), new Color(1f, 0.55f, 0.45f)), (HudIcon.Kind.Damage, damage.ToString(), new Color(1f, 0.85f, 0.4f)));
+		}
+
+		/// <summary>Zone en petit sous la mini-carte : numéro (et suivante), minuteur (avant ou pendant le rétrécissement), dégâts hors zone.</summary>
+		public void SetZoneInfo(string stage, bool shrinking, string clock, string damage)
+		{
+			var purple = new Color(0.8f, 0.6f, 1f);
+			_zoneStrip.Set((HudIcon.Kind.Zone, stage, new Color(0.55f, 0.8f, 1f)),
+				(shrinking ? HudIcon.Kind.Shrinking : HudIcon.Kind.Waiting, clock, shrinking ? new Color(1f, 0.75f, 0.4f) : Colors.White),
+				(HudIcon.Kind.ZoneDamage, damage, purple));
 		}
 
 		/// <summary>À terre : temps restant avant la mort, réanimation en cours (0-100) ; ou réanimation possible d'un coéquipier à portée.</summary>
@@ -274,6 +298,10 @@ namespace Openesport.Online
 
 		/// <summary>Indication contextuelle au centre de l'écran (ex. « E : prendre la tyrolienne »).</summary>
 		public void SetHint(string text) { if (_hint.Text != text) _hint.Text = text; }
+		/// <summary>Cartes de réanimation que je porte (vide : aucune).</summary>
+		public void SetCarriedCards(string text) { if (_carriedCards.Text != text) _carriedCards.Text = text; }
+		/// <summary>Cartes de réanimation de mes coéquipiers au sol, balises de réanimation et celles où quelqu'un réanime.</summary>
+		public void SetRespawn(List<Vector3> cards, List<Vector3> beacons, List<bool> active) { _radar.SetRespawn(cards, beacons, active); _fullMap.SetRespawn(cards, beacons, active); }
 
 		/// <summary>Message d'état : il s'efface tout seul après <paramref name="seconds"/> secondes (0 = reste affiché : connexion, erreur).</summary>
 		public void SetStatus(string text, float seconds = 4f)
@@ -434,6 +462,30 @@ namespace Openesport.Online
 		}
 
 		public void SetPings(List<PingMark> pings) { Pings = pings; QueueRedraw(); }
+
+		protected List<Vector3> Cards = new(), BeaconsAt = new();
+		protected List<bool> BeaconsActive = new();
+		public void SetRespawn(List<Vector3> cards, List<Vector3> beacons, List<bool> active) { Cards = cards; BeaconsAt = beacons; BeaconsActive = active; QueueRedraw(); }
+
+		/// <summary>Balise de réanimation : petite antenne cyan ; elle clignote quand quelqu'un s'en sert.</summary>
+		protected void DrawBeacon(Vector2 p, bool active, float size)
+		{
+			float t = (float)(Time.GetTicksMsec() / 1000.0);
+			float a = active ? 0.45f + 0.55f * Mathf.Abs(Mathf.Sin(t * 8f)) : 0.9f;
+			var col = new Color(0.3f, 0.95f, 1f, a);
+			DrawColoredPolygon(new[] { p + new Vector2(0, -size * 1.4f), p + new Vector2(size, size), p + new Vector2(-size, size) }, new Color(0, 0, 0, 0.8f));
+			DrawColoredPolygon(new[] { p + new Vector2(0, -size * 1.05f), p + new Vector2(size * 0.7f, size * 0.75f), p + new Vector2(-size * 0.7f, size * 0.75f) }, col);
+			if (active) DrawArc(p, size * (1.8f + 0.6f * Mathf.Abs(Mathf.Sin(t * 4f))), 0, Mathf.Tau, 24, col, 2f, true);
+		}
+
+		/// <summary>Carte de réanimation d'un coéquipier au sol : petit rectangle blanc bordé de bleu.</summary>
+		protected void DrawCard(Vector2 p, float size)
+		{
+			var r = new Rect2(p - new Vector2(size * 0.7f, size), new Vector2(size * 1.4f, size * 2f));
+			DrawRect(r.Grow(2f), new Color(0, 0, 0, 0.85f));
+			DrawRect(r, new Color(0.35f, 0.78f, 1f));
+			DrawRect(r.Grow(-size * 0.35f), Colors.White);
+		}
 
 		/// <summary>Un losange de ping (pulsation douce) en <paramref name="p"/>, de la couleur de son type.</summary>
 		protected void DrawPing(Vector2 p, PingMark m, float size)
@@ -630,6 +682,18 @@ namespace Openesport.Online
 				DrawCircle(c + p, 4.8f, col);
 				if (!m.Friendly) DrawArc(c + p, 9f + (1f - m.Alpha) * 6f, 0, Mathf.Tau, 20, new Color(1f, 0.3f, 0.2f, m.Alpha * 0.6f), 1.5f, true);
 			}
+			for (int i = 0; i < BeaconsAt.Count; i++)
+			{
+				var p = new Vector2(BeaconsAt[i].X - Me.X, BeaconsAt[i].Z - Me.Z) * k;
+				if (Mathf.Abs(p.X) < Size * 0.5f - 6f && Mathf.Abs(p.Y) < Size * 0.5f - 6f) DrawBeacon(c + p, i < BeaconsActive.Count && BeaconsActive[i], 5f);
+			}
+			foreach (var cd in Cards)
+			{
+				var p = new Vector2(cd.X - Me.X, cd.Z - Me.Z) * k;
+				var half = Size * 0.5f - 8f;
+				if (Mathf.Abs(p.X) > half || Mathf.Abs(p.Y) > half) p = p * (half / Mathf.Max(Mathf.Abs(p.X), Mathf.Abs(p.Y)));      // hors cadre : collé au bord
+				DrawCard(c + p, 5f);
+			}
 			foreach (var pg in Pings)
 			{
 				var rel = pg.Pos - Me;
@@ -706,6 +770,8 @@ namespace Openesport.Online
 				if (!string.IsNullOrEmpty(m.Name))
 					DrawString(ThemeDB.FallbackFont, p + new Vector2(11, 5), m.Name, HorizontalAlignment.Left, -1, 15, new Color(0.7f, 0.9f, 1f));
 			}
+			for (int i = 0; i < BeaconsAt.Count; i++) DrawBeacon(ToMap(BeaconsAt[i]), i < BeaconsActive.Count && BeaconsActive[i], 8f);
+			foreach (var cd in Cards) DrawCard(ToMap(cd), 8f);
 			foreach (var pg in Pings)
 			{
 				var pp = ToMap(pg.Pos);

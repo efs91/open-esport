@@ -140,6 +140,9 @@ namespace OpenEsport.Core
 		public event Action Joined;
 		/// <summary>Le serveur passe sur une autre carte (fin du lobby d'attente) : le jeu la charge puis appelle <see cref="SwitchWorld"/>.</summary>
 		public event Action<MapChange> MapChanged;
+		/// <summary>Cartes de réanimation et balises en cours d'utilisation (battle royale en équipe).</summary>
+		public event Action RespawnChanged;
+		public RespawnState Respawn { get; private set; } = new RespawnState();
 		public event Action<ServerEvent> EventReceived;
 		public event Action RosterChanged;
 		public event Action InventoryChanged;
@@ -228,7 +231,7 @@ namespace OpenEsport.Core
 			var zips = new bool[StaticWorld.ExtraZipSlots];
 			foreach (var g in list)
 			{
-				if (g.Kind == GadgetKind.Rift) { rifts.Add(g.Id); sw.SetRift(g.Id, g.Pos, g.Pos2, g.Radius); }
+				if (g.Kind == GadgetKind.Rift) { rifts.Add(g.Id); sw.SetRift(g.Id, g.Pos, g.Pos2, g.Radius, g.Route); }
 				else if (g.Kind == GadgetKind.Zipline && g.Aux < StaticWorld.ExtraZipSlots) { zips[g.Aux] = true; sw.SetExtraZip(g.Aux, g.Pos, g.Pos2); }
 			}
 			foreach (var id in new List<ushort>(sw.RiftIds)) if (!rifts.Contains(id)) sw.ClearRift(id);
@@ -292,6 +295,7 @@ namespace OpenEsport.Core
 					case MsgType.Match: { var ms = MatchStatus.Read(_reader); if (!_reader.Overflow) { Match = ms; MatchKnown = true; MatchChanged?.Invoke(); } break; }
 					case MsgType.Balance: { var v = Messages.ReadBalance(_reader); if (v != null) GameBalance.ApplyWire(v); break; } // réglages du serveur
 					case MsgType.JoinAccept: HandleJoinAccept(); break;
+					case MsgType.Respawn: { var rs = RespawnState.Read(_reader); if (!_reader.Overflow) { Respawn = rs; RespawnChanged?.Invoke(); } break; }
 					case MsgType.MapChange: { var mc = MapChange.Read(_reader); if (!_reader.Overflow) { _mapChange = mc; _mapChangeTick = mc.Tick; MapChanged?.Invoke(mc); } break; }
 					case MsgType.JoinReject: Fail(_reader.ReadString()); break;
 					case MsgType.Snapshot: HandleSnapshot(); break;
@@ -375,6 +379,7 @@ namespace OpenEsport.Core
 			_entities.Clear();
 			Predicted = Authoritative = Spectating ? default : PlayerMovement.Spawn(m.Spawn, world);
 			_clockInit = false;
+			Respawn = new RespawnState();
 			Gadgets = new List<GadgetInfo>();     // ceux du lobby ont disparu ; le serveur renvoie la liste de la partie
 			return true;
 		}
@@ -383,7 +388,7 @@ namespace OpenEsport.Core
 		public void DetachHandlers()
 		{
 			MatchChanged = null; Joined = null; MapChanged = null; EventReceived = null; RosterChanged = null; InventoryChanged = null;
-			GrenadesChanged = null; GadgetsChanged = null; Disconnected = null; RecapChanged = null; SummaryChanged = null; Teleported = null;
+			GrenadesChanged = null; GadgetsChanged = null; RespawnChanged = null; Disconnected = null; RecapChanged = null; SummaryChanged = null; Teleported = null;
 		}
 
 		/// <summary>Un changement de carte attend que le jeu charge la nouvelle carte.</summary>

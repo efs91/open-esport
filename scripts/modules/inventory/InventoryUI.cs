@@ -64,6 +64,8 @@ namespace Openesport.Inventory
 		private GameManager _gameManager;
 
 		public bool IsOpen => _panelRoot != null && _panelRoot.Visible;
+		/// <summary>Le panneau d'inventaire du joueur local (le jeu en ligne le consulte : inventaire ouvert, on peut encore marcher).</summary>
+		public static InventoryUI Current;
 
 		/// <summary>
 		/// Inventaire interdit (en ligne : compte à rebours avant l'avion, avion, chute libre). Il ne s'ouvre pas, et s'il était ouvert il se ferme
@@ -73,6 +75,7 @@ namespace Openesport.Inventory
 
 		public override void _Ready()
 		{
+			Current = this;
 			// Au-dessus de la vue lunette
 			Layer = 2;
 			AddToGroup("game_hud");

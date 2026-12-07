@@ -47,7 +47,7 @@ namespace OpenEsport.Core
 			}
 			if (s.OnGround && world.PadAt(s.Pos, out var pad)) Launch(ref s, pad, world);
 			if (world.TeleportAt(s.Pos, out var tp)) Teleport(ref s, tp, world);
-			else if (world.RiftAt(s.Pos, s.Pos - s.Vel * dt, out var rift)) { EnterRift(ref s, rift); return; }
+			else if (world.RiftAt(s.Pos, s.Pos - s.Vel * dt, out var rift)) { EnterRift(ref s, rift, world); return; }
 			if (s.OnGround && world.JumpPadAt(s.Pos, out var jp)) Jump(ref s, jp);
 
 			// atterri après un lancer du grappin : l'élan est gardé un court instant (SlideTime négatif hors glissade), le temps d'enchaîner une glissade
@@ -481,14 +481,17 @@ namespace OpenEsport.Core
 		}
 
 		/// <summary>Entrée dans une faille : on fait le chemin dans le vide, à grande vitesse, jusqu'à l'autre bout (intouchable, sans tirer).</summary>
-		private static void EnterRift(ref PlayerState s, Teleporter tp)
+		private static void EnterRift(ref PlayerState s, Teleporter tp, IWorld world)
 		{
-			float dist = Vec3.Distance(s.Pos, tp.Dest);
+			var route = tp.Rift != 0 ? world.RiftRoute(tp.Rift) : null;
+			float dist = route != null ? RouteLength(route) + Vec3.Distance(route[tp.Reverse ? 0 : route.Length - 1], tp.Dest) : Vec3.Distance(s.Pos, tp.Dest);
+			s.RiftId = route != null ? tp.Rift : (ushort)0;
+			s.RiftBack = tp.Reverse;
 			s.RiftFrom = s.Pos;
 			s.RiftTo = tp.Dest;
 			s.RiftYaw = tp.Yaw;
 			s.RiftT = 0f;
-			s.RiftDur = Math.Clamp(dist / MathF.Max(1f, Legends.F("legend.vesper.riftTravelSpeed")), 0.3f, 3f);
+			s.RiftDur = Math.Clamp(dist / MathF.Max(1f, Legends.F("legend.vesper.riftTravelSpeed")), 0.3f, 6f);
 			s.Vel = Vec3.Zero;
 			s.OnGround = false;
 			if (s.Stance == Stance.Sliding) s.Stance = Stance.Standing;
@@ -499,14 +502,44 @@ namespace OpenEsport.Core
 			s.RiftT += dt;
 			float t = MathF.Min(1f, s.RiftT / s.RiftDur);
 			var prev = s.Pos;
-			// un léger arc, comme un passage dans une autre dimension
-			var p = Vec3.Lerp(s.RiftFrom, s.RiftTo, t);
-			s.Pos = new Vec3(p.X, p.Y + MathF.Sin(t * MathF.PI) * 0.6f, p.Z);
+			var route = s.RiftId != 0 ? world.RiftRoute(s.RiftId) : null;
+			if (route != null)
+			{
+				// le chemin exact qu'a fait Vesper en posant la faille (dans un sens ou dans l'autre), puis la sortie
+				float total = RouteLength(route), exit = Vec3.Distance(route[s.RiftBack ? 0 : route.Length - 1], s.RiftTo), d = t * (total + exit);
+				s.Pos = d <= total ? RoutePoint(route, s.RiftBack ? total - d : d)
+					: Vec3.Lerp(route[s.RiftBack ? 0 : route.Length - 1], s.RiftTo, exit > 0.01f ? (d - total) / exit : 1f);
+			}
+			else
+			{
+				// un léger arc, comme un passage dans une autre dimension
+				var p = Vec3.Lerp(s.RiftFrom, s.RiftTo, t);
+				s.Pos = new Vec3(p.X, p.Y + MathF.Sin(t * MathF.PI) * 0.6f, p.Z);
+			}
 			s.Vel = dt > 0f ? (s.Pos - prev) / dt : Vec3.Zero;
 			s.OnGround = false;
 			if (t < 1f) return;
 			s.RiftDur = 0f; s.RiftT = 0f;
 			Teleport(ref s, new Teleporter { Pos = s.RiftFrom, Dest = s.RiftTo, Yaw = s.RiftYaw, Radius = 1f }, world);
+		}
+
+		private static float RouteLength(Vec3[] r)
+		{
+			float l = 0f;
+			for (int i = 1; i < r.Length; i++) l += Vec3.Distance(r[i - 1], r[i]);
+			return l;
+		}
+
+		/// <summary>Point à <paramref name="d"/> mètres du début du chemin.</summary>
+		private static Vec3 RoutePoint(Vec3[] r, float d)
+		{
+			for (int i = 1; i < r.Length; i++)
+			{
+				float seg = Vec3.Distance(r[i - 1], r[i]);
+				if (d <= seg || i == r.Length - 1) return Vec3.Lerp(r[i - 1], r[i], seg > 1e-4f ? Math.Clamp(d / seg, 0f, 1f) : 1f);
+				d -= seg;
+			}
+			return r[r.Length - 1];
 		}
 
 		private static void EndSlide(ref PlayerState s, bool crouchHeld)

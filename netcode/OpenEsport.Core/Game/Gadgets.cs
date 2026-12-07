@@ -40,6 +40,9 @@ namespace OpenEsport.Core
 		public Vec3 Pos, Pos2;
 		public float Radius;
 		public byte Value, Aux;
+		/// <summary>Faille : le chemin de Vesper (au plus <see cref="MaxRoute"/> points).</summary>
+		public Vec3[] Route;
+		public const int MaxRoute = 32;
 
 		private static bool HasPos2(GadgetKind k) => k == GadgetKind.Rift || k == GadgetKind.Barrage || k == GadgetKind.Zipline || k == GadgetKind.ReviveWall || k == GadgetKind.Grapple;
 
@@ -54,6 +57,18 @@ namespace OpenEsport.Core
 			w.WriteFloat(Radius);
 			w.WriteByte(Value);
 			w.WriteByte(Aux);
+			if (Kind == GadgetKind.Rift)
+			{
+				int n = Route == null ? 0 : Math.Min(Route.Length, MaxRoute);
+				w.WriteByte((byte)n);
+				// en décimètres par rapport à Pos
+				for (int i = 0; i < n; i++)
+				{
+					w.WriteUInt16((ushort)(short)Math.Clamp(MathF.Round((Route[i].X - Pos.X) * 10f), short.MinValue, short.MaxValue));
+					w.WriteUInt16((ushort)(short)Math.Clamp(MathF.Round((Route[i].Y - Pos.Y) * 10f), short.MinValue, short.MaxValue));
+					w.WriteUInt16((ushort)(short)Math.Clamp(MathF.Round((Route[i].Z - Pos.Z) * 10f), short.MinValue, short.MaxValue));
+				}
+			}
 		}
 
 		public static GadgetInfo Read(BitReader r)
@@ -64,6 +79,17 @@ namespace OpenEsport.Core
 			g.Radius = r.ReadFloat();
 			g.Value = r.ReadByte();
 			g.Aux = r.ReadByte();
+			if (g.Kind == GadgetKind.Rift)
+			{
+				int n = Math.Min((int)r.ReadByte(), MaxRoute);
+				if (n >= 2)
+				{
+					g.Route = new Vec3[n];
+					for (int i = 0; i < n; i++)
+						g.Route[i] = new Vec3(g.Pos.X + (short)r.ReadUInt16() / 10f, g.Pos.Y + (short)r.ReadUInt16() / 10f, g.Pos.Z + (short)r.ReadUInt16() / 10f);
+				}
+				else for (int i = 0; i < n; i++) { r.ReadUInt16(); r.ReadUInt16(); r.ReadUInt16(); }
+			}
 			return g;
 		}
 	}

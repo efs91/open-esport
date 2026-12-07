@@ -437,7 +437,7 @@
   // Vesper — délai avant d'entrer dans le vide après l'appui. [s] (défaut : 0.6)
   "legend.vesper.phaseDelay": 0.6,
   // Vesper — durée dans le vide : intouchable, ne peut pas tirer. [s] (défaut : 3)
-  "legend.vesper.phaseDuration": 3,
+  "legend.vesper.phaseDuration": 5,
   // Vesper — multiplicateur de vitesse dans le vide. [x] (défaut : 1.35)
   "legend.vesper.phaseSpeed": 1.35,
   // Vesper — recharge de la faille (ultime). [s] (défaut : 150)

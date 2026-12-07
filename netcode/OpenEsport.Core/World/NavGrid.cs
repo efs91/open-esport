@@ -49,6 +49,7 @@ namespace OpenEsport.Core
 					float gx = (data.HeightAt(x + 1f, z) - data.HeightAt(x - 1f, z)) * 0.5f;
 					float gz = (data.HeightAt(x, z + 1f) - data.HeightAt(x, z - 1f)) * 0.5f;
 					if (gx * gx + gz * gz > MaxGradient * MaxGradient) _blocked[cz * Width + cx] = 1;
+					else if (data.IsForbidden(x, z)) _blocked[cz * Width + cx] = 1;      // relief interdit (montagnes) : les bots n'y vont pas
 				}
 
 			// obstacles : une boîte bloque une case si elle est plus haute qu'une marche et recouvre la hauteur du corps

@@ -288,7 +288,7 @@ namespace Openesport.Online
 			_hud.SetHoldProgress(_holdTime / _holdDuration, _holdItem != null ? ItemTierStyle.ColorOf(_holdItem.Tier) : Colors.White);
 		}
 		public void RequestSlot(int slot) { _slotRequest = slot < 0 ? 3 : slot + 1; }
-		public void SendCommand(CommandType type, int arg) { Client?.SendCommand(type, (byte)arg); }
+		public void SendCommand(CommandType type, int arg) { Client?.SendCommand(type, (byte)arg); InventoryCommandSound(type); }
 
 		private LegendPickOverlay _legendPick;
 
@@ -361,6 +361,7 @@ namespace Openesport.Online
 		private void OnServerEvent(ServerEvent e)
 		{
 			if (e.Type != EventType.Shot) LagTracer.Event($"événement serveur : {e.Type}");
+			PlayEventSound(e);
 			switch (e.Type)
 			{
 				case EventType.WindowChanged:
@@ -380,7 +381,14 @@ namespace Openesport.Online
 				case EventType.ArenaPickup: GameAudio.Pickup(_worldRoot, new Vector3(e.Pos.X, e.Pos.Y + 0.5f, e.Pos.Z)); break;
 				case EventType.Damaged: _hud.DamageFlash(Client.Shield > 0 && Client.Health >= 100); break;
 				case EventType.Shot: OnShot(e); break;
-				case EventType.Explosion: GrenadeFx.Explosion(_worldRoot, e.C, new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z)); break;
+				case EventType.Explosion:
+				{
+					var at = new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z);
+					if (Airstrike.IsIncoming(e.C)) AirstrikeFx.Missile(_worldRoot, e.C, at);          // frappe aérienne : le missile tombe
+					else if (Airstrike.IsImpact(e.C)) AirstrikeFx.Impact(_worldRoot, e.C, at, !PlayExplosionSound(e.C, at));
+					else GrenadeFx.Explosion(_worldRoot, e.C, at, !PlayExplosionSound(e.C, at));      // son généré s'il existe, sinon l'ancien
+					break;
+				}
 				case EventType.Flashed: _flash.Trigger(e.C / 10f, e.D / 255f); break;
 				case EventType.Ping: OnPing(e); break;
 				case EventType.KillFeed:
@@ -422,6 +430,7 @@ namespace Openesport.Online
 				if (_pelletShots.TryGetValue(e.A, out var last) && now - last < 100) return;
 				_pelletShots[e.A] = now;
 			}
+			if (PlayShotSound(e.C, muzzle, e.A == Client.PlayerId)) return;       // son généré de l'arme (sinon les anciens sons)
 			if (e.C == ItemIds.Peacemaker) GameAudio.PeacemakerShot(_worldRoot, muzzle, e.A == Client.PlayerId);      // vrai son de fusil à pompe, puis la pompe
 			else if (e.C != 0) GameAudio.Shot(_worldRoot, muzzle, (WeaponDefs.Get(e.C)?.AmmoType ?? 0) == 1, e.A == Client.PlayerId);
 		}
@@ -708,15 +717,16 @@ namespace Openesport.Online
 		{
 			if (_inventory.GrenadeInHand != 0) { Client.SendCommand(CommandType.EquipGrenade, 0); return; }
 			byte id = CurrentGrenade();                       // la grenade choisie, sinon la première qu'on possède (la seule, le plus souvent)
-			if (id == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac")); return; }
+			if (id == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac")); SoundBank.Play(this, "ui_erreur", null, -4f, 0f); return; }
 			Client.SendCommand(CommandType.EquipGrenade, id);
 		}
 
 		private void ThrowGrenade()
 		{
 			byte id = CurrentGrenade();
-			if (id == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac")); return; }
+			if (id == 0) { _hud.SetStatus(I18n.T("Aucune grenade dans le sac")); SoundBank.Play(this, "ui_erreur", null, -4f, 0f); return; }
 			Client.SendCommand(CommandType.ThrowGrenade, id);
+			SoundBank.Play(this, "grenade_lancer");
 		}
 
 		/// <summary>Passe à la grenade suivante que l'on possède.</summary>
@@ -888,6 +898,7 @@ namespace Openesport.Online
 			UpdateZone(v);
 			UpdateMode(v);
 			UpdateVehicles((float)delta);
+			DeathWatchCamera((float)delta);
 			TraceStates();
 		}
 
@@ -1085,6 +1096,7 @@ namespace Openesport.Online
 			if (overlay != _overlayOn || overlayText != _overlayText) { _overlayOn = overlay; _overlayText = overlayText; _hud.SetLoading(overlay, overlayText); }
 			UpdateLegendPick(m);
 			UpdatePresentation(m);
+			UpdateSoundCues(m);
 
 			// consignes de chute
 			string text = "";
@@ -1113,7 +1125,8 @@ namespace Openesport.Online
 			_hud.SetMatchStats(royale && !modal && m.Phase != MatchPhase.Lobby, m.PlayersAlive, m.TeamsAlive, m.TeamSize, m.Kills, m.Damage);
 			_hud.SetDowned(down, m.DownLeft, m.Revive, m.CanRevive);
 			string detail = I18n.T("Éliminations : {0}      Dégâts : {1}", m.Kills, m.Damage);
-			if (royale && m.Phase == MatchPhase.Over)
+			if (UpdateDeathScreen(m, royale, modal)) _hud.ShowEnd(false);      // battle royale : écran de mort / résumé du match
+			else if (royale && m.Phase == MatchPhase.Over)
 			{
 				if (m.Placement == 1) _hud.ShowEnd(true, I18n.T("VICTOIRE !"), detail, new Color(1f, 0.85f, 0.25f));
 				else _hud.ShowEnd(true, I18n.T("PARTIE TERMINÉE"), detail + "\n" + I18n.T("Classement : {0}", Mathf.Max(2, (int)m.Placement)), Colors.White);
@@ -1197,7 +1210,7 @@ namespace Openesport.Online
 			var color = onShield ? Openesport.Inventory.ItemTierStyle.ColorOf(tier) : Colors.White;
 			_hud.HitMarker(kill, color, broke);
 			if (e.C > 0 && e.Pos.Y != 0f) _damageNumbers.Add(new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z), e.C, kill ? new Color(1f, 0.3f, 0.25f) : color, head);
-			if (broke) GameAudio.ShieldBreak(this);
+			PlayHitSound(kill, head, onShield, broke);
 		}
 		private RadialMenu _radial;
 		private GrenadePreview _preview;
@@ -1385,7 +1398,11 @@ namespace Openesport.Online
 							_chests[e.Id] = chest;
 						}
 						if (!_chestBoxes.ContainsKey(e.Id)) { _chestBoxes[e.Id] = WorldData.ChestBox(e.Pos, ChestYawAt(e.Pos)); _chestBoxesDirty = true; }
-						else chest.SetOpen(e.Count > 0);
+						else
+						{
+							if (e.Count > 0 && !chest.IsOpen) SoundBank.Play(_worldRoot, "coffre_ouvre", chest.GlobalPosition);
+							chest.SetOpen(e.Count > 0);
+						}
 						continue;
 					}
 					// le serveur réutilise l'identifiant d'un objet ramassé pour un autre objet (ex. l'arme qu'on remplace) :

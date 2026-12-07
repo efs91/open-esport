@@ -100,6 +100,7 @@ namespace OpenEsport.Server
 			foreach (var p in _players)
 			{
 				p.Alive = true; p.Downed = false; p.Health = 100f; p.Kills = 0; p.Deaths = 0; p.DamageDealt = 0f; p.Placement = 0; p.LastAttacker = null; p.ReviveTarget = null; p.OutTick = 0;
+				ResetStats(p);
 				p.Shield = Consumables.ShieldMaxOf(p.Inventory.ShieldTier);
 				p.State = _flight;
 				p.State.OnGround = false;
@@ -162,6 +163,7 @@ namespace OpenEsport.Server
 			victim.LastAttacker = killer;
 			victim.ReviveTarget = null;
 			victim.State.Stance = Stance.Downed;
+			if (killer != null && killer != victim && killer.Team != victim.Team) { killer.Knocks++; CreditAssists(victim, killer); }
 			victim.State.Vel = Vec3.Zero;
 			var ev = new ServerEvent { Type = EventType.Downed, A = killer?.Id ?? victim.Id, B = victim.Id, C = weaponId };
 			for (int i = 0; i < _players.Count; i++) SendEvent(_players[i], ev);
@@ -178,7 +180,8 @@ namespace OpenEsport.Server
 			DropAllLoot(victim);
 			SendInventory(victim);
 			var credit = killer ?? victim.LastAttacker;
-			if (credit != null && credit != victim && credit.Team != victim.Team) { credit.Kills++; TotalKills++; }
+			if (credit != null && credit != victim && credit.Team != victim.Team) { credit.Kills++; TotalKills++; CreditAssists(victim, credit); }
+			if (Royale) { victim.KilledBy = credit != null && credit != victim ? credit.Id : (ushort)0xFFFF; SendRecap(victim, credit, weaponId); victim.Watch = NextWatch(victim, 0xFFFF); }
 			if (announce && (credit != null || weaponId == ZoneWeaponId || weaponId == FallWeaponId))
 			{
 				var feed = new ServerEvent { Type = EventType.KillFeed, A = credit?.Id ?? victim.Id, B = victim.Id, C = weaponId };      // mort dans la zone : l'auteur est la victime elle-même
@@ -203,6 +206,7 @@ namespace OpenEsport.Server
 				byte place = (byte)Math.Min(255, TeamsAliveCount() + 1);
 				foreach (var p in _players) if (p.Team == victim.Team) p.Placement = place;
 			}
+			SendTeamSummary(victim.Team);
 			CheckWin();
 		}
 
@@ -216,6 +220,7 @@ namespace OpenEsport.Server
 			foreach (var p in _players) if (p.Alive) { _winnerTeam = p.Team; break; }
 			if (_winnerTeam != 255) foreach (var p in _players) if (p.Team == _winnerTeam) p.Placement = 1;
 			Log(_winnerTeam == 255 ? "Fin de la partie : personne n'a gagné" : $"Fin de la partie : l'équipe {_winnerTeam} gagne");
+			SendAllTeamSummaries();
 			ReportToAccounts(_winnerTeam);
 			SendStatusToAll();
 		}
@@ -271,6 +276,8 @@ namespace OpenEsport.Server
 				t.State.Stance = Stance.Standing;
 				t.Health = _opt.RevivedHealth;
 				t.LastAttacker = null;
+				NewLife(t, false);
+				p.Revives++;
 				p.ReviveTarget = null;
 				Log($"{p.Name} réanime {t.Name}");
 			}
@@ -286,6 +293,7 @@ namespace OpenEsport.Server
 				Countdown = (byte)(_countdown > 0f ? Math.Min(255, (int)Math.Ceiling(_countdown)) : 0),
 				PlayersAlive = (ushort)PlayersAliveCount(), TeamsAlive = (byte)Math.Min(255, TeamsAliveCount()), TeamSize = (byte)_m.TeamSize,
 				Kills = (ushort)Math.Min(65535, p.Kills), Damage = (ushort)Math.Min(65535f, p.DamageDealt),
+				Assists = (ushort)Math.Min(65535, p.Assists), Knocks = (ushort)Math.Min(65535, p.Knocks),
 				Placement = p.Placement, WinnerTeam = _winnerTeam,
 				ChampionTeam = _championTeam, ChampionPlayer = _championPlayer, ChampionStage = Phase == MatchPhase.Presenting && _countdown <= _championLeft,
 			};

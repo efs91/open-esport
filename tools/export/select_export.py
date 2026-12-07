@@ -38,7 +38,8 @@ ALWAYS = ("project.godot", "default_bus_layout.tres")
 # non-resource files the game reads; kept in include_filter (the existing filter is preserved)
 INCLUDE = ("scripts/*",)
 # resources loaded by a computed name the literals cannot reveal (minimap: <map>.world -> <map>.png)
-ALWAYS_GLOBS = ("assets/maps/*",)
+# sons générés (projet sound-generator) : le jeu les cherche par identifiant (SoundBank), aucun chemin complet n'est écrit dans le code
+ALWAYS_GLOBS = ("assets/maps/*", "assets/sounds/generated/*")
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 # res:// paths anywhere in a text, whatever the quoting (C# verbatim strings write ""res://..."")

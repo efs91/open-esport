@@ -78,6 +78,7 @@ namespace OpenEsport.Core
 			define("legend.halden.domeCooldown", 15, "s", "Halden — recharge du dôme (tactique).");
 			define("legend.halden.domeDuration", 12, "s", "Halden — durée du dôme.");
 			define("legend.halden.domeRadius", 5.5, "m", "Halden — rayon du dôme (les balles ne le traversent pas, dans les deux sens).");
+			define("legend.halden.domeReviveTime", 0.6, "x", "Halden — passif : durée de réanimation dans son dôme (fraction de la durée normale).");
 			define("legend.halden.strikeCooldown", 180, "s", "Halden — recharge de la frappe d'obus (ultime).");
 			define("legend.halden.strikeDelay", 3, "s", "Halden — délai entre la pose de la balise et les premiers obus.");
 			define("legend.halden.strikeDuration", 6, "s", "Halden — durée du bombardement.");

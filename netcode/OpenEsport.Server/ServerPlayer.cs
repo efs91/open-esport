@@ -79,6 +79,17 @@ namespace OpenEsport.Server
 		// partie battle royale
 		public bool Downed;
 		public int Kills, Deaths;
+		/// <summary>Assistances (blessé un adversaire peu avant qu'un coéquipier le mette à terre ou l'élimine), mises à terre, réanimations données.</summary>
+		public int Assists, Knocks, Revives;
+		/// <summary>Mort en battle royale : le joueur suivi (0xFFFF = aucun) ; le joueur mort est placé sur lui pour recevoir ce qui l'entoure.</summary>
+		public ushort Watch = 0xFFFF;
+		/// <summary>Battle royale : qui l'a éliminé (0xFFFF : personne) ; une fois son équipe tombée, il le suit.</summary>
+		public ushort KilledBy = 0xFFFF;
+		/// <summary>Échanges de dégâts depuis la dernière apparition (récapitulatif de mort), le plus ancien d'abord.</summary>
+		public readonly List<DamageRecord> DamageLog = new List<DamageRecord>();
+		/// <summary>Qui m'a blessé et quand (tick), et ceux qui ont déjà eu leur assistance sur moi depuis mon apparition.</summary>
+		public readonly Dictionary<ServerPlayer, uint> HurtBy = new Dictionary<ServerPlayer, uint>();
+		public readonly HashSet<ServerPlayer> Assisted = new HashSet<ServerPlayer>();
 		/// <summary>Compte du joueur (service de comptes) ; 0 = sans compte (bot, ou serveur sans comptes).</summary>
 		public long AccountId;
 		/// <summary>Sa dernière partie enregistrée (service de comptes ; null = aucune, bot ou sans compte) : l'équipe championne de la présentation.</summary>

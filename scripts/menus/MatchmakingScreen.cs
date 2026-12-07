@@ -106,6 +106,7 @@ namespace Openesport.Menus
 				case MatchmakingState.Found:
 					_status.Text = I18n.T("Partie trouvée ({0} joueur(s) dans la salle d'attente)…", _client.Humans);
 					Telemetry.Track("mm_found", ModeKey, Waited);
+					Openesport.Online.SoundBank.PlayUi("partie_trouvee");
 					var found = OnFound; string host = _client.Host; int port = _client.ServerPort;
 					if (SocialClient.InParty && string.IsNullOrEmpty(Tournament)) _ = SocialClient.PartyActionAsync("match", host: host, port: port, mode: Modes.Get(_mode).Key, teamSize: _teamSize);     // les autres membres rejoignent
 					_client.Dispose(); _client = null;

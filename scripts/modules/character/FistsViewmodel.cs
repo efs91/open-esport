@@ -44,6 +44,7 @@ public partial class FistsViewmodel : Node3D
 	{
 		if (_animator != null) { RemoveChild(_animator); _animator.QueueFree(); }
 		_animator = new CharacterAnimator { Name = "Body", Appearance = CharacterAppearance.Current, Legend = _legend };
+		_animator.Punched += () => Openesport.Online.SoundBank.Play(this, "coup_poing", null, -2f, 0.08f);
 		AddChild(_animator);
 		KeepOnlyArms(_animator);
 		var sk = _animator.Skeleton;

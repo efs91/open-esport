@@ -117,14 +117,17 @@ namespace Openesport.Menus
 				HideBanner();
 				if (next.State == "open" && now < next.LobbyAt) return;
 				Handled(next.Id);
-				if (TournamentLobbyScreen.OpenId != next.Id && !Launching) TournamentLobbyScreen.Open(this, next.Id);
+				if (TournamentLobbyScreen.OpenId != next.Id && !Launching) { Openesport.Online.SoundBank.PlayUi("tournoi_lobby"); TournamentLobbyScreen.Open(this, next.Id); }
 				return;
 			}
 			// déjà dans une partie (ou en observateur) de ce tournoi : on reviendra au lobby à la fin
 			if (ReturnToLobby == next.Id) { Handled(next.Id); HideBanner(); return; }
 			// en partie : préavis de 30 s (à compter de l'ouverture prévue, ou du moment où on apprend l'ouverture ou le rappel), puis départ vers le lobby
 			if (!_deadline.TryGetValue(next.Id, out long deadline))
+			{
 				_deadline[next.Id] = deadline = Math.Max(next.State == "open" ? next.LobbyAt : 0, now + WarnSeconds);
+				Openesport.Online.SoundBank.PlayUi("tournoi_rappel");      // le bandeau apparaît en partie
+			}
 			long moveIn = deadline - now;
 			ShowBanner(next, Math.Max(0, moveIn), next.StartAt - now);
 			if (moveIn > 0) return;

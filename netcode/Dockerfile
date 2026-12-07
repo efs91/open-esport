@@ -20,7 +20,8 @@ ENV DOTNET_gcServer=0 \
     DOTNET_TC_QuickJitForLoops=1 \
     DOTNET_TieredCompilation=1 \
     DOTNET_GCgen0size=0x6000000
-# le serveur écrit son balance.json par défaut dans /app s'il n'en trouve pas
+# réglages du jeu (onglet Équilibrage de Godot) : pris dans le dépôt, « docker compose up -d --build » les met à jour
+COPY balance.json /app/balance.json
 RUN chown app /app
 EXPOSE 27015/udp
 USER app

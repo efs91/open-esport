@@ -410,6 +410,8 @@ namespace Openesport.Online
 		public static async Task<string> TournamentActionAsync(long id, string action, string login = null, int reference = 0)
 		{
 			var (code, body) = await AccountClient.SendAsync(HttpMethod.Post, $"/api/tournaments/{id}/{action}", new { login, reference });
+			if (code == 200 && action == "checkin") SoundBank.PlayUi("tournoi_checkin");
+			if (code != 200) SoundBank.PlayUi("ui_erreur", -4f);
 			return code == 200 ? null : AccountClient.ErrorOf(code, body);
 		}
 

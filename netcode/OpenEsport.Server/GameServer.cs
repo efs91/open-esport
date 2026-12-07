@@ -231,6 +231,7 @@ namespace OpenEsport.Server
 		private void RunTick()
 		{
 			long t0 = Stopwatch.GetTimestamp();
+			MarkCpuWait();
 			_tick++;
 			while (_mainThreadActions.TryDequeue(out var action)) action();
 			_net.PollEvents();
@@ -247,6 +248,7 @@ namespace OpenEsport.Server
 			long tSim = Stopwatch.GetTimestamp();
 			if (_tick % (uint)_m.TickRate == 0 && !Phased) MaintainBots();
 			HandleRespawns();
+			UpdateWatchers();
 
 			// historique pour la compensation de latence, états à répliquer, grille de proximité
 			_playerGrid.Clear();
@@ -264,10 +266,14 @@ namespace OpenEsport.Server
 				if (p.FireFlagTicks > 0) p.FireFlagTicks--;
 			}
 			_playerGrid.Build();
+			long tHist = Stopwatch.GetTimestamp();
 			StepProjectiles(dt);
+			long tProj = Stopwatch.GetTimestamp();
 			StepGrenades(dt);
 			StepGadgets(dt);
+			long tGad = Stopwatch.GetTimestamp();
 			if (_lootDirty) RebuildLootGrid();
+			long tLoot = Stopwatch.GetTimestamp();
 
 			if (_tick % (uint)_m.SnapshotDivisor == 0) SendSpectatorSnapshots();
 			if (_tick % (uint)_m.SnapshotDivisor == 0 && _humans.Count > 0)
@@ -282,14 +288,15 @@ namespace OpenEsport.Server
 				}
 			}
 
-			long tEnd = Stopwatch.GetTimestamp();
+			long tSnap = Stopwatch.GetTimestamp();
+			long tEnd = tSnap;
 			double ms = (tEnd - t0) * 1000.0 / Stopwatch.Frequency;
 			_metrics.Record(ms);
 			if (ms > 25.0)
 			{
 				// tick anormalement long : on note où le temps est passé, pour retrouver la cause après coup
 				double F(long a, long b) => (b - a) * 1000.0 / Stopwatch.Frequency;
-				string line = $"[tick {_tick}] {ms:F1} ms (réseau {F(t0, tNet):F1}, bots {F(tNet, tBots):F1}, joueurs {F(tBots, tSim):F1}, le reste {F(tSim, tEnd):F1}) | joueurs {_players.Count}, bots {BotCount} | ramasse-miettes pendant le tick : {(GC.CollectionCount(2) + GC.CollectionCount(1) - gcBefore)} collectes | recherches de chemin restantes {_pathBudget}";
+				string line = $"[tick {_tick}] {ms:F1} ms (réseau {F(t0, tNet):F1}, bots {F(tNet, tBots):F1}, joueurs {F(tBots, tSim):F1}, le reste {F(tSim, tEnd):F1} = historique {F(tSim, tHist):F1}, balles {F(tHist, tProj):F1}, grenades et capacités {F(tProj, tGad):F1}, butin {F(tGad, tLoot):F1}, instantanés {F(tLoot, tSnap):F1}) | joueurs {_players.Count}, bots {BotCount} | ramasse-miettes pendant le tick : {(GC.CollectionCount(2) + GC.CollectionCount(1) - gcBefore)} collectes | recherches de chemin restantes {_pathBudget}{CpuWaitReport()}";
 				Log("[lag] " + line);
 				try { System.IO.File.AppendAllText(_lagLog, DateTime.Now.ToString("HH:mm:ss.fff") + " " + line + Environment.NewLine); }
 				catch { _lagLog = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "server_lag.log"); }      // conteneur en lecture seule : le journal passe dans /tmp
@@ -418,7 +425,7 @@ namespace OpenEsport.Server
 				{
 					case MsgType.Join: if (peer.Tag == null) HandleJoin(peer); break;
 					case MsgType.Spectate: if (peer.Tag == null) HandleSpectate(peer); break;
-					case MsgType.Follow: if (peer.Tag is Spectator follower) HandleFollow(follower); break;
+					case MsgType.Follow: if (peer.Tag is Spectator follower) HandleFollow(follower); else if (player != null) HandlePlayerWatch(player); break;
 					case MsgType.Input: if (player != null) HandleInput(player); else if (peer.Tag is Spectator watcher) HandleSpectatorAck(watcher); break;
 					case MsgType.Command: if (player != null) HandleCommand(player); break;
 					case MsgType.Ping: if (player != null) HandlePing(player); break;

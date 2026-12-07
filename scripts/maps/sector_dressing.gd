@@ -110,6 +110,7 @@ func lettering(parent: Node3D, words: String, at: Vector3, yaw := 0.0, pixels :=
 	sign.font_size = 56
 	sign.outline_size = 5
 	sign.pixel_size = pixels
+	sign.double_sided = false      # vue de dos, une enseigne n'apparaît pas à l'envers
 	sign.position = at
 	sign.rotation.y = yaw
 	parent.add_child(sign)

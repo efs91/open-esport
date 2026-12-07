@@ -147,6 +147,7 @@ namespace OpenEsport.Server
 			foreach (var p in _players)
 			{
 				p.Alive = true; p.Health = 100f; p.Kills = 0; p.Deaths = 0; p.DamageDealt = 0f; p.Placement = 0; p.LastAttacker = null; p.OutTick = 0;
+				ResetStats(p);
 				if (p.Brain is BotBrain bb) p.ClassId = (byte)bb.Rng.Next(Loadouts.Kits.Length);
 				p.ProtectUntil = 0;
 			}
@@ -175,6 +176,7 @@ namespace OpenEsport.Server
 			_winnerTeam = winnerTeam;
 			foreach (var p in _players) p.Placement = (byte)(winnerTeam != 255 && p.Team == winnerTeam ? 1 : 2);
 			Log(winnerTeam == 255 ? "Fin de la partie : égalité" : $"Fin de la partie : l'équipe {winnerTeam} gagne");
+			SendAllTeamSummaries();
 			ReportToAccounts(winnerTeam);
 			SendStatusToAll();
 		}
@@ -190,7 +192,7 @@ namespace OpenEsport.Server
 			victim.State.Vel = Vec3.Zero;
 			victim.DiedThisRound = true; victim.Deaths++;
 			// l'élimination compte pour le tueur dans tous les modes (avant, chaque mode le faisait : la Capture du drapeau et le Contrôle l'oubliaient)
-			if (killer != null && killer != victim && killer.Team != victim.Team) killer.Kills++;
+			if (killer != null && killer != victim && killer.Team != victim.Team) { killer.Kills++; CreditAssists(victim, killer); }
 			var delay = _mode.RespawnDelay(victim);
 			victim.RespawnTick = delay > 0f ? _tick + (uint)(delay * _m.TickRate) : uint.MaxValue;
 			_mode.OnKill(killer, victim, weaponId);
@@ -215,6 +217,7 @@ namespace OpenEsport.Server
 			p.Alive = true;
 			p.Health = 100f;
 			p.LastAttacker = null;
+			NewLife(p, true);
 			p.State = PlayerMovement.Spawn(_mode.Spawn(p), _world);
 			ApplyKit(p, _mode.KitFor(p));
 			p.ProtectUntil = _tick + (uint)(GameBalance.F("mode.respawnProtection") * _m.TickRate);

@@ -247,6 +247,7 @@ namespace OpenEsport.Server
 
 		private void ClearGadgets()
 		{
+			_shells.Clear();
 			foreach (var g in _gadgets) RemoveGadget(g);
 			foreach (var p in _players) { p.LegendKept = false; p.RiftAnchorId = 0; }
 		}
@@ -343,8 +344,6 @@ namespace OpenEsport.Server
 
 		/// <summary>Numéro d'explosion « bouffée » (fumigène) : le client fait un petit nuage, pas de dégâts.</summary>
 		public const byte GadgetBurstKind = 20;
-		/// <summary>Numéro d'explosion d'un obus (frappe, feu roulant) : même effet qu'une grenade, avec le sifflement.</summary>
-		public const byte ShellKind = 21;
 
 		/// <summary>
 		/// Le joueur suivi par le drone : le coéquipier visé (à portée et en vue), sinon Solace elle-même. Un bot l'envoie au coéquipier
@@ -429,6 +428,7 @@ namespace OpenEsport.Server
 
 		private void StepGadgets(float dt)
 		{
+			StepShells(dt);
 			foreach (var g in _gadgets)
 			{
 				if (!g.Active) continue;
@@ -470,7 +470,7 @@ namespace OpenEsport.Server
 				double a = _rng.NextDouble() * Math.PI * 2, d = Math.Sqrt(_rng.NextDouble()) * g.Radius;
 				var at = new Vec3(g.Pos.X + (float)(Math.Cos(a) * d), 0f, g.Pos.Z + (float)(Math.Sin(a) * d));
 				at = new Vec3(at.X, _world.GroundAt(at.X, at.Z, g.Pos.Y + 20f, 40f), at.Z);
-				Shell(g.Owner, at, Core.Legends.F("legend.halden.strikeDamage"), Core.Legends.F("legend.halden.strikeBlast"));
+				Shell(g.Owner, at, Core.Legends.F("legend.halden.strikeDamage"), Core.Legends.F("legend.halden.strikeBlast"), false);
 			}
 		}
 
@@ -492,15 +492,33 @@ namespace OpenEsport.Server
 				float jitter = (float)(_rng.NextDouble() - 0.5) * 3f;
 				var at = center + side * s + along.Normalized() * jitter;
 				at = new Vec3(at.X, _world.GroundAt(at.X, at.Z, center.Y + 25f, 50f), at.Z);
-				Shell(g.Owner, at, Core.Legends.F("legend.kestrel.barrageDamage"), Core.Legends.F("legend.kestrel.barrageBlast"));
+				Shell(g.Owner, at, Core.Legends.F("legend.kestrel.barrageDamage"), Core.Legends.F("legend.kestrel.barrageBlast"), true);
 			}
 			g.Count++;
 		}
 
-		private void Shell(ServerPlayer owner, Vec3 at, float damage, float radius)
+		/// <summary>Un obus part : il est annoncé tout de suite (le client fait tomber le missile), l'impact et les dégâts viennent après la chute.</summary>
+		private void Shell(ServerPlayer owner, Vec3 at, float damage, float radius, bool kestrel)
 		{
-			BroadcastExplosion(ShellKind, at);
-			Blast(owner, new GrenadeDef { Id = ItemIds.GrenadeFrag, Effect = GrenadeEffect.Blast, Radius = radius, Damage = damage }, at);
+			BroadcastExplosion(kestrel ? Airstrike.KestrelIncoming : Airstrike.HaldenIncoming, at);
+			_shells.Add(new PendingShell { Owner = owner, At = at, Damage = damage, Radius = radius, Kestrel = kestrel, Left = Airstrike.FallSeconds });
+		}
+
+		private sealed class PendingShell { public ServerPlayer Owner; public Vec3 At; public float Damage, Radius, Left; public bool Kestrel; }
+		private readonly List<PendingShell> _shells = new();
+
+		/// <summary>Chaque tick : les missiles arrivés explosent.</summary>
+		private void StepShells(float dt)
+		{
+			for (int i = _shells.Count - 1; i >= 0; i--)
+			{
+				var sh = _shells[i];
+				sh.Left -= dt;
+				if (sh.Left > 0f) continue;
+				_shells.RemoveAt(i);
+				BroadcastExplosion(sh.Kestrel ? Airstrike.KestrelImpact : Airstrike.HaldenImpact, sh.At);
+				Blast(sh.Owner, new GrenadeDef { Id = ItemIds.GrenadeFrag, Effect = GrenadeEffect.Blast, Radius = sh.Radius, Damage = sh.Damage }, sh.At);
+			}
 		}
 
 		private void StepDrone(Gadget g, float dt)
@@ -574,7 +592,20 @@ namespace OpenEsport.Server
 		// ------------------------------------------------------------------ Solace : réanimation
 
 		/// <summary>Solace réanime plus vite, toute seule une fois lancée, derrière un mur de protection posé devant le coéquipier.</summary>
-		private float ReviveSecondsFor(ServerPlayer p) => p.Legend == (byte)LegendId.Solace ? _opt.ReviveSeconds * Math.Clamp(Core.Legends.F("legend.solace.reviveTime"), 0.1f, 1f) : _opt.ReviveSeconds;
+		private float ReviveSecondsFor(ServerPlayer p) => p.Legend switch
+		{
+			(byte)LegendId.Solace => _opt.ReviveSeconds * Math.Clamp(Core.Legends.F("legend.solace.reviveTime"), 0.1f, 1f),
+			(byte)LegendId.Halden when InOwnDome(p) => _opt.ReviveSeconds * Math.Clamp(Core.Legends.F("legend.halden.domeReviveTime"), 0.1f, 1f),
+			_ => _opt.ReviveSeconds,
+		};
+
+		/// <summary>Halden dans un de ses dômes (passif : il y réanime plus vite).</summary>
+		private bool InOwnDome(ServerPlayer p)
+		{
+			foreach (var g in _gadgets)
+				if (g.Active && g.Kind == GadgetKind.Dome && g.Owner == p && Vec3.DistanceSquared(g.Pos, p.State.Pos) < g.Radius * g.Radius) return true;
+			return false;
+		}
 
 		private void StartReviveWall(ServerPlayer reviver, ServerPlayer target)
 		{

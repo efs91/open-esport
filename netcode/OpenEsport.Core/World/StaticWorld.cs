@@ -35,6 +35,8 @@ namespace OpenEsport.Core
 
 		/// <summary>Sol interdit (relief inaccessible) en (x, z) ?</summary>
 		bool Forbidden(float x, float z) => false;
+		/// <summary>Vraiment dans le relief interdit (les quatre coins de la case) : on ne peut pas y entrer, ni à pied ni en sautant.</summary>
+		bool ForbiddenCore(float x, float z) => false;
 		/// <summary>Le point praticable le plus proche hors du sol interdit.</summary>
 		bool NearestAllowed(float x, float z, out float ax, out float az) { ax = x; az = z; return true; }
 		/// <summary>Rayon du grappin : comme <see cref="Raycast(Vec3, Vec3, float, out float)"/>, plus les prises réservées au grappin (couronnes des arbres).</summary>
@@ -133,6 +135,7 @@ namespace OpenEsport.Core
 		public float HeightAt(float x, float z) => Data.HeightAt(x, z);
 
 		public bool Forbidden(float x, float z) => Data.IsForbidden(x, z);
+		public bool ForbiddenCore(float x, float z) => Data.IsForbidden(x, z, true);
 		public bool NearestAllowed(float x, float z, out float ax, out float az) => Data.NearestAllowed(x, z, out ax, out az);
 
 		public bool HookRaycast(Vec3 origin, Vec3 dir, float maxDist, out float dist)

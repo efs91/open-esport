@@ -26,6 +26,9 @@ public partial class MenuManager : Control
 
     public override void _Ready()
     {
+        // sons générés : survol et clic de tous les boutons, musique du menu (rien tant que les fichiers ne sont pas dans le jeu)
+        Openesport.Online.SoundBank.HookButtons(GetTree());
+        Openesport.Online.SoundBank.StartLoop(this, "musique_menu", null, -6f);
         Theme = MenuStyle.SharedTheme;
         GetNode<TextureRect>("Background").Texture = GD.Load<Texture2D>(MenuStyle.BackgroundPath);
         GetNode<TextureRect>("Background").StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;

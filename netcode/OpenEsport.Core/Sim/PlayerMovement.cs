@@ -495,6 +495,18 @@ namespace OpenEsport.Core
 			world.ClampToBounds(ref np);
 			float ground = world.GroundAt(np.X, np.Z, old.Y, Sim.StepHeight);
 			bool onBox = ground > world.HeightAt(np.X, np.Z) + 0.01f;     // sur un sol, une marche ou un toit : pas de limite de pente
+			// relief interdit (montagnes) : un mur invisible au pied, à pied comme en sautant ; qui s'y trouve déjà peut en sortir
+			if (!onBox && (np.X != old.X || np.Z != old.Z) && world.ForbiddenCore(np.X, np.Z) && !world.ForbiddenCore(old.X, old.Z))
+			{
+				// on glisse le long du mur sur un seul axe si c'est possible, sinon on reste en place
+				if (!world.ForbiddenCore(np.X, old.Z)) { np.Z = old.Z; velH = new Vec3(velH.X, 0f, 0f); }
+				else if (!world.ForbiddenCore(old.X, np.Z)) { np.X = old.X; velH = new Vec3(0f, 0f, velH.Z); }
+				else { np.X = old.X; np.Z = old.Z; velH = Vec3.Zero; }
+				np = world.ResolveObstacles(np, Sim.Radius, height, Sim.StepHeight);
+				ground = world.GroundAt(np.X, np.Z, old.Y, Sim.StepHeight);
+				onBox = ground > world.HeightAt(np.X, np.Z) + 0.01f;
+				if (!onBox && world.ForbiddenCore(np.X, np.Z)) { np.X = old.X; np.Z = old.Z; velH = Vec3.Zero; ground = world.GroundAt(old.X, old.Z, old.Y, Sim.StepHeight); onBox = ground > world.HeightAt(old.X, old.Z) + 0.01f; }
+			}
 
 			if (s.OnGround)
 			{
@@ -522,6 +534,20 @@ namespace OpenEsport.Core
 			else
 			{
 				np.Y = old.Y + vy * dt;
+				// en l'air contre une pente trop raide : on ne rentre pas dans le relief (sinon, en sautant sans arrêt, on se hisse sur une montagne)
+				if (!onBox)
+				{
+					float dx = np.X - old.X, dz = np.Z - old.Z;
+					float hd = MathF.Sqrt(dx * dx + dz * dz);
+					float terrain = world.HeightAt(np.X, np.Z);
+					if (hd > 1e-5f && terrain > np.Y && (terrain - world.HeightAt(old.X, old.Z)) / hd > Sim.MaxSlopeTan)
+					{
+						np.X = old.X;
+						np.Z = old.Z;
+						ground = world.GroundAt(old.X, old.Z, old.Y, Sim.StepHeight);
+						velH = Vec3.Zero;
+					}
+				}
 				if (vy > 0f)
 				{
 					// plafond : si le haut du corps (au-dessus de 0,6 m, donc sans les marches basses) entre dans une boîte, la tête cogne et la montée s'arrête.

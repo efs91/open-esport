@@ -18,6 +18,8 @@ namespace Openesport.Online
 			public float Seen;
 			/// <summary>Temps depuis la dernière liste du serveur (le crochet en vol est extrapolé entre deux listes).</summary>
 			public float Since;
+			/// <summary>Son : boucle de l'objet (dôme, fumée, faille, drone…).</summary>
+			public Node Loop;
 		}
 
 		private readonly Dictionary<ushort, Entry> _items = new();
@@ -42,15 +44,18 @@ namespace Openesport.Online
 					if (e != null && GodotObject.IsInstanceValid(e.Node)) e.Node.QueueFree();
 					e = new Entry { Info = g, Node = Build(g) };
 					AddChild(e.Node);
+					if (g.Kind == GadgetKind.Dome) SnapToGround(e.Node);
 					_items[g.Id] = e;
+					GadgetAppeared(e);
 				}
+				else GadgetChanged(e, g);
 				e.Info = g;
 				e.Since = 0f;
 				Update(e);
 			}
 			var gone = new List<ushort>();
 			foreach (var kv in _items) if (!seen.Contains(kv.Key)) gone.Add(kv.Key);
-			foreach (var id in gone) { if (GodotObject.IsInstanceValid(_items[id].Node)) _items[id].Node.QueueFree(); _items.Remove(id); }
+			foreach (var id in gone) { GadgetGone(_items[id]); if (GodotObject.IsInstanceValid(_items[id].Node)) _items[id].Node.QueueFree(); _items.Remove(id); }
 		}
 
 		public override void _Process(double delta)
@@ -72,6 +77,77 @@ namespace Openesport.Online
 				}
 				else if (e.Info.Kind == GadgetKind.SupplyPod) UpdatePod(e);
 			}
+		}
+
+		// ------------------------------------------------------------------ sons (SoundBank : rien tant que les fichiers ne sont pas dans le jeu)
+
+
+		/// <summary>Un objet apparaît : son de pose, puis sa boucle tant qu'il est là.</summary>
+		private void GadgetAppeared(Entry e)
+		{
+			var pos = V(e.Info.Pos);
+			var (once, loop) = e.Info.Kind switch
+			{
+				GadgetKind.Dome => ("halden_dome_forme", "halden_dome_boucle"),
+				GadgetKind.Smoke => ("kestrel_fumi_libere", "kestrel_fumi_boucle"),
+				GadgetKind.Strike => ("halden_frappe_alerte", null),
+				GadgetKind.Barrage => ("kestrel_barrage_alerte", null),
+				GadgetKind.Zipline => ("tether_tyro_plante", null),
+				GadgetKind.HealDrone => (e.Info.Owner == Me ? null : "solace_drone_lance", "solace_drone_vol"),
+				GadgetKind.ReviveWall => ("solace_mur_deploie", null),
+				GadgetKind.SupplyPod => ("solace_capsule_descente", null),
+				GadgetKind.Rift => ("vesper_faille_ouverte", "vesper_faille_boucle"),
+				GadgetKind.RiftAnchor => (e.Info.Owner == Me ? null : "vesper_faille_debut", null),
+				GadgetKind.Grapple => ("tether_grappin_part", null),
+				_ => ((string)null, (string)null),
+			};
+			if (e.Info.Kind == GadgetKind.Dome) SoundBank.Play(this, "halden_dome_sol", pos);          // la grenade du dôme touche le sol
+			if (e.Info.Kind == GadgetKind.Smoke) SoundBank.Play(this, "kestrel_fumi_impact", pos);     // la grenade fumigène touche le sol
+			if (once != null) SoundBank.Play(this, once, pos);
+			if (loop != null) e.Loop = SoundBank.StartLoop(e.Node, loop, pos, -4f);
+		}
+
+		/// <summary>Y a-t-il en ce moment un objet de cette sorte (faille…) ?</summary>
+		public bool Any(GadgetKind kind)
+		{
+			foreach (var e in _items.Values) if (e.Info.Kind == kind) return true;
+			return false;
+		}
+
+		/// <summary>Un objet change : obus qui commencent à tomber, capsule qui se pose, dôme qui faiblit.</summary>
+		private void GadgetChanged(Entry e, GadgetInfo g)
+		{
+			var pos = V(g.Pos);
+			if (g.Kind == GadgetKind.SupplyPod && e.Info.Value < 255 && g.Value == 255) SoundBank.Play(this, "solace_capsule_atterrit", pos);
+			if (g.Kind == GadgetKind.Rift && g.Value < e.Info.Value) SoundBank.Play(this, "vesper_faille_touche", pos, -2f);
+			if (g.Kind == GadgetKind.HealDrone && g.Value < e.Info.Value) SoundBank.Play(this, "solace_drone_touche", pos, -2f);
+			if (g.Kind == GadgetKind.Strike && e.Info.Value == 0 && g.Value > 0) SoundBank.Play(this, "halden_frappe_sifflement", pos);       // les obus arrivent
+			if (g.Kind == GadgetKind.Barrage && e.Info.Value == 0 && g.Value > 0) SoundBank.Play(this, "kestrel_barrage_sifflement", pos);
+			if (g.Kind == GadgetKind.Dome && e.Info.Value >= 64 && g.Value < 64)
+			{
+				SoundBank.Stop(ref e.Loop);
+				e.Loop = SoundBank.StartLoop(e.Node, "halden_dome_faible", pos, -4f);
+			}
+		}
+
+		/// <summary>Un objet disparaît : détruit ou arrivé à sa fin.</summary>
+		private void GadgetGone(Entry e)
+		{
+			var pos = V(e.Info.Pos);
+			bool broken = e.Info.Value > 12;      // il restait de la vie : détruit avant sa fin
+			string id = e.Info.Kind switch
+			{
+				GadgetKind.Dome => broken ? "halden_dome_detruit" : "halden_dome_fin",
+				GadgetKind.Smoke => "kestrel_fumi_dissipe",
+				GadgetKind.Strike => "halden_frappe_fin",
+				GadgetKind.Barrage => "kestrel_barrage_fin",
+				GadgetKind.HealDrone => broken ? "solace_drone_detruit" : "solace_drone_fin",
+				GadgetKind.ReviveWall => broken ? "solace_mur_casse" : null,
+				GadgetKind.SupplyPod => "solace_capsule_ouvre",
+				GadgetKind.Rift => "vesper_faille_ferme",
+				_ => null,
+			};
+			if (id != null) SoundBank.Play(this, id, pos);
 		}
 
 		// ------------------------------------------------------------------ construction
@@ -154,17 +230,38 @@ namespace Openesport.Online
 			return root;
 		}
 
+		// Contact avec le décor adouci (profondeur de la scène) et liseré lumineux là où la bulle touche le sol ou un mur :
+		// le relief qui coupe la bulle ne la découpe plus en éclats.
 		private const string DomeShader = @"
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_add;
 uniform vec4 tint : source_color = vec4(0.3, 0.65, 1.0, 1.0);
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 void fragment() {
+	float scene = texture(depth_tex, SCREEN_UV).r;
+	vec4 world = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene, 1.0);
+	float gap = -world.z / world.w - (-VERTEX.z);          // distance entre la bulle et le décor derrière elle
+	float contact = 1.0 - smoothstep(0.0, 0.35, gap);
+	float soft = smoothstep(0.0, 0.6, gap);
 	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.5);
 	float hex = 0.5 + 0.5 * sin(UV.x * 160.0) * sin(UV.y * 90.0);
 	ALBEDO = tint.rgb;
-	ALPHA = clamp(0.05 + rim * 0.65 + hex * 0.04, 0.0, 1.0);
+	ALPHA = clamp((0.04 + rim * 0.55 + hex * 0.03) * soft + contact * 0.45, 0.0, 1.0);
 }";
 		private static Shader _domeShader;
+
+		/// <summary>
+		/// Pose le dôme sur le sol affiché : le serveur donne la hauteur de sa grille, qui peut être sous le relief visible (dôme enterré)
+		/// ou au-dessus. Un rayon vers le bas, autour du point reçu, donne le vrai sol.
+		/// </summary>
+		private void SnapToGround(Node3D node)
+		{
+			var space = GetWorld3D()?.DirectSpaceState;
+			if (space == null) return;
+			var at = node.GlobalPosition;
+			var hit = space.IntersectRay(PhysicsRayQueryParameters3D.Create(at + Vector3.Up * 1.5f, at + Vector3.Down * 3f));
+			if (hit.Count > 0) node.GlobalPosition = hit["position"].AsVector3();
+		}
 
 		/// <summary>Dôme : demi-sphère bleutée, plus visible sur les bords.</summary>
 		private static Node3D Dome(Vector3 at, float radius)

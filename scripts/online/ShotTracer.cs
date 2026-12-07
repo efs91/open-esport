@@ -147,8 +147,19 @@ void fragment() {
 					if (!rock)
 					{
 						showImpact = true;
-						var hit = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(_pos, V(contact.Position) + step.Normalized() * .05f));
-						if (hit.Count > 0 && hit["position"].AsVector3().DistanceTo(V(contact.Position)) < .15f) contact.Normal = C(hit["normal"].AsVector3());
+						// La simulation voit les objets ronds (poteaux, tuyaux, cuves) comme des boîtes : l'impact se pose sur la surface visible,
+						// jusqu'à 0,6 m derrière le coin de la boîte.
+						var hit = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(_pos, V(contact.Position) + step.Normalized() * .6f));
+						if (hit.Count > 0)
+						{
+							var at = hit["position"].AsVector3();
+							if (at.DistanceTo(V(contact.Position)) < .6f)
+							{
+								contact.Normal = C(hit["normal"].AsVector3());
+								contact.Position = C(at);
+								contact.Distance = _pos.DistanceTo(at);
+							}
+						}
 					}
 				}
 				ReliefRefine(step, ref stop, ref contact, ref showImpact);
@@ -163,8 +174,38 @@ void fragment() {
 			var visiblePos = stop ? _pos : _pos + _muzzleOffset * Mathf.Max(0f, 1f - _flight / .06f);
 			_previousVisualPos = _points.Count > 0 ? _points[^1].Pos : visiblePos;
 			_points.Add(new Point { Pos = visiblePos, Born = Time.GetTicksMsec() / 1000.0, Dist = _points.Count > 0 ? _points[^1].Dist + _points[^1].Pos.DistanceTo(visiblePos) : 0f });
-			if (stop) { _stopped = true; if (showImpact) { if (GodotObject.IsInstanceValid(_impacts)) _impacts.Spawn(contact); else Spark(); } }
+			if (!stop) Whiz(_pos - step, _pos);
+			if (stop) { _stopped = true; if (showImpact) { if (GodotObject.IsInstanceValid(_impacts)) _impacts.Spawn(contact); else Spark(); } ImpactSound(contact); }
 			else if (_flight >= MaxFlightSeconds) _stopped = true;
+		}
+
+		private bool _whizzed;
+
+		/// <summary>Son de l'impact selon ce que la balle touche (terrain, roche ou mur, vitre, dôme, mur de réanimation).</summary>
+		private void ImpactSound(ShotContact contact)
+		{
+			string id = contact.Surface switch
+			{
+				ShotSurface.Glass => "impact_vitre",
+				ShotSurface.Shield => _collision?.GadgetKindOf(contact.SurfaceId) == OpenEsport.Core.GadgetKind.ReviveWall ? "solace_mur_balle" : "halden_dome_balle",
+				_ => contact.SurfaceId < 0 ? "impact_terre" : "impact_pierre",
+			};
+			SoundBank.Play(GetParent(), id, V(contact.Position), -4f, 0.12f);
+		}
+
+		/// <summary>Balle d'un autre qui passe à moins de 3 m de la caméra : sifflement, une fois par balle.</summary>
+		private void Whiz(Vector3 a, Vector3 b)
+		{
+			if (_whizzed) return;
+			var cam = GetViewport()?.GetCamera3D();
+			if (cam == null) return;
+			var c = cam.GlobalPosition;
+			if (_shotOrigin.DistanceTo(c) < 6f) { _whizzed = true; return; }     // ma balle (ou tirée tout près) : pas de sifflement
+			var ab = b - a;
+			float t = Mathf.Clamp((c - a).Dot(ab) / Mathf.Max(ab.LengthSquared(), 1e-6f), 0f, 1f);
+			if ((a + ab * t).DistanceTo(c) > 3f) return;
+			_whizzed = true;
+			SoundBank.Play(GetParent(), "balle_siffle", a + ab * t, -2f, 0.1f);
 		}
 
 		/// <summary>

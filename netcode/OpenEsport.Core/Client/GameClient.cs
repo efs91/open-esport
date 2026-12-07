@@ -171,6 +171,20 @@ namespace OpenEsport.Core
 		}
 
 		/// <summary>Observateur : le joueur à suivre (0xFFFF : le suivant). Le serveur envoie alors ce qui se passe autour de lui.</summary>
+		/// <summary>Récapitulatif de ma mort (battle royale ; null avant) et résumé du match de mon équipe (null avant la première élimination).</summary>
+		public DeathRecap Recap { get; private set; }
+		public TeamSummary Summary { get; private set; }
+		public event Action RecapChanged, SummaryChanged;
+
+		/// <summary>Joueur mort (battle royale) : qui suivre (0xFFFF = le suivant, ses coéquipiers d'abord).</summary>
+		public void Watch(ushort player)
+		{
+			if (State != NetState.Playing || Spectating) return;
+			_writer.Reset();
+			Messages.WriteFollow(_writer, player);
+			_peer?.Send(_writer.Buffer, 0, _writer.ByteLength, DeliveryMethod.ReliableOrdered);
+		}
+
 		public void Follow(ushort player)
 		{
 			if (State != NetState.Playing || !Spectating) return;
@@ -288,6 +302,8 @@ namespace OpenEsport.Core
 					}
 					case MsgType.Roster: { var r = Messages.ReadRoster(_reader); if (!_reader.Overflow) { Roster = r; RosterChanged?.Invoke(); } break; }
 					case MsgType.Grenades: { var gl = Messages.ReadGrenades(_reader); if (!_reader.Overflow) { Grenades = gl; GrenadesChanged?.Invoke(); } break; }
+					case MsgType.Recap: { var rc = DeathRecap.Read(_reader); if (!_reader.Overflow) { Recap = rc; RecapChanged?.Invoke(); } break; }
+					case MsgType.TeamSummary: { var ts = TeamSummary.Read(_reader); if (!_reader.Overflow) { Summary = ts; SummaryChanged?.Invoke(); } break; }
 					case MsgType.Gadgets: { var gd = Messages.ReadGadgets(_reader); if (!_reader.Overflow) { Gadgets = gd; ApplyGadgetsToWorld(gd); GadgetsChanged?.Invoke(); } break; }
 					case MsgType.Inventory: { var inv = InventoryState.Read(_reader); if (!_reader.Overflow) { Inventory = inv; InventoryChanged?.Invoke(); } break; }
 				}

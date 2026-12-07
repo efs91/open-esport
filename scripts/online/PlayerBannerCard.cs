@@ -42,6 +42,9 @@ namespace Openesport.Online
 		private const int FramesBeforeFreeze = 12;
 		private int _frames;
 
+		/// <summary>Bilan d'une partie (résumé du match) : la carte affiche éliminations, assistances et dégâts de cette partie au lieu des statistiques du mode.</summary>
+		public (int Kills, int Assists, int Damage)? MatchStats;
+
 		/// <param name="champion">Meilleur dernier résultat : la carte est bordée d'or.</param>
 		public PlayerBannerCard(RosterEntry entry, GameMode mode, bool legends, bool champion = false)
 		{
@@ -97,9 +100,21 @@ namespace Openesport.Online
 				_badges[i].AddChild(_levelNumbers[i]);
 			}
 			side.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
-			_wins = Stat(side, I18n.T("Victoires"));
-			_kills = Stat(side, I18n.T("Éliminations"));
-			_damage = Stat(side, I18n.T("Dégâts"));
+			if (MatchStats is { } match)
+			{
+				_kills = Stat(side, I18n.T("Éliminations"));
+				_wins = Stat(side, I18n.T("Assistances"));
+				_damage = Stat(side, I18n.T("Dégâts"));
+				_kills.Text = match.Kills.ToString("N0");
+				_wins.Text = match.Assists.ToString("N0");
+				_damage.Text = match.Damage.ToString("N0");
+			}
+			else
+			{
+				_wins = Stat(side, I18n.T("Victoires"));
+				_kills = Stat(side, I18n.T("Éliminations"));
+				_damage = Stat(side, I18n.T("Dégâts"));
+			}
 
 			if (_champion)
 			{
@@ -227,7 +242,7 @@ namespace Openesport.Online
 				_slots[i].TooltipText = isLevel ? I18n.T("Badge de niveau") : badge?.Name ?? "";
 				_slots[i].BadgeId = badge?.Id;
 			}
-			if (b.Stats != null)
+			if (b.Stats != null && MatchStats == null)
 			{
 				_wins.Text = b.Stats.Wins.ToString("N0");
 				_kills.Text = b.Stats.Kills.ToString("N0");

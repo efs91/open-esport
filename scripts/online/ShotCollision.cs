@@ -53,6 +53,14 @@ namespace Openesport.Online
 			return hit;
 		}
 
+		/// <summary>Sorte du gadget touché (dôme, mur de réanimation), pour le son de l'impact.</summary>
+		public GadgetKind GadgetKindOf(int id)
+		{
+			for (int i = 0; i < Gadgets.Count; i++)
+				if (Gadgets[i].Id == id) return Gadgets[i].Kind;
+			return GadgetKind.None;
+		}
+
 		public bool SurfaceExists(ShotSurface surface, int id)
 		{
 			if (surface == ShotSurface.Wall) return true;

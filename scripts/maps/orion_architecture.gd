@@ -135,6 +135,7 @@ func _beam(parent: Node3D, at: Vector3, size: Vector3, material: Material, solid
 
 func _sign(parent: Node3D, wording: String, at: Vector3, yaw := 0.0) -> void:
 	var sign := Label3D.new()
+	sign.double_sided = false      # vue de dos, une enseigne n'apparaît pas à l'envers
 	sign.text = wording
 	sign.font_size = 54
 	sign.outline_size = 8

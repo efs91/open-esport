@@ -57,6 +57,7 @@ namespace OpenEsport.Server
 			{
 				p.ShotCooldown -= dt;
 				p.HeldShotSeconds += dt;
+				if (p.UseId != 0 && p.Downed) p.UseId = 0;
 				if (p.UseId != 0) TickUse(p, dt);
 				if (p.Reloading)
 				{
@@ -281,7 +282,9 @@ namespace OpenEsport.Server
 			victim.Shield -= absorbed;
 			victim.Health -= damage - absorbed;
 			bool killed = victim.Health <= 0f;
-			attacker.DamageDealt += absorbed + MathF.Min(damage - absorbed, victim.Health + (damage - absorbed));
+			float dealt = absorbed + MathF.Min(damage - absorbed, victim.Health + (damage - absorbed));
+			attacker.DamageDealt += dealt;
+			RecordHit(attacker, victim, dealt, weaponId);
 			victim.LastAttacker = attacker;
 			victim.LastHurtTick = _tick; victim.RegenClock = 0f;
 			byte dmg = (byte)Math.Clamp((int)MathF.Round(damage), 0, 255);
@@ -677,7 +680,7 @@ namespace OpenEsport.Server
 		/// <summary>Commence à utiliser un soin du sac : seulement s'il est utile (rien à soigner = refusé) ; il n'est consommé qu'à la fin.</summary>
 		private void StartUse(ServerPlayer p, byte itemId)
 		{
-			if (!Consumables.Is(itemId) || p.Inventory.CountOf(itemId) <= 0) return;
+			if (p.Downed || !Consumables.Is(itemId) || p.Inventory.CountOf(itemId) <= 0) return;      // à terre : ni soin ni bouclier
 			if (p.UseId == itemId) return;
 			if (!Consumables.Useful(itemId, p.Health, p.Shield, p.Inventory.ShieldTier)) return;
 			var e = Consumables.Of(itemId);
@@ -743,7 +746,7 @@ namespace OpenEsport.Server
 				case CommandType.EquipGrenade: EquipGrenade(p, (byte)arg); break;
 				case CommandType.DropItem:
 					if (Modal && arg >= 0 && arg < p.Inventory.Items.Count && p.Inventory.Items[arg].Id == ItemIds.Bomb) { _mode.OnDropBomb(p); break; }     // la bombe se lâche par le mode, pas comme un objet au sol
-					if (p.Inventory.DropItem(arg, out var it)) { DropLootAround(it, p.State.Pos); changed = true; }
+					if (p.Inventory.DropItem(arg, out var it)) { DropLootAround(it, p.State.Pos); changed = true; if (it.ItemId == p.UseId) p.UseId = 0; }     // poser le soin qu'on utilise l'interrompt
 					break;
 				case CommandType.DropShield:
 					if (p.Inventory.DropShield(out var sh)) { DropLootAround(sh, p.State.Pos); p.Shield = 0f; changed = true; }
@@ -762,6 +765,7 @@ namespace OpenEsport.Server
 					if (p.Inventory.DropBackpack(fallen)) { foreach (var f in fallen) DropLootAround(f, p.State.Pos); changed = true; }
 					break;
 			}
+			if (p.UseId != 0 && p.Inventory.CountOf(p.UseId) <= 0) p.UseId = 0;      // plus de ce soin dans le sac (lâché, sac posé…) : pas d'effet
 			if (changed) SendInventory(p);
 		}
 	}

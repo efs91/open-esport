@@ -65,8 +65,6 @@ services:
       - /netcode/maps.json              # carte en cours et rotation de chaque mode (panneau Open Esport de Godot) ; relu dès qu'il change
       - --image
       - open-esport-server:latest
-      - --balance
-      - ${CONFIG_DIR:-/opt/open-esport/config}/balance.json   # tes réglages (panneau Godot) ; sinon valeurs par défaut du code
       - --netcode-dir                   # à chaque démarrage : docker build (cache Docker = instantané si le code n'a pas changé)
       - /netcode
       - --cpus
@@ -89,7 +87,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/netcode:ro                   # le code du serveur de partie (Dockerfile + sources) : le matchmaker reconstruit l'image avec
       - ${MAPS_DIR:-/opt/open-esport/maps}:${MAPS_DIR:-/opt/open-esport/maps}:ro
-      - ${CONFIG_DIR:-/opt/open-esport/config}:${CONFIG_DIR:-/opt/open-esport/config}:ro
 
 networks:
   default:

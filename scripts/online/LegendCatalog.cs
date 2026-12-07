@@ -44,6 +44,8 @@ namespace Openesport.Online
 				case LegendId.Halden:
 					i.Role = I18n.T("Rempart");
 					i.Bio = I18n.T("Ancien ingénieur de chantier, il pose un abri n'importe où et sait quand appeler l'artillerie.");
+					i.PassiveName = I18n.T("Abri de relève");
+					i.PassiveText = I18n.T("Dans son dôme, il réanime {0} % plus vite.", N(Mathf.Round((1f - F("legend.halden.domeReviveTime")) * 100f)));
 					i.TacticalName = I18n.T("Dôme");
 					i.TacticalText = I18n.T("Lance un dôme de {0} m de rayon qui arrête les balles dans les deux sens pendant {1} s. Recharge {2} s.", N(F("legend.halden.domeRadius")), N(F("legend.halden.domeDuration")), N(F("legend.halden.domeCooldown")));
 					i.UltimateName = I18n.T("Frappe d'obus");

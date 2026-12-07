@@ -120,6 +120,9 @@ namespace Openesport.Menus
 			SocialClient.JoinPartyGame?.Invoke(m.Host, m.Port, m.Mode, m.TeamSize);
 		}
 
+		private static int _soundInvites, _soundMembers;
+		private static bool _soundKnown;
+
 		private static string Signature()
 		{
 			var s = SocialClient.Party; var f = SocialClient.Friends; var t = SocialClient.Tournaments;
@@ -136,6 +139,11 @@ namespace Openesport.Menus
 			// on ne reconstruit pas pendant la saisie d'un nom d'ami
 			if (_addField != null && IsInstanceValid(_addField) && _addField.HasFocus()) return;
 			_signature = sig;
+			// invitation de groupe reçue, joueur qui rejoint mon groupe
+			int invites = SocialClient.Party?.Invites?.Count ?? 0, members = SocialClient.Party?.Party?.Members.Count ?? 0;
+			if (_soundKnown && invites > _soundInvites) Openesport.Online.SoundBank.PlayUi("groupe_invitation");
+			else if (_soundKnown && members > _soundMembers && _soundMembers > 0) Openesport.Online.SoundBank.PlayUi("groupe_rejoint");
+			_soundInvites = invites; _soundMembers = members; _soundKnown = true;
 			foreach (var c in _box.GetChildren()) c.QueueFree();
 
 			if (_tournamentsReady) BuildTournaments(); else AddLoading(I18n.T("Tournois"), _tournamentsError);

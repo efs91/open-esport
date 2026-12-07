@@ -89,9 +89,6 @@ namespace Openesport.Menus
 			_badges.AddThemeConstantOverride("v_separation", 10);
 			scroll.AddChild(_badges);
 			middle.AddChild(scroll);
-			var auto = new Button { Text = I18n.T("Badges automatiques"), TooltipText = I18n.T("Sans badge choisi, la carte montre tes derniers badges débloqués.") };
-			auto.Pressed += () => SaveBadges(new string[0], auto: true);
-			middle.AddChild(auto);
 			_status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 			_status.AddThemeColorOverride("font_color", MenuStyle.Muted);
 			middle.AddChild(_status);
@@ -236,6 +233,8 @@ namespace Openesport.Menus
 				var ids = new string[MaxChosenBadges];
 				var stored = _options?.Loadout?.BadgeIds ?? new string[0];
 				for (int i = 0; i < ids.Length && i < stored.Length; i++) ids[i] = stored[i];
+				// carte jamais personnalisée : elle montre le badge de niveau, on part de là
+				if (_options?.Loadout != null && _options.Loadout.AutoBadges && ids.All(x => x == null)) ids[0] = BannerCatalog.LevelBadgeId;
 				return ids;
 			}
 		}
@@ -260,7 +259,7 @@ namespace Openesport.Menus
 			var chosen = Chosen;
 			_badgeHint.Text = I18n.T("Glisse jusqu'à {0} badges sur ta carte, le même plusieurs fois si tu veux. Ressors-les de la carte pour les retirer.", MaxChosenBadges);
 			if (_options.Badges.Count == 0) { _status.Text = I18n.T("Aucun badge débloqué pour l'instant : joue et gagne des parties pour en obtenir."); return; }
-			_status.Text = chosen.All(x => x == null) && _options.Loadout.AutoBadges ? I18n.T("Badges automatiques : tes derniers badges débloqués.") : "";
+			_status.Text = "";
 			foreach (var badge in _options.Badges)
 			{
 				bool on = chosen.Contains(badge.Id);
@@ -308,6 +307,7 @@ namespace Openesport.Menus
 		private void PlaceBadge(int slot, string id, int from)
 		{
 			if (_options == null || slot < 0 || slot >= MaxChosenBadges || from == slot) return;
+			SoundBank.Play(this, "badge_pose", null, 0f, 0f);
 			var ids = Chosen;
 			if (from >= 0 && from < ids.Length) ids[from] = ids[slot];
 			ids[slot] = id;
@@ -318,20 +318,21 @@ namespace Openesport.Menus
 		private void RemoveSlot(int slot)
 		{
 			if (_options == null || slot < 0 || slot >= MaxChosenBadges) return;
+			SoundBank.Play(this, "badge_retire", null, 0f, 0f);
 			var ids = Chosen;
 			ids[slot] = null;
 			SaveBadges(ids);
 		}
 
-		/// <param name="auto">Revenir aux badges automatiques ; sinon la carte montre exactement ces badges (aucun si tous sont vides).</param>
-		private async void SaveBadges(string[] ids, bool auto = false)
+		/// <summary>La carte montre désormais exactement ces badges (aucun si tous sont vides).</summary>
+		private async void SaveBadges(string[] ids)
 		{
 			string subject = Subject;
 			if (_options == null || subject == null) return;
 			var loadout = _options.Loadout;
 			loadout.BadgeIds = new string[BannerCatalog.BadgeSlots];
 			for (int i = 0; i < ids.Length && i < MaxChosenBadges; i++) loadout.BadgeIds[i] = ids[i];      // chacun à sa place
-			loadout.AutoBadges = auto;
+			loadout.AutoBadges = false;
 			ShowBadges();
 			string error = await PlayerBannerClient.SaveAsync(loadout, subject, _mode);
 			if (!GodotObject.IsInstanceValid(this)) return;

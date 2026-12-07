@@ -34,6 +34,10 @@ namespace OpenEsport.Core
 		Grenades = 20,
 		/// <summary>Objets posés par les capacités des légendes (failles, dômes, fumées, frappes, tyroliennes, drones, murs, capsules) autour du joueur : voir <see cref="GadgetInfo"/>.</summary>
 		Gadgets = 21,
+		/// <summary>Récapitulatif de mort (au joueur éliminé) : voir <see cref="DeathRecap"/>.</summary>
+		Recap = 22,
+		/// <summary>Résumé du match de l'équipe : voir <see cref="TeamSummary"/>.</summary>
+		TeamSummary = 23,
 	}
 
 	/// <summary>Picking : parties avec légendes, choix des légendes (une seule fois chacune par équipe) entre la salle d'attente et le départ.</summary>
@@ -49,6 +53,8 @@ namespace OpenEsport.Core
 		public ushort PlayersAlive;
 		public byte TeamsAlive, TeamSize;
 		public ushort Kills, Damage;
+		/// <summary>Assistances et mises à terre du joueur.</summary>
+		public ushort Assists, Knocks;
 		/// <summary>Classement de l'équipe quand elle est éliminée (0 = encore en jeu), équipe gagnante à la fin (255 = aucune).</summary>
 		public byte Placement, WinnerTeam;
 		/// <summary>À terre : secondes restantes avant la mort (0 = debout).</summary>
@@ -73,6 +79,7 @@ namespace OpenEsport.Core
 			w.WriteByte(Placement); w.WriteByte(WinnerTeam); w.WriteByte(DownLeft); w.WriteByte(Revive); w.WriteBool(CanRevive);
 			w.WriteUInt16(JumpLeader); w.WriteUInt16(ControlledBy);
 			w.WriteByte(ChampionTeam); w.WriteUInt16(ChampionPlayer); w.WriteBool(ChampionStage);
+			w.WriteUInt16(Assists); w.WriteUInt16(Knocks);
 		}
 
 		/// <summary>Lit un message (l'octet de type est déjà lu).</summary>
@@ -85,6 +92,7 @@ namespace OpenEsport.Core
 			m.Placement = r.ReadByte(); m.WinnerTeam = r.ReadByte(); m.DownLeft = r.ReadByte(); m.Revive = r.ReadByte(); m.CanRevive = r.ReadBool();
 			m.JumpLeader = r.ReadUInt16(); m.ControlledBy = r.ReadUInt16();
 			m.ChampionTeam = r.ReadByte(); m.ChampionPlayer = r.ReadUInt16(); m.ChampionStage = r.ReadBool();
+			m.Assists = r.ReadUInt16(); m.Knocks = r.ReadUInt16();
 			return m;
 		}
 	}
@@ -166,7 +174,7 @@ namespace OpenEsport.Core
 
 	public static class Protocol
 	{
-		public const ushort Version = 40;
+		public const ushort Version = 41;
 		/// <summary>Octets décrivant l'apparence d'un personnage (peau, morphologie, tenue) : le serveur les relaie sans les interpréter.</summary>
 		public const int AppearanceSize = 10;
 		public const string ConnectionKey = "open-esport-1";

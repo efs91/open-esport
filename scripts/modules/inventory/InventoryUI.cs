@@ -163,12 +163,14 @@ namespace Openesport.Inventory
 			_dropCatcher.Visible = open;
 			Input.MouseMode = open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
 			_dirty = true;
+			Openesport.Online.SoundBank.Play(this, open ? "inventaire_ouvre" : "inventaire_ferme", null, -3f);
 		}
 
 		/// <summary>Ferme le panneau et rend la souris au jeu.</summary>
 		public void Close()
 		{
 			if (!IsOpen) return;
+			Openesport.Online.SoundBank.Play(this, "inventaire_ferme", null, -3f);
 			_panelRoot.Visible = false;
 			_dropCatcher.Visible = false;
 			Input.MouseMode = Input.MouseModeEnum.Captured;

@@ -745,15 +745,23 @@ public partial class WeaponManager : Node3D
 		if (!_isMelee && _magazine <= 0 && _maxMagazine > 0)
 		{
 			// chargeur vide : appuyer sur tirer lance le rechargement (s'il reste des munitions) au lieu de ne rien faire
-			if (!_wasShooting) { _wasShooting = true; Reload(); }
+			if (!_wasShooting)
+			{
+				_wasShooting = true;
+				if (GetReserve(CurrentAmmoType()) <= 0)
+					Openesport.Online.SoundBank.Play(this, _state?.ItemId is "c19" or "p2020" ? "vide_pistolet" : "vide_fusil", null, -2f);
+				Reload();
+			}
 			return;
 		}
 
 		// filet : la fin de l'animation « fire » n'est pas toujours signalée par l'AnimationTree (animation à peine plus courte que
 		// l'intervalle entre deux balles, image lente…) ; sans cela, l'arme restait bloquée après une balle tant qu'on ne relâchait pas
 		// (le serveur, lui, continuait de tirer). Passé l'intervalle de tir et une marge, on considère l'animation finie.
-		if (!_canShoot && _weaponDef != null && _weaponDef.RoundsPerMinute > 0
-			&& Time.GetTicksMsec() - LastFireMs > 60000f / _weaponDef.RoundsPerMinute + 80f)
+		// En ligne, l'arme automatique suit exactement la cadence du serveur : le coup suivant (animation et son) part dès l'intervalle écoulé,
+		// sans attendre la fin de l'animation « fire » (plus longue que l'intervalle sur la SMG 45, l'AK, la LMG 63 : on voyait 2 ou 3 balles par son).
+		float interval = _weaponDef != null && _weaponDef.RoundsPerMinute > 0 ? 60000f / _weaponDef.RoundsPerMinute : 0f;
+		if (!_canShoot && interval > 0f && Time.GetTicksMsec() - LastFireMs >= (Online && _isAuto ? interval : interval + 80f))
 			_canShoot = true;
 
 		if (!_canShoot)
@@ -769,7 +777,9 @@ public partial class WeaponManager : Node3D
 		{
 			_canShoot = false;
 			_wasShooting = true;
-			LastFireMs = Time.GetTicksMsec();
+			ulong now = Time.GetTicksMsec();
+			// rafale tenue : on avance d'un intervalle exact (pas de dérive due aux images), sinon on repart de maintenant
+			LastFireMs = Online && _isAuto && interval > 0f && LastFireMs > 0 && now - LastFireMs < interval * 2f ? LastFireMs + (ulong)interval : now;
 
 			if (_stateMachine != null)
 			{

@@ -19,11 +19,22 @@ namespace Openesport.Online
 			public double Seen;
 			public byte Kind;
 			public Vector3 Spin;
+			public Node Loop;
+			public double NextBip;
 		}
 
 		private readonly Dictionary<ushort, Entry> _items = new();
 		private readonly System.Random _rng = new(7);
 		private double _now;
+
+		/// <summary>Une zone de feu (grenade incendiaire) couvre-t-elle ce point ? Sert au son de brûlure.</summary>
+		public bool FireNear(Vector3 p)
+		{
+			float r = GrenadeDefs.Get(ItemIds.GrenadeFire)?.Radius ?? 4.5f;
+			foreach (var e in _items.Values)
+				if (e.Kind == GrenadeDefs.FireZoneKind && GodotObject.IsInstanceValid(e.Node) && e.Node.GlobalPosition.DistanceTo(p) < r + 0.5f) return true;
+			return false;
+		}
 
 		/// <summary>Remplace l'état connu par la liste reçue : ce qui n'y figure plus disparaît (après un court délai, un message peut se perdre).</summary>
 		public void Apply(List<GrenadeInfo> list)
@@ -39,10 +50,17 @@ namespace Openesport.Online
 					e.Node.GlobalPosition = pos;
 					e.Spin = new Vector3((float)_rng.NextDouble() - 0.5f, (float)_rng.NextDouble() - 0.5f, (float)_rng.NextDouble() - 0.5f).Normalized() * 9f;
 					_items[g.Id] = e;
+					if (g.Kind == GrenadeDefs.FireZoneKind) e.Loop = SoundBank.StartLoop(e.Node, "incendiaire_feu", pos);
 				}
 				e.Seen = _now;
+				var vel = new Vector3(g.Vel.X, g.Vel.Y, g.Vel.Z);
+				if (e.Kind != GrenadeDefs.FireZoneKind)
+				{
+					if (g.Stuck && !e.Stuck && e.Kind == 1) { SoundBank.Play(this, "collante_colle", pos); e.NextBip = _now + 0.4; }
+					else if (!g.Stuck && e.Vel.Y < -1.5f && vel.Y > 0.3f) SoundBank.Play(this, "grenade_rebond", pos, -2f, 0.1f);   // la grenade rebondit
+				}
 				e.Stuck = g.Stuck;
-				e.Vel = new Vector3(g.Vel.X, g.Vel.Y, g.Vel.Z);
+				e.Vel = vel;
 				// recalage doux sur la position du serveur
 				e.Node.GlobalPosition = e.Node.GlobalPosition.Lerp(pos, e.Stuck ? 1f : 0.6f);
 			}
@@ -57,6 +75,7 @@ namespace Openesport.Online
 			{
 				var e = kv.Value;
 				if (now - e.Seen > 0.5) { (gone ??= new List<ushort>()).Add(kv.Key); continue; }
+				if (e.Stuck && e.Kind == 1 && now >= e.NextBip) { e.NextBip = now + 0.5; SoundBank.Play(this, "collante_bip", e.Node.GlobalPosition, -3f, 0f); }   // collante plantée : bip
 				if (e.Stuck || e.Kind == GrenadeDefs.FireZoneKind) continue;
 				e.Vel += Vector3.Down * GrenadeDefs.Gravity * dt;
 				e.Node.GlobalPosition += e.Vel * dt;
@@ -150,7 +169,7 @@ namespace Openesport.Online
 
 		public static Gradient EmberRamp() => new Gradient { Offsets = new[] { 0f, 1f }, Colors = new[] { new Color(1f, 0.7f, 0.2f, 1f), new Color(1f, 0.2f, 0.05f, 0f) } };
 
-		private static Gradient SmokeRamp() => new Gradient { Offsets = new[] { 0f, 0.2f, 1f }, Colors = new[] { new Color(0.25f, 0.23f, 0.22f, 0.0f), new Color(0.3f, 0.28f, 0.26f, 0.55f), new Color(0.35f, 0.34f, 0.33f, 0f) } };
+		public static Gradient SmokeRamp() => new Gradient { Offsets = new[] { 0f, 0.2f, 1f }, Colors = new[] { new Color(0.25f, 0.23f, 0.22f, 0.0f), new Color(0.3f, 0.28f, 0.26f, 0.55f), new Color(0.35f, 0.34f, 0.33f, 0f) } };
 
 		/// <summary>Un émetteur de particules « billboard » doux (CPU : peu coûteux et sans shader à compiler).</summary>
 		public static CpuParticles3D Particles(int amount, float lifetime, float velMin, float velMax, float sizeMin, float sizeMax, Vector3 gravity, Gradient ramp, bool additive, bool oneShot)
@@ -187,14 +206,14 @@ namespace Openesport.Online
 			};
 		}
 
-		private static void Burst(Node parent, CpuParticles3D p, Vector3 pos)
+		public static void Burst(Node parent, CpuParticles3D p, Vector3 pos)
 		{
 			parent.AddChild(p);
 			p.GlobalPosition = pos;
 			parent.GetTree().CreateTimer(p.Lifetime + 0.4).Timeout += () => { if (GodotObject.IsInstanceValid(p)) p.QueueFree(); };
 		}
 
-		private static void FlashLight(Node parent, Vector3 pos, Color color, float energy, float range, float seconds)
+		public static void FlashLight(Node parent, Vector3 pos, Color color, float energy, float range, float seconds)
 		{
 			var light = new OmniLight3D { LightColor = color, LightEnergy = energy, OmniRange = range, ShadowEnabled = false };
 			parent.AddChild(light);
@@ -204,8 +223,9 @@ namespace Openesport.Online
 			tween.TweenCallback(Callable.From(light.QueueFree));
 		}
 
-		/// <summary>Une grenade agit en <paramref name="pos"/> : <paramref name="kind"/> = 0 frag, 1 collante, 2 incendiaire, 3 flash.</summary>
-		public static void Explosion(Node parent, byte kind, Vector3 pos)
+		/// <summary>Une grenade agit en <paramref name="pos"/> : <paramref name="kind"/> = 0 frag, 1 collante, 2 incendiaire, 3 flash.
+		/// <paramref name="sound"/> faux : le son est déjà joué (son généré, <see cref="SoundBank"/>).</summary>
+		public static void Explosion(Node parent, byte kind, Vector3 pos, bool sound = true)
 		{
 			if (parent == null || !GodotObject.IsInstanceValid(parent)) return;
 			switch (kind)
@@ -213,24 +233,24 @@ namespace Openesport.Online
 				case 20:
 					// bouffée d'une capacité (fumigène, capsule qui se pose) : nuage bref, sans boule de feu
 					Burst(parent, Particles(30, 1.6f, 2f, 6f, 2f, 4.5f, new Vector3(0, 0.4f, 0), SmokeRamp(), false, true), pos + Vector3.Up * 0.4f);
-					GameAudio.Boom(parent, pos, 0.25f);
+					if (sound) GameAudio.Boom(parent, pos, 0.25f);
 					break;
 				case 2:
 					FlashLight(parent, pos + Vector3.Up * 0.8f, new Color(1f, 0.5f, 0.15f), 8f, 12f, 0.6f);
 					Burst(parent, Particles(40, 0.9f, 2f, 7f, 1.0f, 2.4f, new Vector3(0, 1.5f, 0), FireRamp(), true, true), pos + Vector3.Up * 0.3f);
-					GameAudio.Boom(parent, pos, 0.55f);
+					if (sound) GameAudio.Boom(parent, pos, 0.55f);
 					break;
 				case 3:
 					FlashLight(parent, pos + Vector3.Up * 0.3f, Colors.White, 40f, 45f, 0.35f);
 					Burst(parent, Particles(1, 0.35f, 0f, 0f, 9f, 9f, Vector3.Zero, new Gradient { Offsets = new[] { 0f, 1f }, Colors = new[] { new Color(1, 1, 1, 1), new Color(1, 1, 1, 0) } }, true, true), pos + Vector3.Up * 0.3f);
-					GameAudio.Bang(parent, pos);
+					if (sound) GameAudio.Bang(parent, pos);
 					break;
 				default:
 					FlashLight(parent, pos + Vector3.Up * 0.5f, new Color(1f, 0.7f, 0.3f), 14f, 18f, 0.45f);
 					Burst(parent, Particles(28, 0.55f, 4f, 11f, 1.8f, 3.6f, Vector3.Zero, FireRamp(), true, true), pos + Vector3.Up * 0.4f);
 					Burst(parent, Particles(26, 2.0f, 1.5f, 5f, 3f, 5.5f, new Vector3(0, 0.6f, 0), SmokeRamp(), false, true), pos + Vector3.Up * 0.5f);
 					Burst(parent, Particles(30, 0.9f, 8f, 18f, 0.06f, 0.14f, new Vector3(0, -9.8f, 0), EmberRamp(), true, true), pos + Vector3.Up * 0.3f);
-					GameAudio.Boom(parent, pos, 1f);
+					if (sound) GameAudio.Boom(parent, pos, 1f);
 					break;
 			}
 		}

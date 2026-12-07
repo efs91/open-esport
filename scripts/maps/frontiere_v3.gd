@@ -672,6 +672,9 @@ func _group(title: String, at: Vector2, parent: Node3D = null) -> Node3D:
 
 
 func _sign(title: String, at: Vector3, parent: Node3D, scale_px: float) -> void:
+	# repères de zone pour l'éditeur seulement : en jeu, ces grands textes flottaient devant la vue
+	if not Engine.is_editor_hint():
+		return
 	var sign := Label3D.new()
 	sign.text = title
 	sign.font_size = 32

@@ -114,6 +114,7 @@ func _build_parking() -> void:
 		parking.add_child(vehicle)
 		vehicle.build(details[0], i)
 	var sign := Label3D.new()
+	sign.double_sided = false      # vue de dos, une enseigne n'apparaît pas à l'envers
 	sign.text = "P  /  CAMPUS"
 	sign.outline_size = 8
 	sign.font_size = 48

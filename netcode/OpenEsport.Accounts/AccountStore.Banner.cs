@@ -32,11 +32,9 @@ namespace OpenEsport.Accounts
 			var theme = options.Themes.First(t => t.Id == loadout.ThemeId);
 			var badges = options.Badges.ToDictionary(b => b.Id);
 			var assigned = loadout.BadgeIds.Select(id => id == null ? null : badges[id]).ToArray();
-			// aucun badge choisi : le badge de niveau, puis les derniers débloqués (ceux du mode de la carte d'abord)
+			// carte jamais personnalisée : seulement le badge de niveau (une carte personnalisée montre exactement ses badges, même aucun)
 			if (loadout.AutoBadges && assigned.All(b => b == null))
-				assigned = new[] { badges[BannerCatalog.LevelBadgeId] }
-					.Concat(options.Badges.Where(b => b.Id != BannerCatalog.LevelBadgeId).OrderByDescending(b => b.Mode == key).ThenByDescending(b => b.UnlockedAt))
-					.Concat(Enumerable.Repeat<BannerBadge>(null, BannerCatalog.BadgeSlots)).Take(BannerCatalog.BadgeSlots).ToArray();
+				assigned = new[] { badges[BannerCatalog.LevelBadgeId] }.Concat(Enumerable.Repeat<BannerBadge>(null, BannerCatalog.BadgeSlots - 1)).ToArray();
 
 			var legend = options.Legends.FirstOrDefault(l => l.Key == CardSubject.LegendKey(subject));
 			var character = Query(c, "SELECT name, appearance FROM characters WHERE id = @i AND account_id = @a",

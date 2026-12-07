@@ -203,6 +203,8 @@ namespace Openesport.Menus
 		{
 			if (lines.Count == 0) return;
 			bool bottom = _chatScroll.ScrollVertical >= _chatScroll.GetVScrollBar().MaxValue - _chatScroll.Size.Y - 30;
+			if (_lastLine > 0 && lines.Any(l => l.Id > _lastLine && !string.Equals(l.Login, AccountClient.Login, StringComparison.OrdinalIgnoreCase)))
+				Openesport.Online.SoundBank.PlayUi("chat_message", -4f);      // message d'un autre (pas au premier chargement)
 			foreach (var l in lines.Where(l => l.Id > _lastLine))
 			{
 				_lastLine = l.Id;

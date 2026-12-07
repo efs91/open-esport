@@ -10,7 +10,7 @@
   "movement.crouchMultiplier": 0.7,
   // Multiplicateur de vitesse quand on n'a aucune arme en main (à mains nues on court plus vite). [x] (défaut : 1.2)
   "movement.unarmedMultiplier": 1.2,
-  // Effets du gabarit et du mouvement sur la vitesse et les dégâts reçus (0 = cosmétique). [0–1]
+  // Intensité des effets du gabarit et de la vitesse sur le déplacement et les dégâts des balles (0 = cosmétique). [0–1] (défaut : 1)
   "movement.bodyBalance": 1,
   // Rapidité pour atteindre la vitesse voulue (plus grand = plus nerveux). [1/s] (défaut : 8)
   "movement.acceleration": 8,
@@ -68,6 +68,8 @@
   "weapon.c19.spread": 0.25,
   // Durée du rechargement (c19). [s] (défaut : 2.3)
   "weapon.c19.reloadSeconds": 2.3,
+  // Vitesse de la balle (c19) ; sans cette ligne, la vitesse commune bullet.speed. [m/s] (défaut : 500)
+  "weapon.c19.bulletSpeed": 500,
   // Dégâts par balle (smg45). [PV] (défaut : 12)
   "weapon.smg45.damage": 12,
   // Cadence de tir (smg45). [coups/min] (défaut : 1080)
@@ -78,8 +80,12 @@
   "weapon.smg45.range": 200,
   // Dispersion (smg45). [°] (défaut : 0.7)
   "weapon.smg45.spread": 0.7,
+  // Durée d'appui avant la deuxième balle (smg45) : un clic plus bref n'en tire qu'une ; 0 = rafale tout de suite. [s] (défaut : 0)
+  "weapon.smg45.tapSeconds": 0,
   // Durée du rechargement (smg45). [s] (défaut : 1.9)
   "weapon.smg45.reloadSeconds": 1.9,
+  // Vitesse de la balle (smg45) ; sans cette ligne, la vitesse commune bullet.speed. [m/s] (défaut : 500)
+  "weapon.smg45.bulletSpeed": 500,
   // Dégâts par balle (ak). [PV] (défaut : 14)
   "weapon.ak.damage": 14,
   // Cadence de tir (ak). [coups/min] (défaut : 810)
@@ -90,10 +96,12 @@
   "weapon.ak.range": 400,
   // Dispersion (ak). [°] (défaut : 0.3)
   "weapon.ak.spread": 0.3,
+  // Durée d'appui avant la deuxième balle (ak) : un clic plus bref n'en tire qu'une ; 0 = rafale tout de suite. [s] (défaut : 0.15)
+  "weapon.ak.tapSeconds": 0.15,
   // Durée du rechargement (ak). [s] (défaut : 2.2)
   "weapon.ak.reloadSeconds": 2.2,
-  // Durée d'appui avant la deuxième balle (ak). [s] (défaut : 0.15)
-  "weapon.ak.tapSeconds": 0.15,
+  // Vitesse de la balle (ak) ; sans cette ligne, la vitesse commune bullet.speed. [m/s] (défaut : 560)
+  "weapon.ak.bulletSpeed": 560,
   // Dégâts par balle (lmg63). [PV] (défaut : 19)
   "weapon.lmg63.damage": 19,
   // Cadence de tir (lmg63). [coups/min] (défaut : 540)
@@ -104,8 +112,12 @@
   "weapon.lmg63.range": 400,
   // Dispersion (lmg63). [°] (défaut : 0.35)
   "weapon.lmg63.spread": 0.35,
+  // Durée d'appui avant la deuxième balle (lmg63) : un clic plus bref n'en tire qu'une ; 0 = rafale tout de suite. [s] (défaut : 0)
+  "weapon.lmg63.tapSeconds": 0,
   // Durée du rechargement (lmg63). [s] (défaut : 3.6)
   "weapon.lmg63.reloadSeconds": 3.6,
+  // Vitesse de la balle (lmg63) ; sans cette ligne, la vitesse commune bullet.speed. [m/s] (défaut : 540)
+  "weapon.lmg63.bulletSpeed": 540,
   // Dégâts par balle (sawnoff). [PV] (défaut : 13)
   "weapon.sawnoff.damage": 13,
   // Cadence de tir (sawnoff). [coups/min] (défaut : 240)
@@ -120,12 +132,40 @@
   "weapon.sawnoff.aimSpread": 2.2,
   // Distance à partir de laquelle les dégâts baissent (sawnoff). [m] (défaut : 6)
   "weapon.sawnoff.falloffStart": 6,
-  // Distance à laquelle l'arme ne fait plus de dégâts (sawnoff). [m] (défaut : 30)
+  // Distance à laquelle l'arme ne fait plus de dégâts (sawnoff) ; 0 = pas de perte. [m] (défaut : 30)
   "weapon.sawnoff.falloffEnd": 30,
   // Nombre de plombs par tir (sawnoff). [plombs] (défaut : 8)
   "weapon.sawnoff.pellets": 8,
   // Durée du rechargement (sawnoff). [s] (défaut : 2.4)
   "weapon.sawnoff.reloadSeconds": 2.4,
+  // Dégâts par balle (sniper). [PV] (défaut : 80)
+  "weapon.sniper.damage": 80,
+  // Cadence de tir (sniper). [coups/min] (défaut : 33)
+  "weapon.sniper.roundsPerMinute": 33,
+  // Taille du chargeur (sniper). [balles] (défaut : 4)
+  "weapon.sniper.magazine": 4,
+  // Portée (sniper). [m] (défaut : 800)
+  "weapon.sniper.range": 800,
+  // Dispersion (sniper). [°] (défaut : 0.02)
+  "weapon.sniper.spread": 0.02,
+  // Durée du rechargement (sniper). [s] (défaut : 3.3)
+  "weapon.sniper.reloadSeconds": 3.3,
+  // Vitesse de la balle (sniper) ; sans cette ligne, la vitesse commune bullet.speed. [m/s] (défaut : 800)
+  "weapon.sniper.bulletSpeed": 800,
+  // Dégâts par balle (p2020). [PV] (défaut : 18)
+  "weapon.p2020.damage": 18,
+  // Cadence de tir (p2020). [coups/min] (défaut : 420)
+  "weapon.p2020.roundsPerMinute": 420,
+  // Taille du chargeur (p2020). [balles] (défaut : 10)
+  "weapon.p2020.magazine": 10,
+  // Portée (p2020). [m] (défaut : 200)
+  "weapon.p2020.range": 200,
+  // Dispersion (p2020). [°] (défaut : 0.35)
+  "weapon.p2020.spread": 0.35,
+  // Durée du rechargement (p2020). [s] (défaut : 1.3)
+  "weapon.p2020.reloadSeconds": 1.3,
+  // Vitesse de la balle (p2020) ; sans cette ligne, la vitesse commune bullet.speed. [m/s] (défaut : 480)
+  "weapon.p2020.bulletSpeed": 480,
   // Dégâts par balle (peacemaker). [PV] (défaut : 13)
   "weapon.peacemaker.damage": 13,
   // Cadence de tir (peacemaker). [coups/min] (défaut : 66)
@@ -140,7 +180,7 @@
   "weapon.peacemaker.aimSpread": 1.2,
   // Distance à partir de laquelle les dégâts baissent (peacemaker). [m] (défaut : 6)
   "weapon.peacemaker.falloffStart": 6,
-  // Distance à laquelle l'arme ne fait plus de dégâts (peacemaker). [m] (défaut : 30)
+  // Distance à laquelle l'arme ne fait plus de dégâts (peacemaker) ; 0 = pas de perte. [m] (défaut : 30)
   "weapon.peacemaker.falloffEnd": 30,
   // Nombre de plombs par tir (peacemaker). [plombs] (défaut : 8)
   "weapon.peacemaker.pellets": 8,
@@ -152,6 +192,34 @@
   "weapon.fists.roundsPerMinute": 140,
   // Portée (fists). [m] (défaut : 1.8)
   "weapon.fists.range": 1.8,
+
+  // ---- grenade
+  // Délai avant l'effet de la grenade (frag). [s] (défaut : 3)
+  "grenade.frag.fuse": 3,
+  // Rayon de l'effet (frag). [m] (défaut : 7)
+  "grenade.frag.radius": 7,
+  // Dégâts au centre de l'explosion (frag) ; 20 % au bord. [PV] (défaut : 100)
+  "grenade.frag.damage": 100,
+  // Délai avant l'effet de la grenade (sticky). [s] (défaut : 2.2)
+  "grenade.sticky.fuse": 2.2,
+  // Rayon de l'effet (sticky). [m] (défaut : 5)
+  "grenade.sticky.radius": 5,
+  // Dégâts au centre de l'explosion (sticky) ; 20 % au bord. [PV] (défaut : 50)
+  "grenade.sticky.damage": 50,
+  // Délai avant l'effet de la grenade (fire). [s] (défaut : 2.5)
+  "grenade.fire.fuse": 2.5,
+  // Rayon de l'effet (fire). [m] (défaut : 4.5)
+  "grenade.fire.radius": 4.5,
+  // Durée de la zone de feu (fire). [s] (défaut : 7)
+  "grenade.fire.burnSeconds": 7,
+  // Dégâts par seconde dans la zone de feu (fire). [PV/s] (défaut : 18)
+  "grenade.fire.burnDps": 18,
+  // Délai avant l'effet de la grenade (flash). [s] (défaut : 1.6)
+  "grenade.flash.fuse": 1.6,
+  // Portée de l'éclair (flash). [m] (défaut : 30)
+  "grenade.flash.radius": 30,
+  // Durée maximale de l'aveuglement (flash) : de face et de près. [s] (défaut : 5)
+  "grenade.flash.flashSeconds": 5,
 
   // ---- Niveaux d'équipement (blanc / bleu / violet / rouge)
   // Chance qu'une arme tombe au niveau classique (poids relatif : 55 / 28 / 13 / 4 = environ 55 %, 28 %, 13 %, 4 %). [poids] (défaut : 55)
@@ -202,7 +270,7 @@
   "shield.max.rare": 75,
   // Points de bouclier d'un bouclier de niveau épique. [PS] (défaut : 100)
   "shield.max.epic": 100,
-  // Points de bouclier d'un bouclier de niveau légendaire. [PS] (défaut : 2)
+  // Points de bouclier d'un bouclier de niveau légendaire. [PS] (défaut : 125)
   "shield.max.legendary": 125,
 
   // ---- Soins
@@ -243,11 +311,35 @@
   // Grand bouclier + vie : durée d'utilisation. [s] (défaut : 10)
   "consumable.bothBig.seconds": 10,
 
+  // ---- zone
+  // Hors de la zone : à chaque coup consécutif, les dégâts de la zone augmentent de cette part (0,15 = +15 % du coup de base par coup, tant qu'on reste dehors). [x] (défaut : 0.15)
+  "zone.rampPerTick": 0.15,
+  // Hors de la zone : délai avant le premier coup (presque immédiat) ; les coups suivants suivent la cadence de la zone. [s] (défaut : 0.2)
+  "zone.firstHit": 0.2,
+  // Hors de la zone : multiplicateur maximal des dégâts de zone (3 = trois fois le coup de base). [x] (défaut : 3)
+  "zone.rampMax": 3,
+
   // ---- Butin
+  // Probabilité qu'un point d'objet ait en plus une boîte de munitions posée à côté (en plus des munitions de l'arme). [0-1] (défaut : 0.85)
+  "loot.extraAmmoChance": 0.85,
+  // Multiplicateur de la quantité de munitions des boîtes posées au sol et dans les coffres. [x] (défaut : 1.5)
+  "loot.ammoAmountMultiplier": 1.5,
+  // Points de butin « au hasard » (objets au sol) : probabilité commune qu'un point soit garni à chaque partie. Chaque point peut avoir sa propre valeur dans l'éditeur. [0-1] (défaut : 0.95)
+  "loot.pointChance": 0.95,
+  // Probabilité qu'un point d'objet ait en plus un bouclier ou un soin posé à côté (en plus des munitions). [0-1] (défaut : 0.5)
+  "loot.extraSupplyChance": 0.5,
+  // Emplacements de coffre « au hasard » : probabilité commune qu'un coffre soit présent à chaque partie. Chaque coffre peut avoir sa propre valeur dans l'éditeur. [0-1] (défaut : 1)
+  "loot.chestPointChance": 1,
+  // Points de butin réglés « en majorité » d'un niveau (rare, épique…) : probabilité que l'arme ou le bouclier soit de ce niveau (sinon tirage normal). [0-1] (défaut : 0.7)
+  "loot.qualityMajority": 0.7,
   // Probabilité qu'un coffre contienne deux armes (sinon une seule). [0-1] (défaut : 0.2)
   "loot.chestSecondWeaponChance": 0.2,
-  // Probabilité qu'un coffre contienne un bouclier ou un soin (en plus des armes, de l'accessoire et des munitions). [0-1] (défaut : 0.55)
+  // Probabilité qu'un coffre contienne un bouclier ou un soin (en plus des armes, de l'accessoire et des munitions). [0-1] (défaut : 0.67)
   "loot.chestSupplyChance": 0.55,
+  // Probabilité qu'un coffre contienne une grenade (en plus des armes, de l'accessoire, des soins et des munitions). [0-1] (défaut : 0.35)
+  "loot.chestGrenadeChance": 0.35,
+  // Part des objets au sol tirés au hasard qui sont des grenades. [0-1] (défaut : 0.12)
+  "loot.groundGrenadeShare": 0.12,
   // Poids de tirage dans le butin et les coffres : bouclier (son niveau est tiré avec tier.chance.*) (shield). Plus petit = plus rare. [poids] (défaut : 22)
   "loot.weight.shield": 22,
   // Poids de tirage dans le butin et les coffres : soin (healSmall). Plus petit = plus rare. [poids] (défaut : 30)
@@ -273,5 +365,207 @@
   // Bots « hard ». [0-1] (défaut : 0.6)
   "bot.accuracy.hard": 0.6,
   // Bots « expert ». [0-1] (défaut : 0.97)
-  "bot.accuracy.expert": 0.97
+  "bot.accuracy.expert": 0.97,
+
+  // ---- mode
+  // Deathmatch : éliminations pour gagner. [kills] (défaut : 20)
+  "mode.dmKills": 20,
+  // Deathmatch : durée maximale (le meilleur score gagne à la fin). [s] (défaut : 600)
+  "mode.dmTime": 600,
+  // Team Deathmatch : éliminations d'équipe pour gagner. [kills] (défaut : 50)
+  "mode.tdmKills": 50,
+  // Team Deathmatch : durée maximale. [s] (défaut : 720)
+  "mode.tdmTime": 720,
+  // Capture du drapeau : prises pour gagner. [prises] (défaut : 3)
+  "mode.ctfCaptures": 3,
+  // Capture du drapeau : durée maximale. [s] (défaut : 720)
+  "mode.ctfTime": 720,
+  // Capture du drapeau : un drapeau lâché retourne seul à sa base après ce délai. [s] (défaut : 20)
+  "mode.flagReturnSeconds": 20,
+  // Capture du drapeau : multiplicateur de vitesse du porteur. [x] (défaut : 0.9)
+  "mode.flagCarrierSpeed": 0.9,
+  // Contrôle : points pour gagner. [points] (défaut : 100)
+  "mode.controlScore": 100,
+  // Contrôle : durée maximale. [s] (défaut : 900)
+  "mode.controlTime": 900,
+  // Contrôle : temps pour capturer un point seul (plus vite à plusieurs). [s] (défaut : 5)
+  "mode.controlCaptureSeconds": 5,
+  // Contrôle : intervalle entre deux décomptes de points. [s] (défaut : 1)
+  "mode.controlTickSeconds": 1,
+  // Modes à réapparition : invulnérabilité après la réapparition. [s] (défaut : 2)
+  "mode.respawnProtection": 2,
+  // Humains nécessaires pour lancer une partie des modes hors battle royale (les bots complètent). [joueurs] (défaut : 1)
+  "mode.lobbyMinPlayers": 1,
+
+  // ---- sabotage
+  // Sabotage : manches pour gagner (mi-temps après la moitié des manches possibles). [manches] (défaut : 7)
+  "sabotage.roundsToWin": 7,
+  // Sabotage : durée de la phase d'achat. [s] (défaut : 15)
+  "sabotage.buySeconds": 15,
+  // Sabotage : durée d'une manche avant la pose de la bombe. [s] (défaut : 115)
+  "sabotage.roundSeconds": 115,
+  // Sabotage : délai avant l'explosion de la bombe posée. [s] (défaut : 40)
+  "sabotage.bombSeconds": 40,
+  // Sabotage : durée de la pose de la bombe. [s] (défaut : 3)
+  "sabotage.plantSeconds": 3,
+  // Sabotage : durée du désamorçage. [s] (défaut : 5)
+  "sabotage.defuseSeconds": 5,
+  // Sabotage : durée du désamorçage avec un kit. [s] (défaut : 3)
+  "sabotage.defuseKitSeconds": 3,
+  // Sabotage : pause entre deux manches. [s] (défaut : 5)
+  "sabotage.endSeconds": 5,
+  // Sabotage : argent de départ. [$] (défaut : 800)
+  "sabotage.startMoney": 800,
+  // Sabotage : gain d'une manche gagnée. [$] (défaut : 3250)
+  "sabotage.winMoney": 3250,
+  // Sabotage : gain d'une manche perdue. [$] (défaut : 1900)
+  "sabotage.lossMoney": 1900,
+  // Sabotage : bonus par défaite consécutive. [$] (défaut : 500)
+  "sabotage.lossBonus": 500,
+  // Sabotage : gain maximal d'une défaite. [$] (défaut : 3400)
+  "sabotage.lossBonusMax": 3400,
+  // Sabotage : gain par élimination. [$] (défaut : 300)
+  "sabotage.killMoney": 300,
+  // Sabotage : gain de l'équipe qui a posé la bombe (même si elle perd la manche). [$] (défaut : 800)
+  "sabotage.plantMoney": 800,
+  // Sabotage : argent maximal. [$] (défaut : 16000)
+  "sabotage.maxMoney": 16000,
+
+  // ---- legend
+  // Vesper — recharge de la traversée du vide (tactique). [s] (défaut : 20)
+  "legend.vesper.phaseCooldown": 20,
+  // Vesper — délai avant d'entrer dans le vide après l'appui. [s] (défaut : 0.6)
+  "legend.vesper.phaseDelay": 0.6,
+  // Vesper — durée dans le vide : intouchable, ne peut pas tirer. [s] (défaut : 3)
+  "legend.vesper.phaseDuration": 3,
+  // Vesper — multiplicateur de vitesse dans le vide. [x] (défaut : 1.35)
+  "legend.vesper.phaseSpeed": 1.35,
+  // Vesper — recharge de la faille (ultime). [s] (défaut : 150)
+  "legend.vesper.riftCooldown": 150,
+  // Vesper — distance maximale parcourue entre les deux bouts de la faille. [m] (défaut : 75)
+  "legend.vesper.riftDistance": 75,
+  // Vesper — durée de vie de la faille une fois posée. [s] (défaut : 60)
+  "legend.vesper.riftDuration": 60,
+  // Vesper — multiplicateur de vitesse pendant la pose de la faille. [x] (défaut : 1.25)
+  "legend.vesper.riftSpeed": 1.25,
+  // Vesper — rayon d'entrée de chaque bout de la faille. [m] (défaut : 1)
+  "legend.vesper.riftRadius": 1,
+  // Halden — recharge du dôme (tactique). [s] (défaut : 15)
+  "legend.halden.domeCooldown": 15,
+  // Halden — durée du dôme. [s] (défaut : 12)
+  "legend.halden.domeDuration": 12,
+  // Halden — rayon du dôme (les balles ne le traversent pas, dans les deux sens). [m] (défaut : 5.5)
+  "legend.halden.domeRadius": 5.5,
+  // Halden — passif : durée de réanimation dans son dôme (fraction de la durée normale). [x] (défaut : 0.6)
+  "legend.halden.domeReviveTime": 0.6,
+  // Halden — recharge de la frappe d'obus (ultime). [s] (défaut : 180)
+  "legend.halden.strikeCooldown": 180,
+  // Halden — délai entre la pose de la balise et les premiers obus. [s] (défaut : 3)
+  "legend.halden.strikeDelay": 3,
+  // Halden — durée du bombardement. [s] (défaut : 6)
+  "legend.halden.strikeDuration": 6,
+  // Halden — rayon de la zone bombardée. [m] (défaut : 15)
+  "legend.halden.strikeRadius": 15,
+  // Halden — nombre d'obus. [obus] (défaut : 30)
+  "legend.halden.strikeShells": 30,
+  // Halden — dégâts d'un obus au centre de son explosion. [PV] (défaut : 40)
+  "legend.halden.strikeDamage": 40,
+  // Halden — rayon d'explosion d'un obus. [m] (défaut : 3.5)
+  "legend.halden.strikeBlast": 3.5,
+  // Kestrel — recharge d'une charge du lance-fumigènes (tactique). [s] (défaut : 30)
+  "legend.kestrel.smokeCooldown": 30,
+  // Kestrel — charges du lance-fumigènes. [charges] (défaut : 2)
+  "legend.kestrel.smokeCharges": 2,
+  // Kestrel — durée de la fumée. [s] (défaut : 14)
+  "legend.kestrel.smokeDuration": 14,
+  // Kestrel — rayon d'un nuage (trois nuages en ligne par tir). [m] (défaut : 4.5)
+  "legend.kestrel.smokeRadius": 4.5,
+  // Kestrel — recharge du feu roulant (ultime). [s] (défaut : 210)
+  "legend.kestrel.barrageCooldown": 210,
+  // Kestrel — délai entre la pose de la balise et la première salve. [s] (défaut : 2.5)
+  "legend.kestrel.barrageDelay": 2.5,
+  // Kestrel — longueur de la bande bombardée (elle avance depuis la balise). [m] (défaut : 60)
+  "legend.kestrel.barrageLength": 60,
+  // Kestrel — largeur de la bande bombardée. [m] (défaut : 26)
+  "legend.kestrel.barrageWidth": 26,
+  // Kestrel — nombre de rangs d'obus. [rangs] (défaut : 6)
+  "legend.kestrel.barrageRows": 6,
+  // Kestrel — obus par rang. [obus] (défaut : 5)
+  "legend.kestrel.barragePerRow": 5,
+  // Kestrel — temps entre deux rangs. [s] (défaut : 0.8)
+  "legend.kestrel.barrageInterval": 0.8,
+  // Kestrel — dégâts d'un obus au centre de son explosion. [PV] (défaut : 40)
+  "legend.kestrel.barrageDamage": 40,
+  // Kestrel — rayon d'explosion d'un obus. [m] (défaut : 4.5)
+  "legend.kestrel.barrageBlast": 4.5,
+  // Tether — recharge du grappin après une accroche toute proche (tactique). [s] (défaut : 10)
+  "legend.tether.grappleCooldownMin": 10,
+  // Tether — recharge du grappin après une accroche à longueur maximale. [s] (défaut : 30)
+  "legend.tether.grappleCooldownMax": 30,
+  // Tether — recharge quand le grappin n'accroche rien (il revient au poignet). [s] (défaut : 3)
+  "legend.tether.grappleMissCooldown": 0.5,
+  // Tether — longueur maximale de la corde : au-delà, le grappin n'accroche rien. [m] (défaut : 21)
+  "legend.tether.grappleRange": 40,
+  // Tether — vitesse du crochet en vol (il met un temps à atteindre sa cible). [m/s] (défaut : 70)
+  "legend.tether.grappleHookSpeed": 80,
+  // Tether — vitesse de traction en regardant le point d'accroche. [m/s] (défaut : 24)
+  "legend.tether.grapplePullSpeed": 24,
+  // Tether — part de la traction gardée en regardant ailleurs (tant que la corde est plus longue que le rayon de balancier). [x] (défaut : 0.6)
+  "legend.tether.grapplePullMin": 0.6,
+  // Tether — accélération de la traction. [m/s²] (défaut : 60)
+  "legend.tether.grapplePullAccel": 60,
+  // Tether — en regardant ailleurs, la corde ne rentre pas en dessous de cette longueur : on tourne autour du point. [m] (défaut : 3.5)
+  "legend.tether.grappleSwingRadius": 3.5,
+  // Tether — contrôle du balancier : accélération vers où l'on regarde, perpendiculaire à la corde. [m/s²] (défaut : 18)
+  "legend.tether.grappleSwingAccel": 18,
+  // Tether — part de la gravité pendant la traction. [x] (défaut : 0.45)
+  "legend.tether.grappleGravity": 0.45,
+  // Tether — vitesse maximale au bout de la corde. [m/s] (défaut : 30)
+  "legend.tether.grappleMaxSpeed": 30,
+  // Tether — décollage : vitesse vers le haut donnée au sol quand le crochet accroche. [m/s] (défaut : 6)
+  "legend.tether.grappleLift": 6,
+  // Tether — poussée dans la direction visée quand le crochet accroche. [m/s] (défaut : 5)
+  "legend.tether.grappleAttachPush": 5,
+  // Tether — fin de balancier : la vitesse à plat est multipliée par ce facteur (lancer). [x] (défaut : 1.2)
+  "legend.tether.grappleReleaseBoost": 1.2,
+  // Tether — fin de balancier : vitesse vers le haut ajoutée au lâcher (lancer en cloche). [m/s] (défaut : 5)
+  "legend.tether.grappleReleaseLift": 5,
+  // Tether — lancé par le grappin, contrôle en l'air jusqu'à l'atterrissage (l'élan n'est pas freiné). [m/s²] (défaut : 6)
+  "legend.tether.grappleAirControl": 6,
+  // Tether — élan ajouté en sautant juste après l'accroche (vers le point et vers le haut). [m/s] (défaut : 6)
+  "legend.tether.grappleJumpBoost": 6,
+  // Tether — temps après l'accroche pendant lequel le saut donne l'élan bonus. [s] (défaut : 0.5)
+  "legend.tether.grappleJumpWindow": 0.5,
+  // Tether — en balancier, la corde lâche quand on a tourné de cet angle autour du point (l'élan est gardé). [°] (défaut : 90)
+  "legend.tether.grappleReleaseAngle": 90,
+  // Tether — distance au point d'accroche où la corde lâche. [m] (défaut : 1.4)
+  "legend.tether.grappleArrive": 1.4,
+  // Tether — durée maximale de traction. [s] (défaut : 5)
+  "legend.tether.grappleTime": 5,
+  // Tether — recharge du canon à tyrolienne (ultime). [s] (défaut : 120)
+  "legend.tether.zipCooldown": 120,
+  // Tether — portée du canon à tyrolienne. [m] (défaut : 75)
+  "legend.tether.zipRange": 75,
+  // Tether — durée de vie d'une tyrolienne posée. [s] (défaut : 120)
+  "legend.tether.zipDuration": 120,
+  // Solace — durée de réanimation (fraction de la durée normale) ; la réanimation continue seule une fois lancée. [x] (défaut : 0.65)
+  "legend.solace.reviveTime": 0.65,
+  // Solace — résistance du mur de protection posé devant le coéquipier réanimé. [PV] (défaut : 250)
+  "legend.solace.reviveWallHealth": 250,
+  // Solace — recharge du drone de soin (tactique). [s] (défaut : 45)
+  "legend.solace.droneCooldown": 45,
+  // Solace — durée du drone. [s] (défaut : 20)
+  "legend.solace.droneDuration": 20,
+  // Solace — rayon de soin du drone. [m] (défaut : 5.5)
+  "legend.solace.droneRadius": 5.5,
+  // Solace — soin par seconde de chaque coéquipier à portée. [PV/s] (défaut : 8)
+  "legend.solace.droneHeal": 8,
+  // Solace — portée pour envoyer le drone sur le coéquipier visé (sinon il suit Solace). [m] (défaut : 35)
+  "legend.solace.droneRange": 35,
+  // Solace — vitesse du drone qui suit son joueur. [m/s] (défaut : 9)
+  "legend.solace.droneSpeed": 9,
+  // Solace — recharge de la capsule de ravitaillement (ultime). [s] (défaut : 240)
+  "legend.solace.podCooldown": 240,
+  // Solace — temps de descente de la capsule. [s] (défaut : 6)
+  "legend.solace.podDelay": 6
 }

@@ -144,12 +144,15 @@ namespace Openesport.Online
 			_barsTexture.Update(_barsImage);
 		}
 
+		/// <summary>Joueur mort qui regarde à travers les yeux de ce joueur : son corps est caché (la caméra est dans sa tête).</summary>
+		public bool ViewedFromInside;
+
 		public void Apply(in InterpolatedEntity e, string name, bool friendly, float delta, bool insideCabin = false, Node3D hover = null)
 		{
 			var pos = new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z);
 			// dans le vide (Vesper) : on ne voit plus qu'un frémissement violet
 			bool phased = (e.Fx & (byte)LegendFx.Phase) != 0;
-			_animator.Visible = !insideCabin && !phased;
+			_animator.Visible = !insideCabin && !phased && !ViewedFromInside;
 			SetPhaseShimmer(phased);
 			GlobalPosition = pos;
 			Rotation = new Vector3(0, e.Yaw, 0);
@@ -207,7 +210,7 @@ namespace Openesport.Online
 			_animator.Tick(new Vector3(e.Vel.X, onGround ? 0f : _vy, e.Vel.Z), onGround, sliding, delta);
 
 
-			_label.Visible = _bars.Visible = friendly;
+			_label.Visible = _bars.Visible = friendly && !ViewedFromInside;
 			if (friendly)
 			{
 				_label.Text = e.Has(EntityFlags.Using) ? name + "  ✚" : name;

@@ -709,6 +709,7 @@ public partial class CharacterAnimator : Node3D
 		if (!punching && (_punchRequested || Attacking))
 		{
 			_punchRequested = false;
+			Punched?.Invoke();
 			_armsPlayer.Play("punch", 0.0); // sans fondu : le coup part dès le clic
 			_armsPlayer.SpeedScale = PunchSpeed;
 			return;
@@ -722,6 +723,8 @@ public partial class CharacterAnimator : Node3D
 	}
 
 	private bool _punchRequested;
+	/// <summary>Un coup de poing part (son des mains à la première personne).</summary>
+	public event System.Action Punched;
 	/// <summary>Vitesse de lecture du coup : 0,55 s à vitesse 1 ; un peu plus vif que le rythme de frappe du serveur (0,43 s).</summary>
 	private const float PunchSpeed = 1.3f;
 

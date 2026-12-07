@@ -324,21 +324,27 @@ namespace OpenEsport.Server
 			return false;
 		}
 
+		/// <summary>Halden et Solace : la réanimation passe avant tout (combat, zone) ; ils y vont même sous le feu.</summary>
+		private static bool RescueFirst(ServerPlayer p) => p.Legend == (byte)LegendId.Halden || p.Legend == (byte)LegendId.Solace;
+
 		private bool TryBotRescue(ServerPlayer p, BotBrain b, float dt, bool zoneRun)
 		{
-			if (!Royale || Phase != MatchPhase.Playing || zoneRun || p.BlindLeft > 0f) { b.Rescue = null; return false; }
+			bool first = RescueFirst(p);
+			if (!Royale || Phase != MatchPhase.Playing || (zoneRun && !first) || p.BlindLeft > 0f) { b.Rescue = null; return false; }
 			if (p.Legend == (byte)LegendId.Solace && p.ReviveTarget != null) { b.Rescue = null; return false; }
 			if (b.RescueTimer <= 0f && _rescueSearchBudget > 0 && Stopwatch.GetTimestamp() < _botDecisionDeadline)
 			{
 				var previous = b.Rescue;
 				_rescueSearchBudget--; b.RescueTimer = 0.3f + (float)b.Rng.NextDouble() * 0.2f; b.RescueThreat = null;
 				b.Rescue = null;
-				float best = 30f;
+				float best = first ? 70f : 30f;
 				foreach (var q in _players)
 				{
 					if (q == p || q.Team != p.Team || !q.Alive || !q.Downed) continue;
 					float distance = FlatDistance(p.State.Pos, q.State.Pos);
-					if (distance >= best || q.Health * _opt.DownSeconds / 100f < distance / 5f + ReviveSecondsFor(p) + 1f || BotMateClaimed(p, q)) continue;
+					// il faut arriver avant que le coéquipier ne meure (Halden et Solace tentent leur chance plus tard que les autres)
+					float needed = first ? distance / 6.5f + ReviveSecondsFor(p) * 0.6f : distance / 5f + ReviveSecondsFor(p) + 1f;
+					if (distance >= best || q.Health * _opt.DownSeconds / 100f < needed || (BotMateClaimed(p, q) && !first)) continue;
 					b.Rescue = q; best = distance;
 				}
 				if (b.Rescue != null)
@@ -346,16 +352,16 @@ namespace OpenEsport.Server
 					if (b.Rescue != previous) b.RescueStartTick = _tick;
 					bool special = p.Legend == (byte)LegendId.Solace || (p.Legend == (byte)LegendId.Halden && (p.State.TacCharges > 0 || b.DomeWait > 0f || BotReviveDome(p, b.Rescue)));
 					b.RescueNeedsProtection = !BotRescueSafe(p, b.Rescue, false);
-					if (b.RescueNeedsProtection && (!special || !BotRescueSafe(p, b.Rescue, true))) b.Rescue = null;
+					if (b.RescueNeedsProtection && !first && (!special || !BotRescueSafe(p, b.Rescue, true))) b.Rescue = null;
 				}
 			}
 			var mate = b.Rescue;
 			if (b.RescueTimer < -0.25f) { b.Rescue = null; return false; } // ne pas poursuivre avec une évaluation périmée sous charge
-			if (mate == null || !mate.Alive || !mate.Downed || BotMateClaimed(p, mate)) { b.Rescue = null; return false; }
-			if (_tick - b.RescueStartTick > _m.TickRate * (15f + _opt.ReviveSeconds)) { b.Rescue = null; b.RescueTimer = 3f; return false; }
+			if (mate == null || !mate.Alive || !mate.Downed || (BotMateClaimed(p, mate) && !first)) { b.Rescue = null; return false; }
+			if (_tick - b.RescueStartTick > _m.TickRate * ((first ? 30f : 15f) + _opt.ReviveSeconds)) { b.Rescue = null; b.RescueTimer = 3f; return false; }
 			bool solace = p.Legend == (byte)LegendId.Solace;
 			bool dome = BotReviveDome(p, mate);
-			if (!solace && !dome && !(p.Legend == (byte)LegendId.Halden && (p.State.TacCharges > 0 || b.DomeWait > 0f))
+			if (!first && !solace && !dome && !(p.Legend == (byte)LegendId.Halden && (p.State.TacCharges > 0 || b.DomeWait > 0f))
 				&& ((p.LastHurtTick != 0 && _tick - p.LastHurtTick < _m.TickRate * 2) || (mate.LastHurtTick != 0 && _tick - mate.LastHurtTick < _m.TickRate * 2)))
 			{ b.Rescue = null; return false; }
 			float distanceToMate = FlatDistance(p.State.Pos, mate.State.Pos);
@@ -371,12 +377,13 @@ namespace OpenEsport.Server
 			{
 				_nav ??= Navigation.For(_data);
 				if (!_nav.LineClear(p.State.Pos, mate.State.Pos)) { b.Rescue = null; b.RescueTimer = 2f; return false; }
-				if (p.Legend == (byte)LegendId.Halden && !dome && b.RescueNeedsProtection && p.State.TacCharges > 0 && b.DomeWait <= 0f)
+				// Halden pose son dôme sur le coéquipier dès qu'il le peut : il y est protégé et réanime plus vite (passif)
+				if (p.Legend == (byte)LegendId.Halden && !dome && p.State.TacCharges > 0 && b.DomeWait <= 0f)
 				{
 					b.Yaw = MathF.Atan2(-(mate.State.Pos.X - p.State.Pos.X), -(mate.State.Pos.Z - p.State.Pos.Z));
 					b.Pitch = -1.3f; buttons = Buttons.Tactical; b.DomeWait = 2f;
 				}
-				else if (solace || dome || !b.RescueNeedsProtection)
+				else if (first || dome || !b.RescueNeedsProtection)
 				{
 					var threat = b.Target ?? b.RescueThreat;
 					if (solace && threat != null) b.Yaw = MathF.Atan2(-(threat.State.Pos.X - p.State.Pos.X), -(threat.State.Pos.Z - p.State.Pos.Z));

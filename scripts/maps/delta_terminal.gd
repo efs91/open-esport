@@ -288,6 +288,7 @@ func _sign(parent: Node3D, words: String, at: Vector3, yaw: float, pixel_size: f
 	face.rotation.y = yaw
 	_box(face, Vector3.ZERO, Vector3(words.length() * pixel_size * 35.0, 1.22, 0.17), CHARCOAL)
 	var sign := Label3D.new()
+	sign.double_sided = false      # vue de dos, une enseigne n'apparaît pas à l'envers
 	sign.text = words
 	sign.font_size = 54
 	sign.outline_size = 2

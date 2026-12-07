@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Munition: {0}",
     "Chargeur : {0}": "Magazin: {0}",
     "Rechargement : {0} s": "Nachladen: {0} s",
-    "Portée : {0} m": "Reichweite: {0} m"
+    "Portée : {0} m": "Reichweite: {0} m",
+    "Niveau général": "Gesamtstufe",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  noch {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Strelivo: {0}",
     "Chargeur : {0}": "Zásobník: {0}",
     "Rechargement : {0} s": "Prebíjanie: {0} s",
-    "Portée : {0} m": "Dostrel: {0} m"
+    "Portée : {0} m": "Dostrel: {0} m",
+    "Niveau général": "Celková úroveň",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  ešte {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

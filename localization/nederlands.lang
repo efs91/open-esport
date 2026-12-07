@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Munitie: {0}",
     "Chargeur : {0}": "Magazijn: {0}",
     "Rechargement : {0} s": "Herladen: {0} s",
-    "Portée : {0} m": "Bereik: {0} m"
+    "Portée : {0} m": "Bereik: {0} m",
+    "Niveau général": "Algemeen niveau",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  nog {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

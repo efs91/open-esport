@@ -123,9 +123,9 @@ namespace OpenEsport.Accounts
 
 		/// <summary>
 		/// Fin de partie d'un joueur (dans la transaction du rapport) : XP de la partie sur sa piste et au niveau général, puis les succès qu'il remplit désormais,
-		/// dont l'XP s'ajoute aussi. Retourne les succès débloqués.
+		/// dont l'XP s'ajoute aussi. Retourne toute l'XP gagnée (partie et succès).
 		/// </summary>
-		private List<string> ApplyProgress(SqliteConnection c, PlayerResult p, string modeKey, bool legends, bool won)
+		private long ApplyProgress(SqliteConnection c, PlayerResult p, string modeKey, bool legends, bool won)
 		{
 			var cfg = Progression();
 			string track = ProgressionConfig.Track(modeKey, legends);
@@ -133,17 +133,18 @@ namespace OpenEsport.Accounts
 			long damage = Math.Max(0, p.Damage), xp = cfg.MatchXp(won, kills, seconds, damage, modeKey == "br" ? p.Placement : 0);
 			AddProgress(c, p.AccountId, track, 1, won ? 1 : 0, kills, damage, seconds, xp);
 			AddProgress(c, p.AccountId, ProgressionConfig.GeneralTrack, 1, won ? 1 : 0, kills, damage, seconds, xp);
-			return UnlockAchievements(c, cfg, p.AccountId, track);
+			UnlockAchievements(c, cfg, p.AccountId, track, out long bonus);
+			return xp + bonus;
 		}
 
 		/// <summary>Débloque les succès que le compte remplit désormais ; leur XP va à <paramref name="track"/> et au niveau général.</summary>
-		private List<string> UnlockAchievements(SqliteConnection c, ProgressionConfig cfg, long account, string track)
+		private List<string> UnlockAchievements(SqliteConnection c, ProgressionConfig cfg, long account, string track, out long bonus)
 		{
 			var done = new HashSet<string>(Query(c, "SELECT id FROM achievements WHERE account_id = @a", r => r.GetString(0), ("@a", account)));
 			var rows = TrackRows(c, account).Where(r => r.Track != ProgressionConfig.GeneralTrack).ToList();
 			List<(string Mode, long Kills, long Damage)> bestMatches = null;
 			var unlocked = new List<string>();
-			long bonus = 0;
+			bonus = 0;
 			foreach (var a in cfg.Achievements)
 			{
 				if (!a.Enabled || done.Contains(a.Id)) continue;

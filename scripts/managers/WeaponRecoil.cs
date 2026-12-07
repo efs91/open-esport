@@ -22,12 +22,15 @@ public sealed class WeaponRecoil
 		public float Recover, RecoverSeconds = 0.3f;
 		/// <summary>Durée sur laquelle le coup est donné (la vue est « poussée », pas téléportée).</summary>
 		public float KickSeconds = 0.05f;
+		/// <summary>Sans viser (tir à la hanche) : recul multiplié par ce facteur, part aléatoire comprise (1 = comme en visée).</summary>
+		public float HipScale = 1f;
 	}
 
 	private static Pattern For(string item) => item switch
 	{
 		// R-99 : monte franchement, part à droite puis revient à gauche
-		"smg45" => new Pattern { FirstUp = 0.30f, LaterUp = 0.20f, FirstShots = 8, Jitter = 0.05f, Side = i => i < 7 ? 0.09f : i < 14 ? -0.13f : (i % 2 == 0 ? 0.08f : -0.08f), KickSeconds = 0.04f },
+		// (valeurs en visée ; à la hanche, elle s'emballe : le double, et elle tremble bien plus)
+		"smg45" => new Pattern { FirstUp = 0.30f, LaterUp = 0.20f, FirstShots = 8, Jitter = 0.05f, Side = i => i < 7 ? 0.09f : i < 14 ? -0.13f : (i % 2 == 0 ? 0.08f : -0.08f), KickSeconds = 0.04f, HipScale = 2f },
 		// R-301 : recul léger et régulier, un peu à gauche puis à droite
 		"ak" => new Pattern { FirstUp = 0.26f, LaterUp = 0.14f, FirstShots = 5, Jitter = 0.03f, Side = i => i < 6 ? -0.04f : 0.05f, KickSeconds = 0.05f },
 		// Spitfire : les premières balles montent fort, puis le tir se stabilise en oscillant
@@ -49,15 +52,17 @@ public sealed class WeaponRecoil
 	public WeaponRecoil(HeadMovement3D head) { _head = head; }
 
 	/// <summary>Une balle vient de partir (<paramref name="intervalMs"/> : temps entre deux balles de l'arme).</summary>
-	public void Shot(string item, float intervalMs)
+	public void Shot(string item, float intervalMs, float aim = 1f)
 	{
 		var p = For(item);
 		if (p == null || _head == null) return;
 		ulong now = Time.GetTicksMsec();
 		if (_lastShotMs == 0 || now - _lastShotMs > intervalMs * 1.6f + 100f) _shot = 0;      // nouvelle rafale
 		_lastShotMs = now;
-		float up = _shot < p.FirstShots ? p.FirstUp : p.LaterUp;
-		float side = p.Side(_shot) + (float)GD.RandRange(-p.Jitter, p.Jitter);
+		// aim : 1 en visée, 0 à la hanche (entre les deux pendant la mise en joue)
+		float scale = Mathf.Lerp(p.HipScale, 1f, Mathf.Clamp(aim, 0f, 1f));
+		float up = (_shot < p.FirstShots ? p.FirstUp : p.LaterUp) * scale;
+		float side = p.Side(_shot) * scale + (float)GD.RandRange(-p.Jitter, p.Jitter) * scale * scale;
 		_shot++;
 		float pitch = Mathf.DegToRad(up), yaw = Mathf.DegToRad(side);
 		// le reste du coup précédent est donné tout de suite

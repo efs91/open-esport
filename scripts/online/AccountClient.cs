@@ -44,6 +44,8 @@ namespace Openesport.Online
 		public bool Won { get; set; }
 		public int Delta { get; set; }
 		public int Rating { get; set; }
+		/// <summary>XP gagnée dans cette partie (succès débloqués compris ; 0 pour les parties d'avant).</summary>
+		public long Xp { get; set; }
 
 		/// <summary>« Battle Royale — Solo », « Team Deathmatch — 3 contre 3 »…</summary>
 		public string ModeText => OpenEsport.Core.Modes.TryParse(Mode, out var m) ? GameText.Label(m, TeamSize) : I18n.T(Label ?? "");
@@ -63,6 +65,24 @@ namespace Openesport.Online
 		}
 	}
 
+	/// <summary>Un niveau (général, ou d'un mode en classique / avec légendes) : XP totale, XP faite dans le niveau et XP qu'il faut pour le suivant.</summary>
+	public sealed class LevelStat
+	{
+		public string Mode { get; set; }
+		public bool Legends { get; set; }
+		public int Level { get; set; } = 1;
+		public long Xp { get; set; }
+		public long Into { get; set; }
+		public long Next { get; set; }
+		public int Matches { get; set; }
+	}
+	/// <summary>Tous les niveaux du compte (GET /api/progress).</summary>
+	public sealed class ProgressInfo
+	{
+		public LevelStat General { get; set; } = new LevelStat();
+		public List<LevelStat> Tracks { get; set; } = new List<LevelStat>();
+	}
+
 	public sealed class GeneralStat { public int Rating { get; set; } = 1000; public int Rank { get; set; } public int Matches { get; set; } }
 	public sealed class AccountCharacter { public long Id { get; set; } public string Name { get; set; } public string Appearance { get; set; } }
 
@@ -72,6 +92,8 @@ namespace Openesport.Online
 		public string Login { get; set; }
 		public long SelectedCharacter { get; set; }
 		public GeneralStat General { get; set; } = new GeneralStat();
+		/// <summary>Niveau général du compte.</summary>
+		public LevelStat Level { get; set; } = new LevelStat();
 		public LastMatchStat LastMatch { get; set; }
 		public List<ModeStat> Modes { get; set; } = new List<ModeStat>();
 		public List<AccountCharacter> Characters { get; set; } = new List<AccountCharacter>();
@@ -186,6 +208,16 @@ namespace Openesport.Online
 			try { Profile = JsonSerializer.Deserialize<AccountProfile>(body, Options); }
 			catch (Exception e) { return I18n.T("Réponse inattendue du service de comptes : {0}", e.Message); }
 			return null;
+		}
+
+		/// <summary>Niveaux du compte (général et par mode, en classique et avec légendes) ; null en cas d'erreur.</summary>
+		public static async Task<ProgressInfo> ProgressAsync()
+		{
+			if (Token == null) return null;
+			var (code, body) = await SendAsync(HttpMethod.Get, "/api/progress");
+			if (code != 200) return null;
+			try { return JsonSerializer.Deserialize<ProgressInfo>(body, Options); }
+			catch { return null; }
 		}
 
 		public static async Task LogoutAsync()

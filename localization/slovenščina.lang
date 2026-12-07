@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Strelivo: {0}",
     "Chargeur : {0}": "Nabojnik: {0}",
     "Rechargement : {0} s": "Polnjenje: {0} s",
-    "Portée : {0} m": "Doseg: {0} m"
+    "Portée : {0} m": "Doseg: {0} m",
+    "Niveau général": "Skupna raven",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  še {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

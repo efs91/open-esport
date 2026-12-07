@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Lón: {0}",
     "Chargeur : {0}": "Gaistéar: {0}",
     "Rechargement : {0} s": "Athlódáil: {0} s",
-    "Portée : {0} m": "Raon: {0} m"
+    "Portée : {0} m": "Raon: {0} m",
+    "Niveau général": "Leibhéal iomlán",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  {2} XP fós",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

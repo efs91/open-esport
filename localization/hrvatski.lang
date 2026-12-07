@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Streljivo: {0}",
     "Chargeur : {0}": "Spremnik: {0}",
     "Rechargement : {0} s": "Punjenje: {0} s",
-    "Portée : {0} m": "Domet: {0} m"
+    "Portée : {0} m": "Domet: {0} m",
+    "Niveau général": "Ukupna razina",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  još {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

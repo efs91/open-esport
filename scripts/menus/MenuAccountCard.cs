@@ -55,7 +55,7 @@ namespace Openesport.Menus
 			var p = AccountClient.Profile;
 			if (p == null) return;
 			var m = p.LastMatch;
-			string sig = $"{p.General.Rating}|{p.General.Rank}|{p.General.Matches}|{m?.At}|{m?.Ago}";
+			string sig = $"{p.General.Rating}|{p.General.Rank}|{p.General.Matches}|{m?.At}|{m?.Ago}|{p.Level?.Xp}";
 			if (sig == _signature) return;
 			_signature = sig;
 			foreach (var c in _box.GetChildren()) c.QueueFree();
@@ -67,6 +67,9 @@ namespace Openesport.Menus
 					? Line(I18n.T("Rang #{0}  ·  {1} pts", p.General.Rank, p.General.Rating))
 					: Line(I18n.T("{0} pts  ·  classé après 3 parties ({1}/3)", p.General.Rating, p.General.Matches)));
 
+			// niveau général : la barre jusqu'au suivant
+			_box.AddChild(XpBar.Build(I18n.T("Niveau général"), p.Level, 16));
+
 			_box.AddChild(Title(I18n.T("Dernière partie")));
 			if (m == null) _box.AddChild(Muted(I18n.T("Aucune partie enregistrée pour le moment.")));
 			else
@@ -74,6 +77,12 @@ namespace Openesport.Menus
 				_box.AddChild(Muted($"{m.ModeText}  ·  {m.Ago}"));
 				_box.AddChild(Line($"{m.Result}  ·  {m.Duration}  ·  {I18n.T("{0} pts", m.DeltaText)}"));
 				_box.AddChild(Line(I18n.T("{0} élim.  ·  {1} morts  ·  {2} dégâts", m.Kills, m.Deaths, m.Damage.ToString("N0"))));
+				if (m.Xp > 0)
+				{
+					var xp = Line(I18n.T("+{0} XP", m.Xp.ToString("N0")));
+					xp.AddThemeColorOverride("font_color", XpBar.Fill);
+					_box.AddChild(xp);
+				}
 			}
 
 			var link = new LinkButton { Text = I18n.T("Voir mon profil et toutes mes stats ›"), Underline = LinkButton.UnderlineMode.OnHover };

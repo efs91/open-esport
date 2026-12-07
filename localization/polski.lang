@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Amunicja: {0}",
     "Chargeur : {0}": "Magazynek: {0}",
     "Rechargement : {0} s": "Przeładowanie: {0} s",
-    "Portée : {0} m": "Zasięg: {0} m"
+    "Portée : {0} m": "Zasięg: {0} m",
+    "Niveau général": "Poziom ogólny",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  jeszcze {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

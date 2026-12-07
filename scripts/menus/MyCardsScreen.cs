@@ -29,6 +29,9 @@ namespace Openesport.Menus
 		private Button _classic, _legendsButton;
 		private readonly Dictionary<GameMode, Button> _modeButtons = new();
 		private BannerOptions _options;
+		/// <summary>Niveaux du compte (chargés à l'ouverture) et l'encart qui les montre : général, puis le mode choisi (classique ou légendes).</summary>
+		private ProgressInfo _progress;
+		private VBoxContainer _levels;
 		private int _request;
 
 		public MyCardsScreen() { Layer = 125; }
@@ -122,6 +125,9 @@ namespace Openesport.Menus
 				right.AddChild(b);
 			}
 			right.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+			_levels = new VBoxContainer();
+			_levels.AddThemeConstantOverride("separation", 10);
+			right.AddChild(MenuStyle.Card(_levels, 0, 10));
 			var back = new Button { Text = I18n.T("Retour"), CustomMinimumSize = new Vector2(0, 40) };
 			back.Pressed += () => QueueFree();
 			right.AddChild(back);
@@ -129,6 +135,7 @@ namespace Openesport.Menus
 
 			if (!AccountClient.LoggedIn) _status.Text = I18n.T("Connecte-toi pour voir et préparer tes cartes.");
 			Rebuild();
+			LoadLevels();
 		}
 
 		private static Label Heading(string text)
@@ -151,7 +158,33 @@ namespace Openesport.Menus
 			_cardTitle.Text = I18n.T("Ma carte {0}", I18n.T(Modes.Get(_mode).Label));
 			BuildSubjects();
 			BuildCard();
+			ShowLevels();
 			_ = LoadBadgesAsync();
+		}
+
+		// ------------------------------------------------------------------ niveaux
+
+		private async void LoadLevels()
+		{
+			if (!AccountClient.LoggedIn) return;
+			var progress = await AccountClient.ProgressAsync();
+			if (!IsInstanceValid(this)) return;
+			_progress = progress;
+			ShowLevels();
+		}
+
+		/// <summary>Le niveau général et celui du mode choisi, dans la façon de jouer choisie (classique ou légendes).</summary>
+		private void ShowLevels()
+		{
+			if (_levels == null) return;
+			foreach (var c in _levels.GetChildren()) c.QueueFree();
+			_levels.GetParent<Control>().Visible = _progress != null;
+			if (_progress == null) return;
+			_levels.AddChild(XpBar.Build(I18n.T("Niveau général"), _progress.General, 14));
+			string key = Modes.Get(_mode).Key;
+			var track = _progress.Tracks.Find(t => t.Mode == key && t.Legends == _legends) ?? new LevelStat();
+			string label = I18n.T(Modes.Get(_mode).Label) + "  ·  " + (_legends ? I18n.T("Légendes") : I18n.T("Classique"));
+			_levels.AddChild(XpBar.Build(label, track, 14));
 		}
 
 		// ------------------------------------------------------------------ personnages et légendes

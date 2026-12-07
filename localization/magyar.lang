@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Lőszer: {0}",
     "Chargeur : {0}": "Tár: {0}",
     "Rechargement : {0} s": "Újratöltés: {0} mp",
-    "Portée : {0} m": "Hatótáv: {0} m"
+    "Portée : {0} m": "Hatótáv: {0} m",
+    "Niveau général": "Általános szint",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  még {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

@@ -1335,5 +1335,9 @@
     "Munitions : {0}": "Ammo: {0}",
     "Chargeur : {0}": "Magazine: {0}",
     "Rechargement : {0} s": "Reload: {0} s",
-    "Portée : {0} m": "Range: {0} m"
+    "Portée : {0} m": "Range: {0} m",
+    "Niveau général": "Overall level",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  {2} XP to go",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

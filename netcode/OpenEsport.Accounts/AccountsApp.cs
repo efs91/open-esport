@@ -161,14 +161,16 @@ namespace OpenEsport.Accounts
 				var general = store.General(a.Id);
 				var last = store.LastMatch(a.Id);
 				var lastInfo = last == null ? null : Modes.All.FirstOrDefault(x => x.Key == last.Mode);
+				var level = store.Progress(a.Id).General;
 				return new
 				{
 					id = a.Id, login = a.Login, created = a.Created, selectedCharacter = a.SelectedCharacter,
 					general = new { rating = general.rating, rank = general.rank, matches = general.matches },
+					level = new { level = level.Level, xp = level.Xp, into = level.Into, next = level.Next },
 					lastMatch = last == null || lastInfo == null ? null : new
 					{
 						at = last.At, mode = last.Mode, label = lastInfo.Label, teams = lastInfo.TwoTeams, teamSize = last.TeamSize, seconds = last.Seconds, placement = last.Placement,
-						players = last.Players, kills = last.Kills, deaths = last.Deaths, damage = last.Damage, won = last.Won, delta = last.Delta, rating = last.Rating
+						players = last.Players, kills = last.Kills, deaths = last.Deaths, damage = last.Damage, won = last.Won, delta = last.Delta, rating = last.Rating, xp = last.Xp
 					},
 					modes = modes.Select(m => new
 					{

@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Muniție: {0}",
     "Chargeur : {0}": "Încărcător: {0}",
     "Rechargement : {0} s": "Reîncărcare: {0} s",
-    "Portée : {0} m": "Bătaie: {0} m"
+    "Portée : {0} m": "Bătaie: {0} m",
+    "Niveau général": "Nivel general",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  mai sunt {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

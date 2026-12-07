@@ -17,7 +17,7 @@ namespace OpenEsport.Accounts
 	/// <summary>Une partie jouée par un compte (historique) : la page profil et le menu affichent la dernière.</summary>
 	public sealed class MatchHistoryRow
 	{
-		public long At; public string Mode; public int TeamSize, Seconds, Placement, Players, Kills, Deaths, Delta, Rating; public long Damage; public bool Won;
+		public long At; public string Mode; public int TeamSize, Seconds, Placement, Players, Kills, Deaths, Delta, Rating; public long Damage, Xp; public bool Won;
 	}
 	public sealed class LeaderboardRow
 	{
@@ -85,6 +85,9 @@ namespace OpenEsport.Accounts
 				Exec(c, "CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY, at INTEGER NOT NULL)");
 				Exec(c, "CREATE TABLE IF NOT EXISTS match_history(account_id INTEGER NOT NULL, at INTEGER NOT NULL, mode TEXT NOT NULL, team_size INTEGER NOT NULL, seconds INTEGER NOT NULL, placement INTEGER NOT NULL, players INTEGER NOT NULL, kills INTEGER NOT NULL, deaths INTEGER NOT NULL, damage INTEGER NOT NULL, won INTEGER NOT NULL, delta INTEGER NOT NULL, rating INTEGER NOT NULL)");
 				Exec(c, "CREATE INDEX IF NOT EXISTS match_history_account ON match_history(account_id, at DESC)");
+				// XP gagnée dans la partie (succès débloqués compris), affichée avec la dernière partie
+				if (!Query(c, "PRAGMA table_info(match_history)", r => r.GetString(1)).Contains("xp"))
+					Exec(c, "ALTER TABLE match_history ADD COLUMN xp INTEGER NOT NULL DEFAULT 0");
 				Exec(c, "CREATE TABLE IF NOT EXISTS friends(a INTEGER NOT NULL, b INTEGER NOT NULL, accepted INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY(a, b))");
 				Exec(c, "CREATE INDEX IF NOT EXISTS friends_b ON friends(b)");
 				Exec(c, "CREATE TABLE IF NOT EXISTS tournaments(id INTEGER PRIMARY KEY AUTOINCREMENT, contest TEXT NOT NULL, title TEXT NOT NULL, mode TEXT NOT NULL, team_size INTEGER NOT NULL, races INTEGER NOT NULL, lobby_size INTEGER NOT NULL, start_at INTEGER NOT NULL, owner INTEGER NOT NULL, state TEXT NOT NULL, race INTEGER NOT NULL DEFAULT 0, score_limit INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)");
@@ -360,11 +363,11 @@ namespace OpenEsport.Accounts
 
 		/// <summary>La dernière partie jouée par le compte (null s'il n'en a joué aucune depuis la tenue de l'historique).</summary>
 		public MatchHistoryRow LastMatch(long accountId) => Run(c =>
-			Query(c, "SELECT at, mode, team_size, seconds, placement, players, kills, deaths, damage, won, delta, rating FROM match_history WHERE account_id = @a ORDER BY at DESC, rowid DESC LIMIT 1",
+			Query(c, "SELECT at, mode, team_size, seconds, placement, players, kills, deaths, damage, won, delta, rating, xp FROM match_history WHERE account_id = @a ORDER BY at DESC, rowid DESC LIMIT 1",
 				r => new MatchHistoryRow
 				{
 					At = r.GetInt64(0), Mode = r.GetString(1), TeamSize = r.GetInt32(2), Seconds = r.GetInt32(3), Placement = r.GetInt32(4), Players = r.GetInt32(5),
-					Kills = r.GetInt32(6), Deaths = r.GetInt32(7), Damage = r.GetInt64(8), Won = r.GetInt32(9) != 0, Delta = r.GetInt32(10), Rating = r.GetInt32(11)
+					Kills = r.GetInt32(6), Deaths = r.GetInt32(7), Damage = r.GetInt64(8), Won = r.GetInt32(9) != 0, Delta = r.GetInt32(10), Rating = r.GetInt32(11), Xp = r.GetInt64(12)
 				}, ("@a", accountId)).FirstOrDefault());
 
 		/// <summary>Classement général du compte : (score, rang, parties). Le rang est 0 tant que le joueur a moins de <see cref="MinGeneralMatches"/> parties.</summary>
@@ -445,7 +448,8 @@ namespace OpenEsport.Accounts
 						("@a", p.AccountId), ("@t", Now()), ("@m", key), ("@s", Math.Clamp(report.TeamSize, 1, 10)), ("@sec", Math.Max(0, p.Seconds)), ("@p", Math.Max(0, p.Placement)), ("@n", Math.Max(0, report.PlayerCount)),
 						("@k", Math.Max(0, p.Kills)), ("@d", Math.Max(0, p.Deaths)), ("@g", Math.Max(0, p.Damage)), ("@w", won ? 1 : 0), ("@dl", delta), ("@r", s.Rating));
 					// niveaux et succès, puis la carte jouée (légende ou personnage, dans ce mode)
-					ApplyProgress(c, p, key, report.Legends, won);
+					long xp = ApplyProgress(c, p, key, report.Legends, won);
+					Exec(c, "UPDATE match_history SET xp = @x WHERE rowid = (SELECT MAX(rowid) FROM match_history WHERE account_id = @a)", ("@x", xp), ("@a", p.AccountId));
 					string card = CardOf(c, p, report.Legends);
 					AddCardStats(c, p.AccountId, card, key, 1, won ? 1 : 0, Math.Max(0, p.Kills), Math.Max(0, p.Damage));
 					AddSubjectProgress(c, p.AccountId, card, ProgressionConfig.Track(key, report.Legends), won, Math.Max(0, p.Kills), Math.Max(0, p.Damage));

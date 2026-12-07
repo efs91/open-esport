@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Ammukset: {0}",
     "Chargeur : {0}": "Lipas: {0}",
     "Rechargement : {0} s": "Lataus: {0} s",
-    "Portée : {0} m": "Kantama: {0} m"
+    "Portée : {0} m": "Kantama: {0} m",
+    "Niveau général": "Kokonaistaso",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  vielä {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

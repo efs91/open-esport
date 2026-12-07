@@ -1054,7 +1054,7 @@ public partial class WeaponManager : Node3D
 			for (Node n = GetParent(); n != null && head == null; n = n.GetParent()) head = n as HeadMovement3D;
 			_recoil = new WeaponRecoil(head);
 		}
-		_recoil.Shot(_state?.ItemId, intervalMs);
+		_recoil.Shot(_state?.ItemId, intervalMs, _ads ? 1f : 0f);      // en visée ou à la hanche
 	}
 
 	public override void _Process(double delta)

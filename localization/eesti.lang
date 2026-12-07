@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Laskemoon: {0}",
     "Chargeur : {0}": "Salv: {0}",
     "Rechargement : {0} s": "Laadimine: {0} s",
-    "Portée : {0} m": "Ulatus: {0} m"
+    "Portée : {0} m": "Ulatus: {0} m",
+    "Niveau général": "Üldtase",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  veel {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

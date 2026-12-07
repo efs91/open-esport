@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Munīcija: {0}",
     "Chargeur : {0}": "Aptvere: {0}",
     "Rechargement : {0} s": "Pārlādēšana: {0} s",
-    "Portée : {0} m": "Darbības attālums: {0} m"
+    "Portée : {0} m": "Darbības attālums: {0} m",
+    "Niveau général": "Kopējais līmenis",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  vēl {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

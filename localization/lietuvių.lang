@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Šaudmenys: {0}",
     "Chargeur : {0}": "Dėtuvė: {0}",
     "Rechargement : {0} s": "Užtaisymas: {0} s",
-    "Portée : {0} m": "Nuotolis: {0} m"
+    "Portée : {0} m": "Nuotolis: {0} m",
+    "Niveau général": "Bendras lygis",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  dar {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

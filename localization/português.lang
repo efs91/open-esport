@@ -1332,5 +1332,9 @@
     "Munitions : {0}": "Munições: {0}",
     "Chargeur : {0}": "Carregador: {0}",
     "Rechargement : {0} s": "Recarga: {0} s",
-    "Portée : {0} m": "Alcance: {0} m"
+    "Portée : {0} m": "Alcance: {0} m",
+    "Niveau général": "Nível geral",
+    "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  faltam {2} XP",
+    "{0} XP": "{0} XP",
+    "+{0} XP": "+{0} XP"
 }

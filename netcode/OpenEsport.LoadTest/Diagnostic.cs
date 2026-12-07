@@ -118,7 +118,7 @@ namespace OpenEsport.LoadTest
 						throw new InvalidOperationException($"Erreur de réception : {receiveError.Message}", receiveError);
 					double now = clock.Elapsed.TotalSeconds;
 					if (client.State == NetState.Failed || disconnected != null)
-						throw new InvalidOperationException($"Connexion terminée : {disconnected ?? client.FailReason}");
+						throw new InvalidOperationException($"Connexion terminée : {(string.IsNullOrEmpty(client.FailReason) ? disconnected : client.FailReason)}");
 					if (client.State == NetState.Playing && client.MatchKnown && client.Match.Phase == MatchPhase.Over)
 						throw new InvalidOperationException("La partie s'est terminée avant la fin du scénario.");
 					if (runStart >= 0 && now - runStart >= seconds) break;

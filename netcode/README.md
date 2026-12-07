@@ -124,6 +124,8 @@ Sur le PC d'observation, lancer le jeu avec la variable d'environnement `OE_MOTI
 
 L'export Windows du jeu exclut `netcode/*`. Avant l'envoi sur itch.io, contrôler le ZIP final depuis la racine avec `./tools/check-itch-archive.ps1 chemin/du/jeu.zip`. Le script échoue si le ZIP atteint 1 000 000 000 octets ou contient l'exécutable ou les assemblies du client de test.
 
+Pour distinguer un retard de simulation d'un retard d'envoi, ajouter `--timing-trace server-timing.csv` à l'instance de test. La trace contient le début prévu du tick, son début réel, la fin du traitement des événements réseau et l'instant précédant les appels d'envoi des snapshots. Les temps sont exprimés en millisecondes depuis l'époque Unix pour les rapprocher d'une capture `tcpdump -tt` prise lors du même duel. La capture démarre avec la première connexion et s'écrit à la fin de la première partie, à l'arrêt du serveur ou une fois le tampon rempli (180 secondes de ticks).
+
 **Le serveur décide.** Il simule tous les joueurs à 60 Hz avec le même code de déplacement que le client (`PlayerMovement`). Positions, tirs, dégâts, butin, inventaires et équipes sont à lui.
 
 **Le client prédit.** Il applique ses propres commandes tout de suite, puis compare avec l'état renvoyé par le serveur (`GameClient.Reconcile`) : il repart de l'état du serveur et rejoue les commandes que celui-ci n'a pas encore vues. Comme le code et les commandes (arrondies au format du réseau) sont identiques, la correction est nulle en régime normal : 0 divergence mesurée avec 100 joueurs qui courent, et environ 0,1 par minute et par joueur avec des combats intenses.

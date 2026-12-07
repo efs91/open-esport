@@ -22,6 +22,7 @@ namespace OpenEsport.Server
 		/// <summary>Si &gt; 0, les joueurs apparaissent tous dans ce rayon autour du centre de la carte (scénario de test « chute au même endroit »).</summary>
 		public float SpawnClusterRadius;
 		public int StatsIntervalSeconds = 5;
+		public string TimingTracePath;
 		/// <summary>Partie avec légendes : chaque joueur joue la légende qu'il a choisie (capacités tactique et ultime). Sans : son personnage, sans capacité.</summary>
 		public bool Legends;
 		/// <summary>Parties avec légendes : durée maximale (s) du choix des légendes, entre la salle d'attente et le départ (fini plus tôt quand tous les humains ont choisi).</summary>
@@ -199,6 +200,7 @@ namespace OpenEsport.Server
 
 		public void Run(CancellationToken ct)
 		{
+			using var timing = string.IsNullOrWhiteSpace(_opt.TimingTracePath) ? null : new ServerTimingTrace(_opt.TimingTracePath, _m.TickRate, Log);
 			if (!_net.Start(_opt.Port))
 				throw new InvalidOperationException($"Impossible d'ouvrir le port UDP {_opt.Port} (déjà utilisé ?)");
 			Started?.Invoke();
@@ -216,7 +218,7 @@ namespace OpenEsport.Server
 				while (start + (tickIndex + 1) * freq / _m.TickRate <= now && steps < 5)
 				{
 					tickIndex++;
-					try { RunTick(); }
+					try { RunTick(timing, start + tickIndex * freq / _m.TickRate); }
 					catch (Exception e) { Log("ERREUR dans le tick " + _tick + " : " + e); } // une exception ne doit jamais arrêter le serveur
 					steps++;
 				}
@@ -231,7 +233,7 @@ namespace OpenEsport.Server
 			_net.Stop();
 		}
 
-		private void RunTick()
+		private void RunTick(ServerTimingTrace timing, long scheduled)
 		{
 			long t0 = Stopwatch.GetTimestamp();
 			MarkCpuWait();
@@ -298,6 +300,7 @@ namespace OpenEsport.Server
 
 			long tSnap = Stopwatch.GetTimestamp();
 			long tEnd = tSnap;
+			timing?.Record(_tick, Phase, _humans.Count, scheduled, t0, tNet, tBuilt, tEnd);
 			double ms = (tEnd - t0) * 1000.0 / Stopwatch.Frequency;
 			_metrics.Record(ms);
 			if (ms > 25.0)

@@ -122,6 +122,7 @@ namespace OpenEsport.Server
 				int target = slot == 1 ? 0 : (slot == 2 ? 1 : -1);
 				if (p.Inventory.SelectSlot(target))
 				{
+					p.QueuedShot = false;
 					p.Reloading = false;
 					p.UseId = 0;
 					p.ShotCooldown = MathF.Max(p.ShotCooldown, 0.35f);
@@ -147,7 +148,11 @@ namespace OpenEsport.Server
 			if (weapon != null)
 			{
 				var def = WeaponDefs.Get(weapon.WeaponId);
-				bool wantShoot = def.Automatic ? fire : (fire && !p.PrevFire);
+				// arme semi-automatique : un clic un peu en avance sur la cadence (entrées arrivées groupées) n'est pas perdu, il part dès que l'arme est prête
+				// (le jeu a déjà joué le son et l'animation du tir)
+				if (!def.Automatic && fire && !p.PrevFire && p.ShotCooldown > 0f && p.ShotCooldown <= SemiClickBuffer) p.QueuedShot = true;
+				if (p.Reloading) p.QueuedShot = false;
+				bool wantShoot = def.Automatic ? fire : ((fire && !p.PrevFire) || p.QueuedShot);
 				// chargeur vide et détente tenue (même sans nouvel appui, arme semi-automatique comprise) : rechargement automatique
 				if (fire && !wantShoot && !p.Reloading && !def.Melee && def.MagazineSize > 0 && weapon.Magazine <= 0) StartReload(p);
 				if (!fire) p.HeldShots = 0;
@@ -156,6 +161,7 @@ namespace OpenEsport.Server
 				if (wantShoot && !p.Reloading && p.ShotCooldown <= 0f)
 				{
 					if (p.HeldShots++ == 0) p.HeldShotSeconds = 0f;
+					p.QueuedShot = false;
 					Shoot(p, weapon, def, inp);
 				}
 			}
@@ -173,6 +179,8 @@ namespace OpenEsport.Server
 		}
 
 		private static readonly WeaponSlot _fistSlot = new WeaponSlot();
+		/// <summary>Avance tolérée sur la cadence pour un clic d'arme semi-automatique (secondes) : le tir attend la fin de la cadence au lieu d'être perdu.</summary>
+		private const float SemiClickBuffer = 0.25f;
 
 		// ------------------------------------------------------------------ armes
 

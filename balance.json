@@ -186,8 +186,8 @@
   "weapon.peacemaker.pellets": 8,
   // Durée du rechargement (peacemaker). [s] (défaut : 4.8)
   "weapon.peacemaker.reloadSeconds": 4.8,
-  // Dégâts par balle (fists). [PV] (défaut : 12)
-  "weapon.fists.damage": 12,
+  // Dégâts par balle (fists). [PV] (défaut : 30)
+  "weapon.fists.damage": 30,
   // Cadence de tir (fists). [coups/min] (défaut : 140)
   "weapon.fists.roundsPerMinute": 140,
   // Portée (fists). [m] (défaut : 1.8)

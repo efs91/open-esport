@@ -57,7 +57,7 @@ namespace OpenEsport.Core
 	public static class WeaponDefs
 	{
 		/// <summary>Les poings : ce que le joueur utilise quand il n'a aucune arme en main (coup au corps à corps, rafale tant qu'on tient le clic).</summary>
-		public static readonly WeaponDef Fists = new WeaponDef { Id = 0, Damage = 12, RoundsPerMinute = 140, Melee = true, Range = 1.8f, Automatic = true };
+		public static readonly WeaponDef Fists = new WeaponDef { Id = 0, Damage = 30, RoundsPerMinute = 140, Melee = true, Range = 1.8f, Automatic = true };
 
 		private static readonly WeaponDef[] _byId = new WeaponDef[256];
 

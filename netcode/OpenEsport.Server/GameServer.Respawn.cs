@@ -162,14 +162,15 @@ namespace OpenEsport.Server
 		/// <summary>Le coéquipier revient à côté de la balise, sans rien (comme au départ de la partie).</summary>
 		private void BringBack(ServerPlayer t, Vec3 beacon, int k)
 		{
+			// il revient du ciel comme au départ : en chute libre, de la hauteur de l'avion, au-dessus de la balise
 			float a = 0.8f + k * 1.9f;
-			var pos = new Vec3(beacon.X + MathF.Cos(a) * 2.6f, beacon.Y + 1f, beacon.Z + MathF.Sin(a) * 2.6f);
+			var pos = new Vec3(beacon.X + MathF.Cos(a) * 2.6f, _data.MaxHeight + Sim.PlaneHeightAboveMap, beacon.Z + MathF.Sin(a) * 2.6f);
 			t.Alive = true; t.Downed = false; t.Health = 100f;
 			t.UseId = 0; t.Reloading = false; t.ReviveTarget = null; t.LastAttacker = null;
 			t.OutTick = 0; t.Placement = 0; t.KilledBy = 0xFFFF; t.Watch = 0xFFFF; t.BeaconIndex = -1;
 			t.Inventory = new InventoryState();
 			t.Shield = Consumables.ShieldMaxOf(t.Inventory.ShieldTier);
-			t.State = PlayerMovement.Spawn(pos, _world);
+			t.State = new PlayerState { Pos = pos, Stance = Stance.Diving, OnGround = false, Vel = new Vec3(0f, -6f, 0f) };
 			t.ShotCooldown = 0f;
 			NewLife(t, false);
 			SendInventory(t);

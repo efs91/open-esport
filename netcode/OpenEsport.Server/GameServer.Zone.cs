@@ -15,12 +15,47 @@ namespace OpenEsport.Server
 
 		private ZoneRunner _zone;
 		private float _zoneSendTimer;
+		private int _chestResetStage;
+
+		/// <summary>Zones 3 et 5 : les coffres ouverts se referment et seront de nouveau garnis à l'ouverture ; ce qui restait dedans tombe au sol devant le coffre.</summary>
+		private void ResetChests()
+		{
+			int n = 0;
+			var fallen = new List<(LootItem Item, Vec3 Pos)>();
+			for (int i = 0; i < _lootHigh; i++)
+			{
+				if (!_loot[i].Active || _loot[i].Item.ItemId != ItemIds.Chest || _loot[i].Item.Count == 0) continue;
+				var c = _loot[i].Pos;
+				int sp = _loot[i].SpawnPlusOne;
+				float yaw = sp > 0 ? _data.LootSpawns[sp - 1].Yaw : 0f;
+				int k = 0;
+				for (int j = 0; j < _lootHigh; j++)
+				{
+					if (j == i || !_loot[j].Active || _loot[j].Item.ItemId == ItemIds.Chest) continue;
+					var d = _loot[j].Pos;
+					if (MathF.Abs(d.Y - c.Y) > 1.2f || (d.X - c.X) * (d.X - c.X) + (d.Z - c.Z) * (d.Z - c.Z) > 0.9f * 0.9f) continue;
+					// devant le coffre (hors de sa boîte pleine), côte à côte, posé sur le sol
+					var o = WorldData.ChestOffset(new Vec3(-0.6f + 0.4f * (k % 4), 0f, 0.95f + 0.4f * (k / 4)), yaw);
+					float x = c.X + o.X, z = c.Z + o.Z;
+					fallen.Add((_loot[j].Item, new Vec3(x, LootGroundY(x, z, c.Y), z)));
+					k++;
+					_loot[j].Active = false;
+					_freeLoot.Push(j);
+				}
+				var item = _loot[i].Item; item.Count = 0; _loot[i].Item = item;
+				n++;
+			}
+			foreach (var (it, pos) in fallen) AddLoot(it, pos);
+			_lootDirty = true;
+			Log($"Zone {_zone.Stage} : {n} coffre(s) refermé(s) et regarni(s), {fallen.Count} objet(s) tombé(s) au sol");
+		}
 
 		public ZoneRunner Zone => _zone;
 
 		private void StartZone()
 		{
 			var cfg = _opt.Zones ?? ZonePresets.Apex();
+			_chestResetStage = 0;
 			_zone = new ZoneRunner(cfg, _data.MinX, _data.MaxX, _data.MinZ, _data.MaxZ, _rng.Next(), _m.TickRate);
 			// carte avec des zones praticables : chaque cercle se centre près de l'une d'elles (pas sur une falaise ni au-dessus d'un ravin)
 			var areas = new List<MapPoint>(_data.PointsOf(MapPointKind.PlayArea));
@@ -88,6 +123,7 @@ namespace OpenEsport.Server
 			_zone.Update(dt);
 			_zoneSendTimer -= dt;
 			if (_zone.Changed || _zoneSendTimer <= 0f) { _zoneSendTimer = 1f; BroadcastZone(); }
+			if (_zone.Stage != _chestResetStage && (_zone.Stage == 3 || _zone.Stage == 5)) { _chestResetStage = _zone.Stage; ResetChests(); }
 			if (_zone.Phase == ZonePhase.None) return;
 
 			float tick = _opt.Zones?.TickSeconds ?? 1.5f;

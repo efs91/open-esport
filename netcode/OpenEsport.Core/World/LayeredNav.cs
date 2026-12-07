@@ -18,7 +18,11 @@ namespace OpenEsport.Core
 		public static INav For(WorldData data)
 		{
 			bool elevatedObjective = data.Points.Exists(p => (p.Kind == MapPointKind.FlagBase || p.Kind == MapPointKind.ControlPoint) && p.Pos.Y > data.HeightAt(p.Pos.X, p.Pos.Z) + 0.55f);
-			return data.Jumps.Count > 0 || data.Teleports.Count > 0 || elevatedObjective ? new LayeredNav(data) : new NavGrid(data);
+			if (data.Jumps.Count > 0 || data.Teleports.Count > 0 || elevatedObjective) return new LayeredNav(data);
+			var grid = new NavGrid(data);
+			// grande carte (battle royale) : la carte des routes pour les longs trajets (contourner les montagnes)
+			bool large = data.MaxX - data.MinX > 300f || data.MaxZ - data.MinZ > 300f;
+			return large ? new RoadNav(grid, data, grid.Walkable) : grid;
 		}
 	}
 

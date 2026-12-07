@@ -122,6 +122,8 @@ namespace OpenEsport.Server
 		public float ReviveLeft;
 		/// <summary>Balise de réanimation dont il se sert (-1 aucune) et temps restant.</summary>
 		public int BeaconIndex = -1;
+		/// <summary>Clic d'arme semi-automatique arrivé juste avant la fin de la cadence : il partira dès que possible.</summary>
+		public bool QueuedShot;
 		/// <summary>Vesper : chemin parcouru depuis la pose du début de faille.</summary>
 		public readonly System.Collections.Generic.List<Vec3> RiftTrail = new();
 		public float BeaconLeft;

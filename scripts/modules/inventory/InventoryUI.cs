@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using Openesport.Utils;
 
 namespace Openesport.Inventory
@@ -531,7 +532,7 @@ namespace Openesport.Inventory
 			_panelContent.AddChild(header);
 			header.AddChild(MakeLabel(I18n.T("Inventaire"), Colors.White, 16));
 			string backpack = Inventory.BackpackLevel > 1 ? I18n.T("Sac à dos niv. {0} ({1})", Inventory.BackpackLevel, ItemTierStyle.NameOf(ItemTierStyle.TierOfBackpackLevel(Inventory.BackpackLevel))) : I18n.T("Sans sac à dos");
-			var bagInfo = MakeLabel($"{backpack} — {Inventory.Items.Count} / {Inventory.Capacity}",
+			var bagInfo = MakeLabel($"{backpack} — {Inventory.BagUsed} / {Inventory.Capacity}",
 				Inventory.BackpackLevel > 1 ? ItemTierStyle.ColorOf(ItemTierStyle.TierOfBackpackLevel(Inventory.BackpackLevel)) : DimTextColor, 12);
 			bagInfo.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 			bagInfo.HorizontalAlignment = HorizontalAlignment.Right;
@@ -606,15 +607,43 @@ namespace Openesport.Inventory
 			}
 			gearRow.AddChild(bagButton);
 
-			// --- sac à dos : une grille de petites cases ---
+			// --- sac à dos : une grille de petites cases ; les premières piles de grenades vont dans leurs cases à part, plus bas ---
+			var bagIndices = new List<int>();
+			var grenadeIndices = new List<int>();
+			for (int i = 0; i < Inventory.Items.Count; i++)
+			{
+				if (PlayerInventory.IsGrenade(Inventory.Items[i]) && grenadeIndices.Count < PlayerInventory.GrenadeSlots) grenadeIndices.Add(i);
+				else bagIndices.Add(i);
+			}
 			var grid = new GridContainer { Columns = Mathf.Max(1, Inventory.Capacity / 2) };
 			grid.AddThemeConstantOverride("h_separation", 4);
 			grid.AddThemeConstantOverride("v_separation", 4);
 			_panelContent.AddChild(grid);
 			for (int i = 0; i < Inventory.Capacity; i++)
+				grid.AddChild(BagSlot(i < bagIndices.Count ? bagIndices[i] : -1, Cell));
+
+			// --- cases à part pour les grenades, sous le sac ---
+			var grenadeRow = new HBoxContainer();
+			grenadeRow.AddThemeConstantOverride("separation", 4);
+			var spacer = new Control { CustomMinimumSize = new Vector2(0, 6) };
+			_panelContent.AddChild(spacer);
+			grenadeRow.AddChild(MakeLabel(I18n.T("Grenades"), DimTextColor, 12));
+			_panelContent.AddChild(grenadeRow);
+			for (int i = 0; i < PlayerInventory.GrenadeSlots; i++)
 			{
-				int index = i;
-				var stack = i < Inventory.Items.Count ? Inventory.Items[i] : null;
+				var cell = BagSlot(i < grenadeIndices.Count ? grenadeIndices[i] : -1, Cell);
+				cell.AddThemeStyleboxOverride("normal", MakeBox(SlotColor, AccentColor.Darkened(0.45f)));
+				grenadeRow.AddChild(cell);
+			}
+
+			// aide : en petit, sur la largeur du panneau
+			HelpLine(Cell);
+		}
+
+		/// <summary>Une case du sac (ou de grenade) montrant l'objet <paramref name="index"/> du sac, −1 = case vide.</summary>
+		private DragButton BagSlot(int index, float Cell)
+		{
+				var stack = index >= 0 && index < Inventory.Items.Count ? Inventory.Items[index] : null;
 				var def = stack?.Definition;
 				bool stacked = def != null && (def.Type == ItemType.Ammo || def.Type == ItemType.Consumable || def.Type == ItemType.Grenade);
 				string tip = def == null ? "" : stacked ? $"{def.DisplayName}  x{stack.Count}" : def.DisplayName;
@@ -628,10 +657,11 @@ namespace Openesport.Inventory
 				slotButton.Disabled = false;
 				slotButton.Accepts = d => d["src"].AsString() == "optic";
 				slotButton.Dropped = d => Inventory.UnequipOptic(d["index"].AsInt32());
-				grid.AddChild(slotButton);
-			}
+				return slotButton;
+		}
 
-			// aide : en petit, sur la largeur du panneau
+		private void HelpLine(float Cell)
+		{
 			var help = MakeLabel(
 				I18n.T("Clic gauche : équiper un viseur, prendre une arme, utiliser un soin  —  Clic droit : jeter  —  Glisser-déposer : un viseur sur une arme pour l'équiper, un objet hors du panneau pour le jeter  —  {0} : fermer", GameSettings.KeyOf(InputManager.Actions.INVENTORY)),
 				DimTextColor, 11);

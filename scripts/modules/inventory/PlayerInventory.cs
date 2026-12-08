@@ -44,6 +44,13 @@ namespace Openesport.Inventory
 
 		public int Capacity => ItemDatabase.SlotsForBackpackLevel(BackpackLevel);
 
+		/// <summary>Cases à part, réservées aux grenades (dessinées sous le sac).</summary>
+		public const int GrenadeSlots = OpenEsport.Core.InventoryState.GrenadeSlots;
+		public static bool IsGrenade(ItemStack s) => s?.Definition?.Type == ItemType.Grenade;
+		public int GrenadeStacks { get { int n = 0; foreach (var s in Items) if (IsGrenade(s)) n++; return n; } }
+		/// <summary>Cases du sac occupées (sans les grenades rangées dans leurs cases spéciales).</summary>
+		public int BagUsed => Items.Count - Mathf.Min(GrenadeStacks, GrenadeSlots);
+
 		/// <summary>Objet au sol actuellement visé (null si aucun).</summary>
 		public GroundItem Target { get; private set; }
 
@@ -271,7 +278,7 @@ namespace Openesport.Inventory
 			if (weapon?.OpticId == null)
 				return;
 
-			if (Items.Count >= Capacity)
+			if (BagUsed >= Capacity)
 			{
 				Message?.Invoke(I18n.T("Sac à dos plein"));
 				return;
@@ -339,7 +346,7 @@ namespace Openesport.Inventory
 			string bag = ItemDatabase.BackpackIdForLevel(BackpackLevel);
 			BackpackLevel = 1;
 			if (bag != null) DropToGround(bag, null);
-			for (int i = Items.Count - 1; i >= 0 && Items.Count > Capacity; i--)
+			for (int i = Items.Count - 1; i >= 0 && BagUsed > Capacity; i--)
 			{
 				if (Items[i].Id == "bomb") continue;
 				var s = Items[i];
@@ -419,7 +426,7 @@ namespace Openesport.Inventory
 				amount -= add;
 			}
 
-			while (amount > 0 && Items.Count < Capacity)
+			while (amount > 0 && (BagUsed < Capacity || (def.Type == ItemType.Grenade && GrenadeStacks < GrenadeSlots)))
 			{
 				int add = Mathf.Min(def.StackSize, amount);
 				Items.Add(new ItemStack { Id = def.Id, Count = add });
@@ -546,7 +553,7 @@ namespace Openesport.Inventory
 				return true;
 			}
 
-			if (Items.Count >= Capacity)
+			if (BagUsed >= Capacity)
 			{
 				Message?.Invoke(I18n.T("Sac à dos plein"));
 				return false;

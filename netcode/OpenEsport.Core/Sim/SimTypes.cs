@@ -50,6 +50,15 @@ namespace OpenEsport.Core
 		public static float SlideFlatDeceleration => GameBalance.SlideFlatDeceleration;
 		public static float SlideDownAcceleration => GameBalance.SlideDownAcceleration;
 		public static float SlideUpDeceleration => GameBalance.SlideUpDeceleration;
+		public static float SlideExitBonus => GameBalance.SlideExitBonus;
+		public static float MomentumFriction => GameBalance.MomentumFriction;
+		public static float MomentumAirControl => GameBalance.MomentumAirControl;
+		public static float WallWindow => GameBalance.WallWindow;
+		public static float WallKeep => GameBalance.WallKeep;
+		public static float WallPush => GameBalance.WallPush;
+		public static float WallJumpSpeed => GameBalance.WallJumpSpeed;
+		public static float WallClimbTime => GameBalance.WallClimbTime;
+		public static float WallClimbSpeed => GameBalance.WallClimbSpeed;
 
 		/// <summary>Durée (s) de la poussée du début d'une glissade, pendant laquelle la vitesse augmente.</summary>
 		public const float SlideBoostTime = 0.35f;
@@ -181,6 +190,11 @@ namespace OpenEsport.Core
 		public bool OnGround;
 		public Stance Stance;
 		public float SlideSpeed, SlideDirX, SlideDirZ, SlideCooldown, SlideTime;
+		/// <summary>Élan gardé (sortie de glissade, saut en glissade, rebond sur un mur) : pas de freinage brutal au sol ni de frein en l'air, jusqu'à retomber à la vitesse de course.</summary>
+		public bool Carry;
+		/// <summary>Mur touché en l'air : temps restant pour rebondir, normale du mur (x, z) ; rebond déjà fait depuis le dernier appui au sol ; temps de montée le long d'un mur restant.</summary>
+		public float WallT, WallNX, WallNZ, WallClimbLeft;
+		public bool WallUsed;
 		public ushort PrevButtons;
 		/// <summary>Câble tenu (indice + 1, 0 = aucun), position le long du câble, vitesse, sens (+1 vers la fin, −1 vers le début), délai avant de pouvoir reprendre un câble.</summary>
 		public ushort Zip;
@@ -233,6 +247,11 @@ namespace OpenEsport.Core
 			w.WriteFloat(SlideDirZ);
 			w.WriteFloat(SlideCooldown);
 			w.WriteFloat(SlideTime);
+			w.WriteBool(Carry);
+			w.WriteBool(WallUsed);
+			w.WriteFloat(WallClimbLeft);
+			w.WriteBool(WallT > 0f);
+			if (WallT > 0f) { w.WriteFloat(WallT); w.WriteFloat(WallNX); w.WriteFloat(WallNZ); }
 			w.WriteUInt16(PrevButtons);
 			w.WriteBits(Zip, 12);
 			if (Zip != 0) { w.WriteFloat(ZipDist); w.WriteFloat(ZipSpeed); w.WriteBool(ZipDir > 0); }
@@ -267,6 +286,10 @@ namespace OpenEsport.Core
 			s.SlideDirZ = r.ReadFloat();
 			s.SlideCooldown = r.ReadFloat();
 			s.SlideTime = r.ReadFloat();
+			s.Carry = r.ReadBool();
+			s.WallUsed = r.ReadBool();
+			s.WallClimbLeft = r.ReadFloat();
+			if (r.ReadBool()) { s.WallT = r.ReadFloat(); s.WallNX = r.ReadFloat(); s.WallNZ = r.ReadFloat(); }
 			s.PrevButtons = r.ReadUInt16();
 			s.Zip = (ushort)r.ReadBits(12);
 			if (s.Zip != 0) { s.ZipDist = r.ReadFloat(); s.ZipSpeed = r.ReadFloat(); s.ZipDir = (sbyte)(r.ReadBool() ? 1 : -1); }

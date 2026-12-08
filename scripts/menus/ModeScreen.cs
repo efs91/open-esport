@@ -41,6 +41,7 @@ namespace Openesport.Menus
 
 			var root = new Control { Theme = MenuStyle.SharedTheme };
 			root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			MenuStyle.FitToScreen(root);      // tout tient à l'écran, quelle que soit la résolution
 			AddChild(root);
 			root.AddChild(MenuStyle.Backdrop());
 			// la carte est centrée et réduite à la main (FitToWindow) : un CenterContainer la replacerait sans tenir compte de la réduction

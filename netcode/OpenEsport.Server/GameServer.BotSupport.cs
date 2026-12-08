@@ -106,7 +106,7 @@ namespace OpenEsport.Server
 			int healStock = HealStock(inv, false), shieldStock = HealStock(inv, true);
 			bool lowHeal = armed && healStock < BotHealReserve, lowShield = armed && inv.ShieldTier >= 0 && shieldStock < BotHealReserve;      // une fois armé
 			int reserved = (healStock == 0 ? 1 : 0) + (inv.ShieldTier >= 0 && shieldStock == 0 ? 1 : 0);
-			int freeSlots = inv.Capacity - inv.Items.Count - reserved;
+			int freeSlots = inv.Capacity - inv.BagUsed - reserved;
 			if (lowHeal || lowShield) radius = MathF.Max(radius, 20f);
 			if (needHeal) radius = MathF.Max(radius, 50f);
 			else if (armed && p.Legend == (byte)LegendId.Solace) radius = MathF.Max(radius, 25f);      // la médecin fait des réserves pour l'équipe
@@ -131,11 +131,11 @@ namespace OpenEsport.Server
 					case ItemKind.Weapon: wanted = (!ready || distance <= 12f) && BotWeaponReplacement(p, item) >= 0; weight = armed ? 1f : 0.4f; break;
 					case ItemKind.Backpack: wanted = distance <= 12f && d.BackpackLevel > inv.BackpackLevel; break;
 					case ItemKind.Shield: wanted = distance <= 12f && item.Tier > inv.ShieldTier; break;
-					case ItemKind.Grenade: wanted = armed && distance <= 8f && freeSlots > 0 && inv.CountOf(d.Id) < d.StackSize; break;
+					case ItemKind.Grenade: wanted = armed && distance <= 8f && (freeSlots > 0 || inv.GrenadeStacks < InventoryState.GrenadeSlots) && inv.CountOf(d.Id) < d.StackSize; break;
 					case ItemKind.Optic: wanted = armed && distance <= 8f && inv.Active != null && ItemDefs.Get(inv.Active.WeaponId).AcceptsOptic && inv.Active.OpticId == ItemIds.None; break;
 					case ItemKind.Consumable:
 					{
-						bool room = inv.Items.Count < inv.Capacity || inv.CountOf(d.Id) % d.StackSize != 0;
+						bool room = inv.BagUsed < inv.Capacity || inv.CountOf(d.Id) % d.StackSize != 0;
 						bool useful = Consumables.Useful(d.Id, p.Health, p.Shield, inv.ShieldTier);
 						var fx = Consumables.Of(d.Id);
 						bool restock = (fx.Heal > 0f && lowHeal) || (fx.Shield > 0f && lowShield);      // il complète sa réserve

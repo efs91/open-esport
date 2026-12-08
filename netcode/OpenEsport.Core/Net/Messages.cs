@@ -178,7 +178,7 @@ namespace OpenEsport.Core
 
 	public static class Protocol
 	{
-		public const ushort Version = 43;
+		public const ushort Version = 44;
 		/// <summary>Octets décrivant l'apparence d'un personnage (peau, morphologie, tenue) : le serveur les relaie sans les interpréter.</summary>
 		public const int AppearanceSize = 10;
 		public const string ConnectionKey = "open-esport-1";
@@ -270,7 +270,7 @@ namespace OpenEsport.Core
 
 	public static class Messages
 	{
-		public static void WriteJoin(BitWriter w, string name, byte[] appearance = null, string token = null, byte legend = 0)
+		public static void WriteJoin(BitWriter w, string name, byte[] appearance = null, string token = null, byte legend = 0, uint character = 0)
 		{
 			w.WriteByte((byte)MsgType.Join);
 			w.WriteUInt16(Protocol.Version);
@@ -278,6 +278,7 @@ namespace OpenEsport.Core
 			WriteAppearance(w,appearance);
 			w.WriteString(token ?? "", 64);      // jeton de session du compte (le serveur le fait vérifier par le service de comptes)
 			w.WriteByte(legend);                 // légende choisie (ignorée si la partie se joue sans légendes)
+			w.WriteUInt32(character);            // personnage joué (identifiant du compte, 0 : pas encore enregistré) : ses statistiques vont sur sa carte
 		}
 
 		public static void WriteSpectate(BitWriter w, string token)

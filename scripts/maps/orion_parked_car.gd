@@ -42,13 +42,30 @@ func build(profile: int, paint_index: int) -> void:
 		_box(Vector3(side * (half_width + 0.045), belt + 0.10, -0.57), Vector3(0.19, 0.12, 0.26), BODY_PAINTS[paint_index])
 	_box(Vector3(0, belt - 0.30, -half_length + 0.03), Vector3(0.77, 0.13, 0.1), Color("#232b2e"))
 	_box(Vector3(0, belt - 0.28, half_length - 0.03), Vector3(0.35, 0.11, 0.10), Color("#bfc3bd"))
+	# Collision qui suit la silhouette : la caisse (jusqu'à la ceinture) et l'habitacle en trapèze,
+	# pour ne plus buter sur du vide au-dessus du capot et du coffre.
 	var body := StaticBody3D.new()
-	body.position.y = roof * 0.5
-	var collider := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(half_width * 2.0, roof, half_length * 2.0)
-	collider.shape = shape
-	body.add_child(collider)
+	var lower := CollisionShape3D.new()
+	var lower_shape := BoxShape3D.new()
+	lower_shape.size = Vector3(half_width * 2.0, belt, half_length * 2.0)
+	lower.shape = lower_shape
+	lower.position.y = belt * 0.5
+	body.add_child(lower)
+	var cabin := CollisionShape3D.new()
+	var cabin_shape := ConvexPolygonShape3D.new()
+	var base_back := -1.42 if van else -0.98
+	var base_front := 1.38 if van else 1.09
+	var top_back := -1.28 if van else -0.60
+	var top_front := 0.60 if van else 0.57
+	var points := PackedVector3Array()
+	for side in [-1.0, 1.0]:
+		points.append(Vector3(side * half_width * 0.91, belt, base_back))
+		points.append(Vector3(side * half_width * 0.91, belt, base_front))
+		points.append(Vector3(side * half_width * 0.74, roof, top_back))
+		points.append(Vector3(side * half_width * 0.74, roof, top_front))
+	cabin_shape.points = points
+	cabin.shape = cabin_shape
+	body.add_child(cabin)
 	add_child(body)
 
 

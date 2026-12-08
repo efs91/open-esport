@@ -65,6 +65,14 @@ namespace OpenEsport.Core
 		public readonly List<ItemStack> Items = new List<ItemStack>();
 
 		public int Capacity => ItemDefs.CapacityForBackpack(BackpackLevel);
+		/// <summary>Cases à part, réservées aux grenades (dessinées sous le sac) : elles ne prennent pas de place dans le sac.</summary>
+		public const int GrenadeSlots = 3;
+		/// <summary>Piles de grenades portées (les <see cref="GrenadeSlots"/> premières occupent les cases spéciales, les autres le sac).</summary>
+		public int GrenadeStacks { get { int n = 0; foreach (var s in Items) if (ItemDefs.Get(s.Id)?.Kind == ItemKind.Grenade) n++; return n; } }
+		/// <summary>Cases du sac occupées (sans les grenades rangées dans leurs cases spéciales).</summary>
+		public int BagUsed => Items.Count - Math.Min(GrenadeStacks, GrenadeSlots);
+		/// <summary>Reste-t-il une case pour une nouvelle pile de cet objet (case de grenade libre ou place dans le sac) ?</summary>
+		public bool HasRoomFor(byte id) => BagUsed < Capacity || (ItemDefs.Get(id)?.Kind == ItemKind.Grenade && GrenadeStacks < GrenadeSlots);
 		public WeaponSlot Active => ActiveSlot >= 0 ? Weapons[ActiveSlot] : null;
 		public byte ActiveWeaponId => Active?.WeaponId ?? ItemIds.None;
 
@@ -139,7 +147,16 @@ namespace OpenEsport.Core
 						w.OpticId = item.ItemId;
 						return true;
 					}
-					if (Items.Count >= Capacity) return false;
+					// l'arme en main a déjà un autre viseur : le nouveau le remplace, l'ancien va dans le sac (ou tombe au sol si le sac est plein)
+					if (w != null && ItemDefs.Get(w.WeaponId).AcceptsOptic && w.OpticId != item.ItemId)
+					{
+						byte previous = w.OpticId;
+						w.OpticId = item.ItemId;
+						if (BagUsed < Capacity) { Items.Add(new ItemStack { Id = previous, Count = 1 }); SortItems(); }
+						else dropped.Add(LootItem.Of(previous));
+						return true;
+					}
+					if (BagUsed >= Capacity) return false;
 					Items.Add(new ItemStack { Id = item.ItemId, Count = 1 });
 					SortItems();
 					return true;
@@ -197,7 +214,7 @@ namespace OpenEsport.Core
 				Items[i] = st;
 				amount -= add;
 			}
-			while (amount > 0 && Items.Count < Capacity)
+			while (amount > 0 && HasRoomFor(def.Id))
 			{
 				int add = Math.Min(def.StackSize, amount);
 				Items.Add(new ItemStack { Id = def.Id, Count = add });
@@ -341,7 +358,7 @@ namespace OpenEsport.Core
 		public bool UnequipOptic(int slot)
 		{
 			if (slot < 0 || slot >= WeaponSlotCount || Weapons[slot] == null || Weapons[slot].OpticId == ItemIds.None) return false;
-			if (Items.Count >= Capacity) return false;
+			if (BagUsed >= Capacity) return false;
 			Items.Add(new ItemStack { Id = Weapons[slot].OpticId, Count = 1 });
 			Weapons[slot].OpticId = ItemIds.None;
 			SortItems();
@@ -357,13 +374,23 @@ namespace OpenEsport.Core
 			if (BackpackLevel <= 1) return false;
 			dropped.Add(LootItem.Of(BackpackItemFor(BackpackLevel)));
 			BackpackLevel = 1;
-			for (int i = Items.Count - 1; i >= 0 && Items.Count > Capacity; i--)
+			for (int i = Items.Count - 1; i >= 0 && BagUsed > Capacity; i--)
 			{
 				if (Items[i].Id == ItemIds.Bomb) continue;
+				// les grenades des cases spéciales restent ; seules celles rangées dans le sac peuvent tomber
+				if (ItemDefs.Get(Items[i].Id)?.Kind == ItemKind.Grenade && GrenadeIndex(i) < GrenadeSlots) continue;
 				dropped.Add(new LootItem { ItemId = Items[i].Id, Count = (ushort)Items[i].Count, Magazine = -1 });
 				Items.RemoveAt(i);
 			}
 			return true;
+		}
+
+		/// <summary>Rang de la pile <paramref name="index"/> parmi les piles de grenades (0 = première).</summary>
+		public int GrenadeIndex(int index)
+		{
+			int n = 0;
+			for (int i = 0; i < index && i < Items.Count; i++) if (ItemDefs.Get(Items[i].Id)?.Kind == ItemKind.Grenade) n++;
+			return n;
 		}
 
 		/// <summary>Vide l'inventaire (mort du joueur) et retourne tout ce qu'il contenait.</summary>

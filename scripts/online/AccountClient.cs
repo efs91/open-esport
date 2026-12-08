@@ -237,6 +237,13 @@ namespace Openesport.Online
 			_ = PushAsync(characters.ToArray(), selected);
 		}
 
+		/// <summary>Attend la fin d'un envoi des personnages en cours (avant de lancer une partie : le compte connaît alors le personnage choisi et son identifiant).</summary>
+		public static async Task WaitCharactersAsync()
+		{
+			if (!await PushLock.WaitAsync(TimeSpan.FromSeconds(5))) return;
+			PushLock.Release();
+		}
+
 		/// <summary>Envoie la liste (avec l'identifiant de chaque personnage déjà enregistré) ; le compte renvoie les identifiants, gardés pour la prochaine fois.</summary>
 		private static async Task PushAsync(SavedCharacter[] characters, int selected)
 		{

@@ -23,6 +23,7 @@ namespace Openesport.Menus
 			AddChild(MenuStyle.Backdrop());
 			var center = new CenterContainer { Theme = MenuStyle.SharedTheme };
 			center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			MenuStyle.FitToScreen(center);      // tout tient à l'écran, quelle que soit la résolution
 			AddChild(center);
 			var column = new VBoxContainer();
 			column.AddThemeConstantOverride("separation", 10);

@@ -88,7 +88,10 @@ namespace OpenEsport.Server
 			for (int i = _players.Count - 1; i >= 0; i--)
 			{
 				var p = _players[i];
+				// au sol, bien au-dessus du fond : la rive où sa carte tombera s'il chute
+				if (p.Alive && p.State.OnGround && !InAir(p) && p.State.Pos.Y > floor + 4f) { p.SafePos = p.State.Pos; p.HasSafePos = true; }
 				if (!p.Alive || InAir(p) || p.State.Pos.Y > floor) continue;
+				p.FellOff = true;
 				Log($"{p.Name} tombe dans un ravin ({p.State.Pos.X:F0}, {p.State.Pos.Y:F0}, {p.State.Pos.Z:F0})");
 				p.LastAttacker = null;
 				Eliminate(p, null, FallWeaponId);

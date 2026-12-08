@@ -28,6 +28,7 @@ namespace Openesport.Menus
 			AddChild(MenuStyle.Backdrop());
 			var center = new CenterContainer { Theme = MenuStyle.SharedTheme };
 			center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			MenuStyle.FitToScreen(center);      // tout tient à l'écran, quelle que soit la résolution
 			AddChild(center);
 			// compact : tout tient dans l'écran de référence (1152 × 648), boutons « Appliquer » et « Retour » compris ; au besoin, les réglages défilent
 			var column = new VBoxContainer();

@@ -188,6 +188,7 @@ namespace Openesport.Online
 			else
 			{
 				Client.Legend = MatchSettings.Legend;          // le serveur l'ignore si la partie se joue sans légendes
+				Client.CharacterId = (uint)Math.Clamp(CharacterLibrary.Selected?.Id ?? 0, 0, uint.MaxValue);      // ses statistiques vont sur la carte de ce personnage
 				Client.Connect(host, port, playerName, CharacterAppearance.Current.Pack(), AccountClient.Token);
 			}
 		}
@@ -272,7 +273,7 @@ namespace Openesport.Online
 		}
 
 		/// <summary>Durée de maintien de la touche d'interaction pour échanger son arme ou prendre un bouclier de niveau inférieur.</summary>
-		public const float SwapHoldSeconds = 2f;
+		public const float SwapHoldSeconds = 1f;
 		/// <summary>Durées de maintien pour réparer une vitre et pour la renforcer (celles de leurs sons).</summary>
 		public const float RepairSeconds = 3f, ReinforceSeconds = 5f;
 		private GroundItem _holdItem;

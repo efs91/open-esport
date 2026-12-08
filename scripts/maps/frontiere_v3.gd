@@ -530,6 +530,10 @@ func _dress_landscape() -> void:
 					_apply_foliage_cutout(prop)
 					_add_fir_crown(prop, FIR_HEIGHTS[fir_index])
 				_tree_collision(point, y, scale_factor, landscape)
+			else:
+				# les rochers dispersés n'avaient aucune collision : on les traversait
+				for mesh in prop.find_children("*", "MeshInstance3D", true, false):
+					(mesh as MeshInstance3D).create_trimesh_collision()
 	for route in TRACKS:
 		for point: Vector2 in [route[2] + Vector2(-13, 14), route[3] + Vector2(12, -16)]:
 			var dry := point.distance_to(Vector2(380, 350)) < 290.0
@@ -654,7 +658,7 @@ func _tree_collision(point: Vector2, height: float, size: float, parent: Node3D)
 	trunk.position = Vector3(point.x, height + 1.5 * size, point.y)
 	var collision := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()
-	shape.radius = 0.25 * size
+	shape.radius = 0.34 * size      # tronc des sapins : environ 0,4 m de rayon au pied (modèle à l'échelle 1)
 	shape.height = 3.0 * size
 	collision.shape = shape
 	trunk.add_child(collision)

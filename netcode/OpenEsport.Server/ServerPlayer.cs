@@ -63,6 +63,9 @@ namespace OpenEsport.Server
 		/// <summary>Emplacement de l'arme tenue avant de sortir une grenade (on la reprend après le lancer).</summary>
 		public int PreGrenadeSlot = -1;
 		public bool Reloading;
+		/// <summary>Dernier endroit où il se tenait au sol au-dessus des ravins : sa carte y tombe s'il meurt en tombant dans un ravin.</summary>
+		public Vec3 SafePos;
+		public bool HasSafePos, FellOff;
 		public float ReloadLeft;
 		/// <summary>Arme en cours de rechargement : si elle n'est plus en main à la fin, le rechargement est perdu.</summary>
 		public WeaponSlot ReloadWeapon;

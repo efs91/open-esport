@@ -28,6 +28,7 @@ namespace Openesport.Menus
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 			var root = new Control { Theme = MenuStyle.SharedTheme };
 			root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			MenuStyle.FitToScreen(root);      // tout tient à l'écran, quelle que soit la résolution
 			AddChild(root);
 
 			// le décor du menu principal : image de fond, voile sombre, logo et titre

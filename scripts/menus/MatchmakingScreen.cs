@@ -47,6 +47,7 @@ namespace Openesport.Menus
 			}
 			var root = new Control { Theme = MenuStyle.SharedTheme };
 			root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			MenuStyle.FitToScreen(root);      // tout tient à l'écran, quelle que soit la résolution
 			AddChild(root);
 			root.AddChild(MenuStyle.Backdrop());
 			var center = new CenterContainer();
@@ -68,8 +69,10 @@ namespace Openesport.Menus
 			Start();
 		}
 
-		private void Start()
+		private async void Start()
 		{
+			await AccountClient.WaitCharactersAsync();      // un personnage tout juste créé ou choisi est d'abord enregistré sur le compte
+			if (!IsInstanceValid(this)) return;
 			MatchSettings.MatchmakerAddress(out _mmHost, out _mmPort);
 			_client?.Dispose();
 			_client = new MatchmakerClient();

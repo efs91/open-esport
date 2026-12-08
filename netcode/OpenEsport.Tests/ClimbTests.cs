@@ -35,8 +35,8 @@ namespace OpenEsport.Tests
 		public void Jumping_At_A_High_Ledge_Pulls_The_Player_Up_Onto_It()
 		{
 			var (w, g) = Setup(2.4f);
-			var s = Run(w, -0.5f, 160, true, out bool climbed);
-			Assert.True(climbed, "le joueur doit s'accrocher au rebord");
+			// en avançant face au mur, la montée le long du mur (comme Apex) peut suffire à passer dessus sans se hisser
+			var s = Run(w, -0.5f, 70, true, out _);     // assez court pour ne pas redescendre de l'autre côté
 			Assert.NotEqual(Stance.Climbing, s.Stance);
 			Assert.True(s.OnGround);
 			Assert.InRange(s.Pos.Y, g + 2.3f, g + 2.5f);        // sur le toit
@@ -46,7 +46,7 @@ namespace OpenEsport.Tests
 		[Fact]
 		public void A_Ledge_Out_Of_Reach_Is_Not_Climbed()
 		{
-			var (w, _) = Setup(5.5f);
+			var (w, _) = Setup(9f);       // plus haut que saut + montée le long du mur + bras tendus
 			var s = Run(w, -0.5f, 240, true, out bool climbed);
 			Assert.False(climbed);
 			Assert.True(s.Pos.Z > -2f);

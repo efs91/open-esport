@@ -43,17 +43,20 @@ namespace OpenEsport.Server
 		/// <summary>Éliminé : sa carte tombe là où il meurt, avec celles qu'il portait.</summary>
 		private void DropCards(ServerPlayer victim)
 		{
+			// tombé dans un ravin : les cartes tombent sur la rive (là où il tenait encore debout), pas au fond où personne ne peut aller
+			var at = victim.FellOff && victim.HasSafePos ? victim.SafePos : victim.State.Pos;
+			victim.FellOff = false;
 			if (!RespawnRules || Phase != MatchPhase.Playing) return;
 			for (int i = 0; i < _cards.Count; i++)
 				if (_cards[i].Carrier == victim.Id)
 				{
 					var c = _cards[i];
 					c.Carrier = RespawnCard.Ground;
-					c.Pos = CardSpot(victim.State.Pos, i);
+					c.Pos = CardSpot(at, i);
 					_cards[i] = c;
 				}
 			_cards.RemoveAll(c => c.Owner == victim.Id);
-			_cards.Add(new RespawnCard { Owner = victim.Id, Team = victim.Team, Carrier = RespawnCard.Ground, Pos = CardSpot(victim.State.Pos, _cards.Count) });
+			_cards.Add(new RespawnCard { Owner = victim.Id, Team = victim.Team, Carrier = RespawnCard.Ground, Pos = CardSpot(at, _cards.Count) });
 			if (victim.BeaconIndex >= 0) victim.BeaconIndex = -1;
 			_respawnDirty = true;
 		}

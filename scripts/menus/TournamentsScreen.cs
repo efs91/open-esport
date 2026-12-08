@@ -44,6 +44,7 @@ namespace Openesport.Menus
 			AddChild(MenuStyle.Backdrop());
 			var margin = new MarginContainer { Theme = MenuStyle.SharedTheme };
 			margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			MenuStyle.FitToScreen(margin);      // tout tient à l'écran, quelle que soit la résolution
 			foreach (var side in new[] { "left", "right", "top", "bottom" }) margin.AddThemeConstantOverride("margin_" + side, 18);
 			AddChild(margin);
 			var page = new VBoxContainer();

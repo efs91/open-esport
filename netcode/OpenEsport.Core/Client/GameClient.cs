@@ -115,6 +115,8 @@ namespace OpenEsport.Core
 		public List<GadgetInfo> Gadgets { get; private set; } = new List<GadgetInfo>();
 		/// <summary>Légende choisie, envoyée à la connexion (le serveur l'ignore si la partie se joue sans légendes).</summary>
 		public byte Legend;
+		/// <summary>Personnage joué (identifiant sur le compte, 0 : inconnu) : envoyé en rejoignant la partie.</summary>
+		public uint CharacterId;
 		public List<RosterEntry> Roster { get; private set; } = new List<RosterEntry>();
 
 		/// <summary>Position à afficher pour le joueur local : prédiction + correction lissée.</summary>
@@ -254,7 +256,7 @@ namespace OpenEsport.Core
 			State = NetState.Joining;
 			_writer.Reset();
 			if (Spectating) Messages.WriteSpectate(_writer, _joinToken);
-			else Messages.WriteJoin(_writer, _joinName, _joinAppearance, _joinToken, Legend);
+			else Messages.WriteJoin(_writer, _joinName, _joinAppearance, _joinToken, Legend, CharacterId);
 			peer.Send(_writer.Buffer, 0, _writer.ByteLength, DeliveryMethod.ReliableOrdered);
 		}
 

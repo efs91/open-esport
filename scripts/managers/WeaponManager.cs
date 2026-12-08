@@ -81,6 +81,10 @@ public partial class WeaponManager : Node3D
 	/// <summary>Vitesse de transition du zoom en visée.</summary>
 	[Export]
 	public float ZoomSpeed = 24.0f;
+
+	/// <summary>Petit zoom en visée sans lunette grossissante (mire de l'arme, viseur 1x), comme Apex.</summary>
+	[Export]
+	public float AimZoom = 1.15f;
 	/// <summary>Vitesse de montée de l'arme en visée (par seconde) : plus grand = plus rapide. Indépendant du nombre d'images par seconde.</summary>
 	[Export]
 	public float AdsSpeed = 26.0f;
@@ -1111,8 +1115,13 @@ public partial class WeaponManager : Node3D
 			return;
 
 		float targetZoom = 1.0f;
-		if (_ads && _weapon != null && _opticPlaced && _state?.Optic != null)
-			targetZoom = Mathf.Max(1.0f, _state.Optic.Zoom);
+		if (_ads && _weapon != null)
+		{
+			// en visée : toujours un léger zoom, même à la mire ; la lunette grossissante prend le relais une fois en place
+			targetZoom = AimZoom;
+			if (_opticPlaced && _state?.Optic != null)
+				targetZoom = Mathf.Max(AimZoom, _state.Optic.Zoom);
+		}
 
 		_zoom = Mathf.Lerp(_zoom, targetZoom, 1.0f - Mathf.Exp(-ZoomSpeed * delta));
 		if (Mathf.Abs(_zoom - targetZoom) < 0.002f)

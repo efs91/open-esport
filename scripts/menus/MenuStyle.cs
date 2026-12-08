@@ -115,6 +115,51 @@ namespace Openesport.Menus
 			IconAlignment = HorizontalAlignment.Left, ExpandIcon = true
 		};
 
+		/// <summary>
+		/// Range tout l'écran dans la fenêtre, quelle que soit la résolution : si le contenu de <paramref name="root"/> (posé en plein écran
+		/// sur un CanvasLayer) demande plus de place que l'écran n'en offre, l'ensemble est réduit d'autant, sans rien couper.
+		/// Recalculé quand la fenêtre change de taille ou que le contenu change.
+		/// </summary>
+		public static void FitToScreen(Control root)
+		{
+			bool queued = false;
+			void Fit()
+			{
+				queued = false;
+				if (!GodotObject.IsInstanceValid(root) || !root.IsInsideTree()) return;
+				var screen = root.GetViewport().GetVisibleRect().Size;
+				if (screen.X < 1f || screen.Y < 1f) return;
+				var need = root is Container ? root.GetCombinedMinimumSize() : Vector2.Zero;
+				foreach (var child in root.GetChildren())
+					if (child is Control c && c.Visible && !c.TopLevel) need = need.Max(c.GetCombinedMinimumSize());
+				float scale = Mathf.Min(1f, Mathf.Min(screen.X / Mathf.Max(1f, need.X), screen.Y / Mathf.Max(1f, need.Y)));
+				scale = Mathf.Max(0.4f, scale);
+				var size = screen / scale;
+				if (Mathf.Abs(root.Scale.X - scale) < 0.005f && root.Size.DistanceTo(size) < 1f && root.Position == Vector2.Zero) return;
+				root.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+				root.Position = Vector2.Zero;
+				root.Scale = new Vector2(scale, scale);
+				root.Size = size;
+			}
+			void Queue()
+			{
+				if (queued) return;
+				queued = true;
+				Callable.From(Fit).CallDeferred();
+			}
+			void Watch(Node n)
+			{
+				if (n is Control c) c.MinimumSizeChanged += Queue;
+			}
+			foreach (var child in root.GetChildren()) Watch(child);
+			root.ChildEnteredTree += Watch;
+			root.MinimumSizeChanged += Queue;
+			Viewport viewport = null;
+			root.TreeEntered += () => { viewport = root.GetViewport(); viewport.SizeChanged += Queue; Queue(); };
+			root.TreeExiting += () => { if (viewport != null && GodotObject.IsInstanceValid(viewport)) viewport.SizeChanged -= Queue; };
+			if (root.IsInsideTree()) { viewport = root.GetViewport(); viewport.SizeChanged += Queue; Queue(); }
+		}
+
 		public static Control Backdrop()
 		{
 			var root = new Control { MouseFilter = Control.MouseFilterEnum.Stop };

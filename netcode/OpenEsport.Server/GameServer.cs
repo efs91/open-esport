@@ -462,6 +462,7 @@ namespace OpenEsport.Server
 			var appearance = Messages.ReadAppearance(_reader);
 			string token = _reader.ReadString();
 			byte legend = _reader.BitsRemaining >= 8 ? _reader.ReadByte() : (byte)0;
+			uint character = _reader.BitsRemaining >= 32 ? _reader.ReadUInt32() : 0u;      // personnage joué (anciens jeux : absent)
 			if (_reader.Overflow) return;
 			if (peer.Tag != null) return;                                   // déjà entré, ou vérification de son compte en cours
 			// partie commencée : seul un joueur qui revient (vérifié avec son compte) peut encore entrer
@@ -475,13 +476,13 @@ namespace OpenEsport.Server
 				if (string.IsNullOrEmpty(token)) { Reject(peer, "Compte requis : connecte-toi."); return; }
 				var pending = new object();
 				peer.Tag = pending;
-				_ = VerifyThenJoin(peer, pending, appearance, token, legend);
+				_ = VerifyThenJoin(peer, pending, appearance, token, legend, character);
 				return;
 			}
 			CompleteJoin(peer, name, appearance, 0, legend: legend);
 		}
 
-		private async System.Threading.Tasks.Task VerifyThenJoin(NetPeer peer, object pending, byte[] appearance, string token, byte legend)
+		private async System.Threading.Tasks.Task VerifyThenJoin(NetPeer peer, object pending, byte[] appearance, string token, byte legend, uint character = 0)
 		{
 			var (account, unreachable) = await _accounts.VerifyAsync(token);
 			_mainThreadActions.Enqueue(() =>
@@ -502,7 +503,7 @@ namespace OpenEsport.Server
 				foreach (var h in _humans) if (h.AccountId == account.AccountId) { Reject(peer, "Ce compte est déjà connecté."); return; }
 				CompleteJoin(peer, account.Login, appearance, account.AccountId, account.PartyId, account.PartySize, legend);
 				var joined = _humans.Find(h => h.AccountId == account.AccountId);
-				if (joined != null) { joined.Last = account.Last; joined.CharacterId = account.CharacterId; BroadcastRoster(); }
+				if (joined != null) { joined.Last = account.Last; joined.CharacterId = character > 0 ? character : account.CharacterId; /* personnage annoncé par le jeu (le service vérifie qu'il est à ce compte), sinon celui choisi sur le compte */ BroadcastRoster(); }
 			});
 		}
 

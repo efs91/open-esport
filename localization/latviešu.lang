@@ -1336,5 +1336,6 @@
     "Niveau général": "Kopējais līmenis",
     "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  vēl {2} XP",
     "{0} XP": "{0} XP",
-    "+{0} XP": "+{0} XP"
+    "+{0} XP": "+{0} XP",
+    "Grenades": "Granātas"
 }

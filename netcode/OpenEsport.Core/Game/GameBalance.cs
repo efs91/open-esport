@@ -36,6 +36,7 @@ namespace OpenEsport.Core
 		public static float BodyBalanceStrength { get; private set; }
 		public static float BaseSpeed, SprintMultiplier, CrouchMultiplier, Acceleration, Deceleration, Gravity, JumpSpeed;
 		public static float SlideStartMultiplier, SlideMaxMultiplier, SlideCooldown, SlideFlatDeceleration, SlideDownAcceleration, SlideUpDeceleration;
+		public static float SlideExitBonus, MomentumFriction, MomentumAirControl, WallWindow, WallKeep, WallPush, WallJumpSpeed, WallClimbTime, WallClimbSpeed;
 		public static float BulletSpeed, BulletGravity, HeadMultiplier, TorsoMultiplier, LimbMultiplier;
 		public static float ChestSecondWeaponChance, ChestAccessoryChance, ChestSupplyChance, ChestGrenadeChance, GroundGrenadeShare, ItemPointChance, ChestPointChance, QualityMajority, ExtraSupplyChance, ZoneRampPerTick, ZoneRampMax, ZoneFirstHit, ExtraAmmoChance, AmmoAmountMultiplier;
 		/// <summary>Poids de tirage des fournitures : bouclier, puis les 6 soins (HealSmall à BothBig).</summary>
@@ -62,10 +63,19 @@ namespace OpenEsport.Core
 			Define("movement.jumpSpeed", 10.0, "m/s", "Vitesse verticale au saut (hauteur = vitesse² / (2 x gravité)).");
 			Define("slide.startMultiplier", 1.45, "x", "Coup de vitesse au début d'une glissade, par rapport à la vitesse de course (même sur terrain plat).");
 			Define("slide.maxMultiplier", 2.0, "x", "Vitesse maximale d'une glissade, en multiple de la vitesse de sprint (en descente).");
-			Define("slide.cooldown", 1.0, "s", "Délai avant de pouvoir glisser de nouveau.");
+			Define("slide.cooldown", 2.0, "s", "Recharge du coup de vitesse de la glissade : on peut toujours glisser, mais sans le coup de vitesse avant ce délai.");
 			Define("slide.flatDeceleration", 6.0, "m/s²", "Perte de vitesse de la glissade sur terrain plat (plus petit = glisse plus longtemps).");
 			Define("slide.downAcceleration", 4.0, "m/s²", "Gain de vitesse de la glissade en descente (à pente maximale).");
 			Define("slide.upDeceleration", 16.0, "m/s²", "Perte de vitesse de la glissade en montée (à pente maximale).");
+			Define("slide.exitBonus", 0.0, "m/s", "Vitesse ajoutée en sortant d'une glissade (debout ou en sautant). 0 = comme Apex : on garde seulement l'élan acquis.");
+			Define("momentum.groundFriction", 7.0, "m/s²", "Élan au-delà de la course (sortie de glissade, rebond) : perte de vitesse au sol, jusqu'à retrouver la vitesse de course.");
+			Define("momentum.airControl", 4.0, "m/s²", "Élan en l'air (saut en glissade, rebond) : les touches infléchissent la trajectoire sans freiner ni dépasser la vitesse acquise.");
+			Define("wall.window", 0.2, "s", "Rebond sur un mur : temps après le contact pendant lequel un appui sur saut fait rebondir.");
+			Define("wall.keep", 0.9, "x", "Rebond sur un mur : part de la vitesse gardée.");
+			Define("wall.push", 4.5, "m/s", "Rebond sur un mur : poussée qui écarte du mur.");
+			Define("wall.jumpSpeed", 8.5, "m/s", "Rebond sur un mur : vitesse verticale donnée.");
+			Define("wall.climbTime", 0.6, "s", "Montée le long d'un mur (face au mur, en avançant) : durée maximale par saut.");
+			Define("wall.climbSpeed", 5.0, "m/s", "Montée le long d'un mur : vitesse de montée.");
 
 			// ---- balles (tir réel : temps de vol et chute)
 			Define("bullet.speed", 250.0, "m/s", "Vitesse des balles.");
@@ -218,6 +228,8 @@ namespace OpenEsport.Core
 			Acceleration = F("movement.acceleration"); Deceleration = F("movement.deceleration"); Gravity = F("movement.gravity"); JumpSpeed = F("movement.jumpSpeed");
 			SlideStartMultiplier = F("slide.startMultiplier"); SlideMaxMultiplier = F("slide.maxMultiplier"); SlideCooldown = F("slide.cooldown");
 			SlideFlatDeceleration = F("slide.flatDeceleration"); SlideDownAcceleration = F("slide.downAcceleration"); SlideUpDeceleration = F("slide.upDeceleration");
+			SlideExitBonus = F("slide.exitBonus"); MomentumFriction = F("momentum.groundFriction"); MomentumAirControl = F("momentum.airControl");
+			WallWindow = F("wall.window"); WallKeep = F("wall.keep"); WallPush = F("wall.push"); WallJumpSpeed = F("wall.jumpSpeed"); WallClimbTime = F("wall.climbTime"); WallClimbSpeed = F("wall.climbSpeed");
 			BulletSpeed = F("bullet.speed"); BulletGravity = F("bullet.gravity");
 			HeadMultiplier = F("hit.headMultiplier"); TorsoMultiplier = F("hit.torsoMultiplier"); LimbMultiplier = F("hit.limbMultiplier");
 			ChestSecondWeaponChance = F("loot.chestSecondWeaponChance"); ChestAccessoryChance = F("loot.chestAccessoryChance"); ChestSupplyChance = F("loot.chestSupplyChance"); ChestGrenadeChance = F("loot.chestGrenadeChance"); GroundGrenadeShare = F("loot.groundGrenadeShare");
@@ -301,6 +313,8 @@ namespace OpenEsport.Core
 		{
 			"movement" => "Déplacement",
 			"slide" => "Glissade",
+			"momentum" => "Élan (sortie de glissade, rebond)",
+			"wall" => "Murs (rebond, montée)",
 			"bullet" => "Balles",
 			"hit" => "Zones touchées",
 			"weapon" => "Armes",

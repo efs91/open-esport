@@ -491,6 +491,20 @@ namespace Openesport.Online
 				case ConvexPolygonShape3D cv:
 					points.AddRange(cv.Points);
 					break;
+				case ConcavePolygonShape3D cc when cc.GetFaces().Length > 36:
+				{
+					// maillage creux ou bosselé (rocher, carrosserie…) : une seule enveloppe convexe le gonflerait (on butait sur du vide),
+					// il est découpé en plusieurs volumes convexes qui suivent sa forme
+					var parts = Decompose(cc);
+					if (parts.Count > 1)
+					{
+						bool any = false;
+						foreach (var part in parts) any |= AddHull(cs, xf, new List<Vector3>(part), new List<Vector3>(), data);
+						return any;
+					}
+					points.AddRange(cc.GetFaces());
+					break;
+				}
 				case ConcavePolygonShape3D cc:
 				{
 					var f = cc.GetFaces();
@@ -505,6 +519,35 @@ namespace Openesport.Online
 				default:
 					return false;
 			}
+			return AddHull(cs, xf, points, normals, data);
+		}
+
+		private static readonly Dictionary<string, List<Vector3[]>> _decomposed = new();
+
+		/// <summary>Découpe un maillage de collision en volumes convexes (V-HACD de Godot) ; même maillage, même découpe (cache).</summary>
+		private static List<Vector3[]> Decompose(ConcavePolygonShape3D shape)
+		{
+			var faces = shape.GetFaces();
+			string key = $"{faces.Length}:{faces[0]}:{faces[faces.Length / 2]}:{faces[^1]}";
+			if (_decomposed.TryGetValue(key, out var cached)) return cached;
+			var result = new List<Vector3[]>();
+			var arrays = new Godot.Collections.Array();
+			arrays.Resize((int)Mesh.ArrayType.Max);
+			arrays[(int)Mesh.ArrayType.Vertex] = faces;
+			var mesh = new ArrayMesh();
+			mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+			var holder = new MeshInstance3D { Mesh = mesh };
+			holder.CreateMultipleConvexCollisions(new MeshConvexDecompositionSettings { MaxConvexHulls = 10, MaxConcavity = 0.03f, Resolution = 20000 });
+			foreach (var c in holder.FindChildren("*", "CollisionShape3D", true, false))
+				if (c is CollisionShape3D part && part.Shape is ConvexPolygonShape3D hull && hull.Points.Length >= 4) result.Add(hull.Points);
+			holder.Free();
+			_decomposed[key] = result;
+			return result;
+		}
+
+		/// <summary>Un volume (points dans le repère de la forme) devient une boîte alignée, ou une enveloppe convexe dans sa boîte s'il est tourné ou en pente.</summary>
+		private static bool AddHull(CollisionShape3D cs, Transform3D xf, List<Vector3> points, List<Vector3> normals, WorldData data)
+		{
 			if (points.Count == 0) return false;
 			var world = new List<Vector3>(points.Count);
 			foreach (var p in points) world.Add(xf * p);

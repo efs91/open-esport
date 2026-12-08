@@ -57,6 +57,7 @@ namespace Openesport.Menus
 			// toute la hauteur de l'écran, 1000 de large au plus : la liste prend la place qui reste et « Retour » est toujours visible, quelle que soit la fenêtre
 			var frame = new Control { Theme = MenuStyle.SharedTheme };
 			frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			MenuStyle.FitToScreen(frame);      // tout tient à l'écran, quelle que soit la résolution
 			AddChild(frame);
 			float width = Mathf.Min(1000f, GetViewport().GetVisibleRect().Size.X - 60f);
 			var panel = new PanelContainer { AnchorLeft = 0.5f, AnchorRight = 0.5f, AnchorTop = 0f, AnchorBottom = 1f, OffsetLeft = -width / 2f, OffsetRight = width / 2f, OffsetTop = 24f, OffsetBottom = -24f };

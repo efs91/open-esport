@@ -1336,5 +1336,6 @@
     "Niveau général": "Nivel general",
     "{0} / {1} XP  ·  encore {2} XP": "{0} / {1} XP  ·  faltan {2} XP",
     "{0} XP": "{0} XP",
-    "+{0} XP": "+{0} XP"
+    "+{0} XP": "+{0} XP",
+    "Grenades": "Granadas"
 }

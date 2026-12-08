@@ -54,10 +54,31 @@ namespace OpenEsport.Core
 			if (s.OnGround && s.Launched) { s.Launched = false; if (s.Stance != Stance.Sliding) s.SlideTime = -Sim.LandingSlideGrace; }
 			float f = inp.Forward / 127f, r = inp.Strafe / 127f;
 			// escalade : en l'air, saut maintenu et face à un rebord à portée de main
-			if (!s.OnGround && jumpHeld && f > 0.3f && s.ClimbCooldown <= 0f && TryClimb(ref s, world, sy, cy)) return;
+			if (!s.OnGround && (jumpHeld || s.WallT > 0f) && f > 0.3f && s.ClimbCooldown <= 0f && TryClimb(ref s, world, sy, cy)) return;
 			Vec3 wish = new Vec3(-sy, 0, -cy) * f + new Vec3(cy, 0, -sy) * r;
 			float wl = wish.Length();
 			if (wl > 1f) wish = wish / wl;
+
+			// ---- murs (comme Apex) : en l'air contre un mur, monter le long (face au mur en avançant), ou rebondir (saut juste au contact)
+			if (s.OnGround) { s.WallUsed = false; s.WallClimbLeft = Sim.WallClimbTime; s.WallT = 0f; }
+			else if (s.Stance != Stance.Sliding)
+			{
+				if (s.WallT > 0f) s.WallT = MathF.Max(0f, s.WallT - dt);
+				bool touching = FindWall(s.Pos, world, out float nx, out float nz);
+				if (touching) { s.WallT = Sim.WallWindow; s.WallNX = nx; s.WallNZ = nz; }
+				if (jumpPressed && s.WallT > 0f && !s.WallUsed)
+				{
+					WallJump(ref s, wish);
+				}
+				else if (touching && !s.WallUsed && f > 0.5f && s.WallClimbLeft > 0f && s.Vel.Y > -3f && (-sy * nx - cy * nz) < -0.6f)
+				{
+					// face au mur en avançant : on grimpe le long, peu de temps ; un rebord à portée fait se hisser dessus (plus haut)
+					s.WallClimbLeft = MathF.Max(0f, s.WallClimbLeft - dt);
+					s.Stance = Stance.Standing;
+					Integrate(ref s, Vec3.Zero, Sim.WallClimbSpeed, world, dt);
+					return;
+				}
+			}
 
 			Vec3 velH = new Vec3(s.Vel.X, 0, s.Vel.Z);
 			if (s.SlideCooldown > 0f) s.SlideCooldown = MathF.Max(0f, s.SlideCooldown - dt);
@@ -73,20 +94,26 @@ namespace OpenEsport.Core
 				{
 					EndSlide(ref s, crouchHeld);
 					sliding = false;
+					KeepMomentum(ref s, ref velH);
 				}
 			}
 			// accroupi en sprint, ou accroupi tout court quand on va déjà plus vite qu'au sprint (atterrissage du grappin, tremplin…)
-			else if (crouchHeld && s.OnGround && s.SlideCooldown <= 0f && (sprintHeld || velH.Length() > Sim.BaseSpeed * Sim.SprintMultiplier + 0.5f))
+			// (il faut aller presque à la vitesse du sprint : une glissade finie ne se relance pas toute seule en restant accroupi)
+			else if (crouchHeld && s.OnGround && velH.Length() > Sim.BaseSpeed * 1.25f && (sprintHeld || velH.Length() > Sim.BaseSpeed * Sim.SprintMultiplier + 0.5f))
 			{
 				Vec3 dir = wl > 0.1f ? wish.Normalized() : velH.Normalized();
 				float speed = velH.Length();
 				if (dir.LengthSquared() > 0f && speed > 1f)
 				{
 					s.Stance = Stance.Sliding;
-					// La moitié du gain multiplicatif est immédiate ; le reste arrive pendant la poussée.
+					// Coup de vitesse (s'il est rechargé) : la moitié du gain multiplicatif est immédiate ; le reste arrive pendant la poussée.
+					// Sinon (glissade enchaînée trop tôt, atterrissage accroupi) : on glisse avec la vitesse qu'on a.
 					// Même calcul dans la prédiction et sur le serveur, sans nouveau message réseau.
-					s.SlideSpeed = MathF.Min(speed * MathF.Sqrt(Sim.SlideStartMultiplier), Sim.SlideMaxSpeed);
-					s.SlideTime = 0f;
+					bool boost = s.SlideCooldown <= 0f;
+					s.SlideSpeed = MathF.Min(boost ? speed * MathF.Sqrt(Sim.SlideStartMultiplier) : speed, Sim.SlideMaxSpeed);
+					s.SlideTime = boost ? 0f : Sim.SlideBoostTime;
+					if (boost) s.SlideCooldown = Sim.SlideCooldown;
+					s.Carry = false;
 					s.SlideDirX = dir.X;
 					s.SlideDirZ = dir.Z;
 					sliding = true;
@@ -128,9 +155,9 @@ namespace OpenEsport.Core
 				velH = dir * s.SlideSpeed;
 				if (s.SlideSpeed <= Sim.BaseSpeed)
 				{
+					// fin naturelle : on continue (accroupi ou debout) avec la vitesse qui reste, sans arrêt net
 					EndSlide(ref s, crouchHeld);
 					sliding = false;
-					velH = Vec3.Zero;
 				}
 			}
 
@@ -154,6 +181,29 @@ namespace OpenEsport.Core
 				bool sprinting = sprintHeld && s.Stance != Stance.Crouching && f >= 0.5f;
 				float mod = s.Stance == Stance.Crouching ? Sim.CrouchMultiplier : (sprinting ? Sim.SprintMultiplier : 1f);
 				float speed = Sim.BaseSpeed * mod * speedScale;
+				float cur = velH.Length();
+				if (s.Carry && (cur <= speed + 0.1f || (s.OnGround && wl < 0.1f))) s.Carry = false;     // élan épuisé, ou on lâche les touches au sol
+				if (s.Carry)
+				{
+					if (!s.OnGround)
+					{
+						// en l'air : aucun frein ; les touches infléchissent la trajectoire sans dépasser la vitesse acquise
+						var nv = velH + wish * (Sim.MomentumAirControl * dt);
+						float nl = nv.Length();
+						velH = nl > cur ? nv * (cur / nl) : nv;
+					}
+					else if (!jumpPressed)
+					{
+						// au sol : l'élan retombe peu à peu vers la vitesse de course ; la direction suit les touches
+						var nv = velH + wish * (Sim.MomentumAirControl * 2f * dt);
+						float nl = nv.Length();
+						float target = MathF.Max(speed, cur - Sim.MomentumFriction * dt);
+						velH = nl > 1e-4f ? nv * (target / nl) : velH;
+					}
+					// saut depuis le sol avec de l'élan (glissade, sortie de glissade) : la vitesse est gardée telle quelle
+				}
+				else
+				{
 				float accel = wish.Dot(velH) > 0f ? Sim.Acceleration : Sim.Deceleration;
 				// fin du sprint (ou accroupi) en continuant d'avancer : on retombe vite à la vitesse de marche, sans traîner l'élan de la course
 				if (s.OnGround && wish.Dot(velH) > 0f && velH.Length() > speed + 0.1f) accel = Sim.Deceleration * 2f;
@@ -164,6 +214,7 @@ namespace OpenEsport.Core
 					if (velH.Length() > speed) accel = 0f;
 				}
 				velH = Vec3.Lerp(velH, wish * speed, MathF.Min(1f, accel * dt));
+				}
 			}
 
 			float vy = s.Vel.Y;
@@ -547,8 +598,47 @@ namespace OpenEsport.Core
 		private static void EndSlide(ref PlayerState s, bool crouchHeld)
 		{
 			s.Stance = crouchHeld ? Stance.Crouching : Stance.Standing;
-			s.SlideCooldown = Sim.SlideCooldown;
 			s.SlideSpeed = 0f;
+			s.Carry = true;      // l'élan de la glissade est gardé (voir KeepMomentum et le déplacement)
+		}
+
+		/// <summary>Sortie de glissade (debout ou en sautant) : on garde la vitesse acquise, plus le bonus réglable.</summary>
+		private static void KeepMomentum(ref PlayerState s, ref Vec3 velH)
+		{
+			float l = velH.Length();
+			if (l > 1e-4f && Sim.SlideExitBonus > 0f) velH = velH * ((l + Sim.SlideExitBonus) / l);
+		}
+
+		/// <summary>Mur contre lequel on se trouve (boîte ou volume d'obstacle) : sa normale horizontale, vers l'extérieur.</summary>
+		public static bool FindWall(Vec3 pos, IWorld world, out float nx, out float nz)
+		{
+			nx = nz = 0f;
+			var probe = new Vec3(pos.X, pos.Y + 0.3f, pos.Z);
+			var moved = world.ResolveObstacles(probe, Sim.Radius + 0.2f, Sim.HeightStanding - 0.5f, 0f);
+			float dx = moved.X - probe.X, dz = moved.Z - probe.Z;
+			float l = MathF.Sqrt(dx * dx + dz * dz);
+			if (l < 0.02f) return false;
+			nx = dx / l; nz = dz / l;
+			return true;
+		}
+
+		/// <summary>Rebond sur le mur touché : on s'en écarte, en gardant l'essentiel de la vitesse le long du mur ; les touches orientent le départ.</summary>
+		private static void WallJump(ref PlayerState s, Vec3 wish)
+		{
+			var n = new Vec3(s.WallNX, 0f, s.WallNZ);
+			var vh = new Vec3(s.Vel.X, 0f, s.Vel.Z);
+			float speed = vh.Length();
+			float into = vh.Dot(n);
+			var along = into < 0f ? vh - n * into : vh;          // on ne garde pas ce qui va dans le mur
+			var outV = along * Sim.WallKeep + n * Sim.WallPush + wish * 2f;
+			float ol = outV.Length();
+			float want = MathF.Max(speed * Sim.WallKeep, Sim.WallPush);
+			if (ol > 1e-4f && ol < want) outV = outV * (want / ol);
+			s.Vel = new Vec3(outV.X, Sim.WallJumpSpeed, outV.Z);
+			s.WallUsed = true;
+			s.WallT = 0f;
+			s.Carry = true;
+			s.Stance = Stance.Standing;
 		}
 
 		internal static void Integrate(ref PlayerState s, Vec3 velH, float vy, IWorld world, float dt)

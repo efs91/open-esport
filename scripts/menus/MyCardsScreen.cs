@@ -46,6 +46,7 @@ namespace Openesport.Menus
 
 			var root = new Control { Theme = MenuStyle.SharedTheme };
 			root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			MenuStyle.FitToScreen(root);      // tout tient à l'écran, quelle que soit la résolution
 			AddChild(root);
 			root.AddChild(MenuStyle.Backdrop());
 			var margin = new MarginContainer();
